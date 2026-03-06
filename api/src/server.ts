@@ -2,6 +2,7 @@ import express from "express";
 import cors from "cors";
 import { userRepository } from "./repositories/userRepository.js"; // Rota de teste - remover depois.
 import { userService } from "./services/userService.js";
+import { authMiddleware } from "./middlewares/authMiddleware.js";
 
 const app = express();
 
@@ -38,6 +39,13 @@ app.post("/login", async (req, res) => {
   } catch (error) {
     return res.status(401).json({ message: (error as Error).message });
   }
+});
+
+app.get("/profile", authMiddleware, (req, res) => {
+  return res.json({
+    message: "Acesso autorizado",
+    user: (req as any).user,
+  });
 });
 
 const PORT = 3000;
