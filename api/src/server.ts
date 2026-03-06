@@ -16,6 +16,24 @@ app.get("/users-test", async (req, res) => {
   res.json(users);
 });
 
+app.post("/users", async (req, res) => {
+  const { name, email, password } = req.body;
+
+  const existingUser = await userRepository.findByEmail(email);
+
+  if (existingUser) {
+    return res.status(409).json({ message: "E-mail já cadastrado" });
+  }
+
+  const user = await userRepository.create({
+    name,
+    email,
+    passwordHash: password,
+  });
+
+  return res.status(201).json(user);
+});
+
 const PORT = 3000;
 
 app.listen(PORT, () => {
