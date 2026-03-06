@@ -15,4 +15,15 @@ export const userController = {
       });
     }
   },
+
+  async listUsers(req: Request, res: Response) {
+    try {
+      const users = await userService.listUsers();
+      return res.json(users);
+    } catch (error: any) {
+      return res.status(400).json({
+        message: error.message,
+      });
+    }
+  },
 };

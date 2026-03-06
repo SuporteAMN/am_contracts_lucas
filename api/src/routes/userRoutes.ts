@@ -5,4 +5,6 @@ const router = Router();
 
 router.post("/users", userController.create);
 
+router.get("/users-test", userController.listUsers); // Rota de teste - remover depois.
+
 export default router;

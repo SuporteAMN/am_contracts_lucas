@@ -48,4 +48,8 @@ export const userService = {
       token,
     };
   },
+
+  async listUsers() {
+    return userRepository.findAllPublic();
+  },
 };
