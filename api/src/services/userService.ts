@@ -6,7 +6,7 @@ const SALT_ROUNDS = 10;
 
 export const userService = {
   async createUser(data: { name: string; email: string; password: string }) {
-    const existingUser = await userRepository.findByEmail(data.email);
+    const existingUser = await userRepository.findByEmailForAuth(data.email);
 
     if (existingUser) {
       throw new Error("E-mail já cadastrado");
@@ -22,7 +22,7 @@ export const userService = {
   },
 
   async login(email: string, password: string) {
-    const user = await userRepository.findByEmail(email);
+    const user = await userRepository.findByEmailForAuth(email);
 
     if (!user) {
       throw new Error("Credenciais inválidas");

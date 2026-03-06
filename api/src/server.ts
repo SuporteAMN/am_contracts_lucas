@@ -1,5 +1,6 @@
 import express from "express";
 import cors from "cors";
+import { userController } from "./controllers/userController.js";
 import { userRepository } from "./repositories/userRepository.js"; // Rota de teste - remover depois.
 import { userService } from "./services/userService.js";
 import { authMiddleware } from "./middlewares/authMiddleware.js";
@@ -19,16 +20,7 @@ app.get("/users-test", async (req, res) => {
   res.json(users);
 });
 
-app.post("/users", async (req, res) => {
-  const { name, email, password } = req.body;
-
-  try {
-    const user = await userService.createUser({ name, email, password });
-    return res.status(201).json(user);
-  } catch (error) {
-    return res.status(400).json({ message: (error as Error).message });
-  }
-});
+app.post("/users", userController.create);
 
 app.post("/login", async (req, res) => {
   const { email, password } = req.body;
