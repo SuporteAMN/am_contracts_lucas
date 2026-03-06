@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
-import { userRepository } from "./repositories/userRepository.js";
+import { userRepository } from "./repositories/userRepository.js"; // Rota de teste - remover depois.
+import { userService } from "./services/userService.js";
 
 const app = express();
 
@@ -11,6 +12,7 @@ app.get("/health", (req, res) => {
   res.send("OK");
 });
 
+// Rota de teste para verificar a conexão com o banco - remover depois.
 app.get("/users-test", async (req, res) => {
   const users = await userRepository.findAll();
   res.json(users);
@@ -19,19 +21,12 @@ app.get("/users-test", async (req, res) => {
 app.post("/users", async (req, res) => {
   const { name, email, password } = req.body;
 
-  const existingUser = await userRepository.findByEmail(email);
-
-  if (existingUser) {
-    return res.status(409).json({ message: "E-mail já cadastrado" });
+  try {
+    const user = await userService.createUser(name, email, password);
+    return res.status(201).json(user);
+  } catch (error) {
+    return res.status(400).json({ message: (error as Error).message });
   }
-
-  const user = await userRepository.create({
-    name,
-    email,
-    passwordHash: password,
-  });
-
-  return res.status(201).json(user);
 });
 
 const PORT = 3000;
