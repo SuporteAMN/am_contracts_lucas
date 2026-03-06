@@ -1,6 +1,6 @@
 import express from "express";
 import cors from "cors";
-import { prisma } from "./config/prisma.js";
+import { userRepository } from "./repositories/userRepository.js";
 
 const app = express();
 
@@ -12,7 +12,7 @@ app.get("/health", (req, res) => {
 });
 
 app.get("/users-test", async (req, res) => {
-  const users = await prisma.user.findMany();
+  const users = await userRepository.findAll();
   res.json(users);
 });
 
