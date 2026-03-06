@@ -15,7 +15,7 @@ app.get("/health", (req, res) => {
 
 // Rota de teste para verificar a conexão com o banco - remover depois.
 app.get("/users-test", async (req, res) => {
-  const users = await userRepository.findAll();
+  const users = await userRepository.findAllPublic();
   res.json(users);
 });
 
@@ -23,7 +23,7 @@ app.post("/users", async (req, res) => {
   const { name, email, password } = req.body;
 
   try {
-    const user = await userService.createUser(name, email, password);
+    const user = await userService.createUser({ name, email, password });
     return res.status(201).json(user);
   } catch (error) {
     return res.status(400).json({ message: (error as Error).message });
