@@ -29,6 +29,17 @@ app.post("/users", async (req, res) => {
   }
 });
 
+app.post("/login", async (req, res) => {
+  const { email, password } = req.body;
+
+  try {
+    const result = await userService.login(email, password);
+    return res.json(result);
+  } catch (error) {
+    return res.status(401).json({ message: (error as Error).message });
+  }
+});
+
 const PORT = 3000;
 
 app.listen(PORT, () => {
