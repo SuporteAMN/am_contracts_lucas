@@ -17,6 +17,20 @@ datasource db {
   provider = "postgresql"
 }
 
+enum Role {
+  ADMIN
+  EDITOR
+  VIEWER
+}
+
+enum ContractStatus {
+  DRAFT
+  ACTIVE
+  SUSPENDED
+  EXPIRED
+  CANCELLED
+}
+
 model User {
   id           String   @id @default(uuid())
   name         String
@@ -27,8 +41,15 @@ model User {
   createdAt    DateTime @default(now())
 }
 
-enum Role {
-  ADMIN
-  EDITOR
-  VIEWER
+model Contract {
+  id             String         @id @default(uuid())
+  contractNumber String         @unique
+  title          String
+  description    String?
+  provider       String
+  startDate      DateTime
+  endDate        DateTime?
+  status         ContractStatus @default(DRAFT)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
 }
