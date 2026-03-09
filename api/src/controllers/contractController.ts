@@ -1,50 +1,45 @@
 import { Request, Response } from "express";
 import { contractService } from "../services/contractService.js";
+import {
+  createContractSchema,
+  updateContractSchema,
+} from "../schemas/contractSchemas.js";
+import { ZodError } from "zod";
 
 export const contractController = {
   async create(req: Request, res: Response) {
     try {
-      const {
-        contractNumber,
-        title,
-        description,
-        provider,
-        startDate,
-        endDate,
-        status,
-      } = req.body;
-
-      const parsedStartDate = new Date(startDate);
-
-      if (Number.isNaN(parsedStartDate.getTime())) {
-        return res.status(400).json({ message: "Invalid startDate" });
-      }
-
-      const parsedEndDate =
-        endDate !== undefined && endDate !== null && endDate !== ""
-          ? new Date(endDate)
-          : undefined;
-
-      if (parsedEndDate && Number.isNaN(parsedEndDate.getTime())) {
-        return res.status(400).json({ message: "Invalid endDate" });
-      }
+      const parsedBody = createContractSchema.parse(req.body);
 
       const contract = await contractService.createContract({
-        contractNumber,
-        title,
-        description,
-        provider,
-        startDate: parsedStartDate,
-        endDate: parsedEndDate,
-        status,
+        contractNumber: parsedBody.contractNumber,
+        title: parsedBody.title,
+        description: parsedBody.description,
+        provider: parsedBody.provider,
+        startDate: new Date(parsedBody.startDate),
+        endDate: parsedBody.endDate ? new Date(parsedBody.endDate) : undefined,
+        status: parsedBody.status,
       });
 
       return res.status(201).json(contract);
     } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({
+          message: "Validation error",
+          errors: error.issues.map((issue) => ({
+            field: issue.path.join("."),
+            message: issue.message,
+          })),
+        });
+      }
+
       const message =
         error instanceof Error ? error.message : "Internal server error";
 
-      return res.status(400).json({ message });
+      const statusCode =
+        message === "Contract number already exists" ? 409 : 400;
+
+      return res.status(statusCode).json({ message });
     }
   },
 
@@ -90,52 +85,46 @@ export const contractController = {
         return res.status(400).json({ message: "Invalid contract id" });
       }
 
-      const {
-        contractNumber,
-        title,
-        description,
-        provider,
-        startDate,
-        endDate,
-        status,
-      } = req.body;
+      const parsedBody = updateContractSchema.parse(req.body);
 
       const updateData = {
-        ...(contractNumber !== undefined && { contractNumber }),
-        ...(title !== undefined && { title }),
-        ...(description !== undefined && { description }),
-        ...(provider !== undefined && { provider }),
-        ...(status !== undefined && { status }),
-        ...(startDate !== undefined && {
-          startDate: new Date(startDate),
+        ...(parsedBody.contractNumber !== undefined && {
+          contractNumber: parsedBody.contractNumber,
         }),
-        ...(endDate !== undefined &&
-          endDate !== null &&
-          endDate !== "" && {
-            endDate: new Date(endDate),
-          }),
+        ...(parsedBody.title !== undefined && {
+          title: parsedBody.title,
+        }),
+        ...(parsedBody.description !== undefined && {
+          description: parsedBody.description,
+        }),
+        ...(parsedBody.provider !== undefined && {
+          provider: parsedBody.provider,
+        }),
+        ...(parsedBody.status !== undefined && {
+          status: parsedBody.status,
+        }),
+        ...(parsedBody.startDate !== undefined && {
+          startDate: new Date(parsedBody.startDate),
+        }),
+        ...(parsedBody.endDate !== undefined && {
+          endDate: new Date(parsedBody.endDate),
+        }),
       };
-
-      if (
-        "startDate" in updateData &&
-        updateData.startDate instanceof Date &&
-        Number.isNaN(updateData.startDate.getTime())
-      ) {
-        return res.status(400).json({ message: "Invalid startDate" });
-      }
-
-      if (
-        "endDate" in updateData &&
-        updateData.endDate instanceof Date &&
-        Number.isNaN(updateData.endDate.getTime())
-      ) {
-        return res.status(400).json({ message: "Invalid endDate" });
-      }
 
       const contract = await contractService.updateContract(id, updateData);
 
       return res.status(200).json(contract);
     } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({
+          message: "Validation error",
+          errors: error.issues.map((issue) => ({
+            field: issue.path.join("."),
+            message: issue.message,
+          })),
+        });
+      }
+
       const message =
         error instanceof Error ? error.message : "Internal server error";
 

@@ -6,6 +6,6 @@ const router = Router();
 
 router.post("/login", authController.login);
 
-router.get("/auth/profile", authMiddleware, authController.getProfile);
+router.get("/profile", authMiddleware, authController.getProfile);
 
 export default router;

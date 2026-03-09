@@ -8,6 +8,17 @@ app.use(cors());
 app.use(express.json());
 app.use(routes);
 
+app.use((err: any, req: any, res: any, next: any) => {
+  //Mensagem de erro padrão para JSON inválido.
+  if (err instanceof SyntaxError && "body" in err) {
+    return res.status(400).json({
+      message: "Invalid JSON payload",
+    });
+  }
+
+  next();
+});
+
 app.get("/health", (req, res) => {
   res.send("OK");
 });
