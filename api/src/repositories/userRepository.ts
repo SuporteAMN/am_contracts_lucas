@@ -1,4 +1,5 @@
 import { prisma } from "../config/prisma.js";
+import { Role } from "../generated/prisma/enums.js";
 
 const userSafeFields = {
   id: true,
@@ -7,6 +8,13 @@ const userSafeFields = {
   role: true,
   active: true,
   createdAt: true,
+};
+
+type CreateUserData = {
+  name: string;
+  email: string;
+  passwordHash: string;
+  role?: Role | undefined;
 };
 
 export const userRepository = {
@@ -36,9 +44,16 @@ export const userRepository = {
     });
   },
 
-  async create(data: { name: string; email: string; passwordHash: string }) {
+  async create(data: CreateUserData) {
     return prisma.user.create({
-      data,
+      data: {
+        name: data.name,
+        email: data.email,
+        passwordHash: data.passwordHash,
+        ...(data.role !== undefined && {
+          role: data.role,
+        }),
+      },
       select: userSafeFields,
     });
   },

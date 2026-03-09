@@ -1,15 +1,23 @@
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
+import { Role } from "../generated/prisma/enums.js";
 import { userRepository } from "../repositories/userRepository.js";
 
 const SALT_ROUNDS = 10;
 
+type CreateUserInput = {
+  name: string;
+  email: string;
+  password: string;
+  role?: Role | undefined;
+};
+
 export const userService = {
-  async createUser(data: { name: string; email: string; password: string }) {
+  async createUser(data: CreateUserInput) {
     const existingUser = await userRepository.findByEmailForAuth(data.email);
 
     if (existingUser) {
-      throw new Error("E-mail já cadastrado");
+      throw new Error("User already exists");
     }
 
     const passwordHash = await bcrypt.hash(data.password, SALT_ROUNDS);
@@ -18,6 +26,9 @@ export const userService = {
       name: data.name,
       email: data.email,
       passwordHash,
+      ...(data.role !== undefined && {
+        role: data.role,
+      }),
     });
   },
 
@@ -25,13 +36,13 @@ export const userService = {
     const user = await userRepository.findByEmailForAuth(email);
 
     if (!user) {
-      throw new Error("Credenciais inválidas");
+      throw new Error("Invalid credentials");
     }
 
     const passwordMatch = await bcrypt.compare(password, user.passwordHash);
 
     if (!passwordMatch) {
-      throw new Error("Credenciais inválidas");
+      throw new Error("Invalid credentials");
     }
 
     const token = jwt.sign(
