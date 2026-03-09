@@ -11,9 +11,19 @@ type CreateContractInput = {
   status?: ContractStatus | undefined;
 };
 
+type UpdateContractInput = {
+  contractNumber?: string | undefined;
+  title?: string | undefined;
+  description?: string | undefined;
+  provider?: string | undefined;
+  startDate?: Date | undefined;
+  endDate?: Date | undefined;
+  status?: ContractStatus | undefined;
+};
+
 export const contractService = {
   async createContract(data: CreateContractInput) {
-    if (data.endDate && data.startDate > data.endDate) {
+    if (data.endDate !== undefined && data.startDate > data.endDate) {
       throw new Error("startDate cannot be greater than endDate");
     }
 
@@ -45,5 +55,44 @@ export const contractService = {
     }
 
     return contract;
+  },
+
+  async updateContract(id: string, data: UpdateContractInput) {
+    const existingContract = await contractRepository.findById(id);
+
+    if (!existingContract) {
+      throw new Error("Contract not found");
+    }
+
+    if (
+      data.contractNumber !== undefined &&
+      data.contractNumber !== existingContract.contractNumber
+    ) {
+      const contractWithSameNumber =
+        await contractRepository.findByContractNumber(data.contractNumber);
+
+      if (contractWithSameNumber) {
+        throw new Error("Contract number already exists");
+      }
+    }
+
+    const nextStartDate = data.startDate ?? existingContract.startDate;
+    const nextEndDate = data.endDate ?? existingContract.endDate ?? undefined;
+
+    if (nextEndDate !== undefined && nextStartDate > nextEndDate) {
+      throw new Error("startDate cannot be greater than endDate");
+    }
+
+    return contractRepository.update(id, data);
+  },
+
+  async deleteContract(id: string) {
+    const existingContract = await contractRepository.findById(id);
+
+    if (!existingContract) {
+      throw new Error("Contract not found");
+    }
+
+    return contractRepository.delete(id);
   },
 };

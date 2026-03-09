@@ -5,9 +5,6 @@ import { requireRole } from "../middlewares/requireRole.js";
 
 const contractRoutes = Router();
 
-/**
- * Criar contrato
- */
 contractRoutes.post(
   "/",
   authMiddleware,
@@ -15,9 +12,6 @@ contractRoutes.post(
   contractController.create,
 );
 
-/**
- * Listar contratos
- */
 contractRoutes.get(
   "/",
   authMiddleware,
@@ -25,14 +19,25 @@ contractRoutes.get(
   contractController.findAll,
 );
 
-/**
- * Buscar contrato por ID
- */
 contractRoutes.get(
   "/:id",
   authMiddleware,
   requireRole("ADMIN", "EDITOR", "VIEWER"),
   contractController.findById,
+);
+
+contractRoutes.put(
+  "/:id",
+  authMiddleware,
+  requireRole("EDITOR"),
+  contractController.update,
+);
+
+contractRoutes.delete(
+  "/:id",
+  authMiddleware,
+  requireRole("EDITOR"),
+  contractController.delete,
 );
 
 export { contractRoutes };
