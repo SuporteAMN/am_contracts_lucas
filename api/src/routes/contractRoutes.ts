@@ -9,7 +9,7 @@ const contractRoutes = Router();
  * Criar contrato
  */
 contractRoutes.post(
-  "/contracts",
+  "/",
   authMiddleware,
   requireRole("EDITOR"),
   contractController.create,
@@ -19,7 +19,7 @@ contractRoutes.post(
  * Listar contratos
  */
 contractRoutes.get(
-  "/contracts",
+  "/",
   authMiddleware,
   requireRole("ADMIN", "EDITOR", "VIEWER"),
   contractController.findAll,
@@ -29,7 +29,7 @@ contractRoutes.get(
  * Buscar contrato por ID
  */
 contractRoutes.get(
-  "/contracts/:id",
+  "/:id",
   authMiddleware,
   requireRole("ADMIN", "EDITOR", "VIEWER"),
   contractController.findById,

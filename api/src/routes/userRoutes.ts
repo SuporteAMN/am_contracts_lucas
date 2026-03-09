@@ -5,10 +5,10 @@ import { requireRole } from "../middlewares/requireRole.js";
 
 const router = Router();
 
-router.post("/users", userController.create);
+router.post("/", authMiddleware, requireRole("ADMIN"), userController.create);
 
 router.get(
-  "/users-test",
+  "/test",
   authMiddleware,
   requireRole("ADMIN"),
   userController.listUsers,

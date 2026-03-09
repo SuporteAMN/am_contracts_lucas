@@ -5,8 +5,8 @@ import { contractRoutes } from "./contractRoutes.js";
 
 const router = Router();
 
-router.use(userRoutes);
-router.use(authRoutes);
-router.use(contractRoutes);
+router.use("/users", userRoutes);
+router.use("/auth", authRoutes);
+router.use("/contracts", contractRoutes);
 
 export default router;

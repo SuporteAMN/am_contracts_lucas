@@ -4,21 +4,19 @@ import { ContractStatus } from "../generated/prisma/enums.js";
 type CreateContractInput = {
   contractNumber: string;
   title: string;
-  description?: string;
+  description?: string | undefined;
   provider: string;
   startDate: Date;
-  endDate: Date;
-  status?: ContractStatus;
+  endDate?: Date | undefined;
+  status?: ContractStatus | undefined;
 };
 
 export const contractService = {
   async createContract(data: CreateContractInput) {
-    // validação de datas
-    if (data.startDate > data.endDate) {
+    if (data.endDate && data.startDate > data.endDate) {
       throw new Error("startDate cannot be greater than endDate");
     }
 
-    // verificar duplicidade de número
     const existing = await contractRepository.findByContractNumber(
       data.contractNumber,
     );

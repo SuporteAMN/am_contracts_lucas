@@ -4,11 +4,11 @@ import { ContractStatus } from "../generated/prisma/enums.js";
 type CreateContractData = {
   contractNumber: string;
   title: string;
-  description?: string;
+  description?: string | undefined;
   provider: string;
   startDate: Date;
-  endDate: Date;
-  status?: ContractStatus;
+  endDate?: Date | undefined;
+  status?: ContractStatus | undefined;
 };
 
 export const contractRepository = {
@@ -19,7 +19,9 @@ export const contractRepository = {
         title: data.title,
         provider: data.provider,
         startDate: data.startDate,
-        endDate: data.endDate,
+        ...(data.endDate !== undefined && {
+          endDate: data.endDate,
+        }),
         ...(data.description !== undefined && {
           description: data.description,
         }),

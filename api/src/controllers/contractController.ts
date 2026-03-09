@@ -14,13 +14,28 @@ export const contractController = {
         status,
       } = req.body;
 
+      const parsedStartDate = new Date(startDate);
+
+      if (Number.isNaN(parsedStartDate.getTime())) {
+        return res.status(400).json({ message: "Invalid startDate" });
+      }
+
+      const parsedEndDate =
+        endDate !== undefined && endDate !== null && endDate !== ""
+          ? new Date(endDate)
+          : undefined;
+
+      if (parsedEndDate && Number.isNaN(parsedEndDate.getTime())) {
+        return res.status(400).json({ message: "Invalid endDate" });
+      }
+
       const contract = await contractService.createContract({
         contractNumber,
         title,
         description,
         provider,
-        startDate: new Date(startDate),
-        endDate: new Date(endDate),
+        startDate: parsedStartDate,
+        endDate: parsedEndDate,
         status,
       });
 
