@@ -1,19 +1,39 @@
 import { Request, Response } from "express";
+import { ZodError } from "zod";
 import { userService } from "../services/userService.js";
+import { loginSchema } from "../schemas/authSchemas.js";
 
 export const authController = {
   async login(req: Request, res: Response) {
-    const { email, password } = req.body;
     try {
-      const result = await userService.login(email, password);
-      return res.json(result);
+      const parsedBody = loginSchema.parse(req.body);
+
+      const result = await userService.login(
+        parsedBody.email,
+        parsedBody.password,
+      );
+
+      return res.status(200).json(result);
     } catch (error) {
-      return res.status(401).json({ message: (error as Error).message });
+      if (error instanceof ZodError) {
+        return res.status(400).json({
+          message: "Validation error",
+          errors: error.issues.map((issue) => ({
+            field: issue.path.join("."),
+            message: issue.message,
+          })),
+        });
+      }
+
+      const message =
+        error instanceof Error ? error.message : "Internal server error";
+
+      return res.status(401).json({ message });
     }
   },
 
   async getProfile(req: Request, res: Response) {
-    return res.json({
+    return res.status(200).json({
       message: "Acesso autorizado",
       user: (req as any).user,
     });
