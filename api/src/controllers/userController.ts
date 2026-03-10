@@ -3,6 +3,7 @@ import { ZodError } from "zod";
 import { userService } from "../services/userService.js";
 import { createUserSchema } from "../schemas/userSchemas.js";
 import { formatZodError } from "../utils/formatZodError.js";
+import { handleServiceError } from "../utils/handleServiceError.js";
 
 export const userController = {
   async create(req: Request, res: Response) {
@@ -17,12 +18,15 @@ export const userController = {
         return res.status(400).json(formatZodError(error));
       }
 
-      const message =
-        error instanceof Error ? error.message : "Internal server error";
+      const { statusCode, body } = handleServiceError(
+        error,
+        {
+          "User already exists": 409,
+        },
+        400,
+      );
 
-      const statusCode = message === "User already exists" ? 409 : 400;
-
-      return res.status(statusCode).json({ message });
+      return res.status(statusCode).json(body);
     }
   },
 
@@ -32,10 +36,9 @@ export const userController = {
 
       return res.status(200).json(users);
     } catch (error) {
-      const message =
-        error instanceof Error ? error.message : "Internal server error";
+      const { statusCode, body } = handleServiceError(error, {}, 500);
 
-      return res.status(500).json({ message });
+      return res.status(statusCode).json(body);
     }
   },
 };

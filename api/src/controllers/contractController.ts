@@ -6,6 +6,7 @@ import {
 } from "../schemas/contractSchemas.js";
 import { ZodError } from "zod";
 import { formatZodError } from "../utils/formatZodError.js";
+import { handleServiceError } from "../utils/handleServiceError.js";
 
 export const contractController = {
   async create(req: Request, res: Response) {
@@ -31,10 +32,16 @@ export const contractController = {
       const message =
         error instanceof Error ? error.message : "Internal server error";
 
-      const statusCode =
-        message === "Contract number already exists" ? 409 : 400;
+      const { statusCode, body } = handleServiceError(
+        error,
+        {
+          "Contract number already exists": 409,
+          "startDate cannot be greater than endDate": 400,
+        },
+        400,
+      );
 
-      return res.status(statusCode).json({ message });
+      return res.status(statusCode).json(body);
     }
   },
 
@@ -114,17 +121,17 @@ export const contractController = {
         return res.status(400).json(formatZodError(error));
       }
 
-      const message =
-        error instanceof Error ? error.message : "Internal server error";
+      const { statusCode, body } = handleServiceError(
+        error,
+        {
+          "Contract not found": 404,
+          "Contract number already exists": 409,
+          "startDate cannot be greater than endDate": 400,
+        },
+        400,
+      );
 
-      const statusCode =
-        message === "Contract not found"
-          ? 404
-          : message === "Contract number already exists"
-            ? 409
-            : 400;
-
-      return res.status(statusCode).json({ message });
+      return res.status(statusCode).json(body);
     }
   },
 
@@ -143,9 +150,15 @@ export const contractController = {
       const message =
         error instanceof Error ? error.message : "Internal server error";
 
-      const statusCode = message === "Contract not found" ? 404 : 400;
+      const { statusCode, body } = handleServiceError(
+        error,
+        {
+          "Contract not found": 404,
+        },
+        400,
+      );
 
-      return res.status(statusCode).json({ message });
+      return res.status(statusCode).json(body);
     }
   },
 };

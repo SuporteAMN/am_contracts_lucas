@@ -3,6 +3,7 @@ import { ZodError } from "zod";
 import { userService } from "../services/userService.js";
 import { loginSchema } from "../schemas/authSchemas.js";
 import { formatZodError } from "../utils/formatZodError.js";
+import { handleServiceError } from "../utils/handleServiceError.js";
 
 export const authController = {
   async login(req: Request, res: Response) {
@@ -20,10 +21,15 @@ export const authController = {
         return res.status(400).json(formatZodError(error));
       }
 
-      const message =
-        error instanceof Error ? error.message : "Internal server error";
+      const { statusCode, body } = handleServiceError(
+        error,
+        {
+          "Invalid credentials": 401,
+        },
+        400,
+      );
 
-      return res.status(401).json({ message });
+      return res.status(statusCode).json(body);
     }
   },
 
