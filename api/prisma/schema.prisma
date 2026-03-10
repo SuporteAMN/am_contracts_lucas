@@ -23,33 +23,307 @@ enum Role {
   VIEWER
 }
 
-enum ContractStatus {
-  DRAFT
-  ACTIVE
-  SUSPENDED
-  EXPIRED
+enum PartnerType {
+  ADMINISTRADORA
+  OPERADORA
+  SEGURADORA
+  CORRETORA
+  ENTIDADE
+  FORNECEDOR
+  OUTRO
+}
+
+enum ProductCategory {
+  SAUDE
+  ODONTO
+  SEGURO
+  BENEFICIO
+  SERVICO
+  OUTRO
+}
+
+enum ProcurementModality {
+  TENDER
+  QUOTATION
+  CALL_FOR_PROPOSALS
+  ACCREDITATION
+  DIRECT_AWARD
+  OTHER
+}
+
+enum ProcurementStatus {
+  PLANNED
+  PUBLISHED
+  OPEN
+  EVALUATION
+  AWARDED
   CANCELLED
+  CLOSED
+}
+
+enum ContractType {
+  PRINCIPAL
+  VINCULADO
+}
+
+enum ContractStatus {
+  ATIVO
+  SUSPENSO
+  ENCERRADO
+  RESCINDIDO
+  ANULADO
+}
+
+enum ContractPartyRole {
+  CONTRATANTE
+  CONTRATADO
+  ANUENTE
+  ESTIPULANTE
+  ADMINISTRADORA
+  OPERADORA
+  SEGURADORA
+  CORRETORA
+  INTERVENIENTE
+  GESTORA
+  FORNECEDOR
+  OUTRO
+}
+
+enum ContractAmendmentType {
+  PRAZO
+  VALOR
+  REAJUSTE
+  ESCOPO
+  PARTES
+  OUTRO
+}
+
+enum DocumentType {
+  CONTRATO
+  ADITIVO
+  REAJUSTE
+  COMUNICADO
+  EDITAL
+  ATA
+  PARECER
+  OUTRO
+}
+
+enum AuditAction {
+  CREATE
+  UPDATE
+  DELETE
+  STATUS_CHANGE
+  LOGIN
+  UPLOAD
+}
+
+enum AuditEntityType {
+  USER
+  PARTNER
+  PRODUCT
+  PROCUREMENT_PROCESS
+  CONTRACT
+  CONTRACT_PARTY
+  CONTRACT_PRODUCT
+  CONTRACT_AMENDMENT
+  DOCUMENT
 }
 
 model User {
-  id           String   @id @default(uuid())
+  id           String   @id @default(cuid())
   name         String
   email        String   @unique
   passwordHash String
-  role         Role     @default(VIEWER)
+  role         Role
   active       Boolean  @default(true)
   createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  uploadedDocuments Document[]
+  auditLogs         AuditLog[]
+
+  @@map("users")
+}
+
+model Partner {
+  id        String      @id @default(cuid())
+  name      String
+  type      PartnerType
+  contact   String?
+  notes     String?
+  active    Boolean     @default(true)
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  contractParties ContractParty[]
+
+  @@index([name])
+  @@index([type])
+  @@map("partners")
+}
+
+model Product {
+  id        String          @id @default(cuid())
+  name      String
+  category  ProductCategory
+  notes     String?
+  active    Boolean         @default(true)
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+
+  contractProducts ContractProduct[]
+
+  @@index([name])
+  @@index([category])
+  @@map("products")
+}
+
+model ProcurementProcess {
+  id            String              @id @default(cuid())
+  number        String              @unique
+  title         String
+  description   String?
+  modality      ProcurementModality
+  status        ProcurementStatus
+  publishedAt   DateTime?
+  openedAt      DateTime?
+  homologatedAt DateTime?
+  notes         String?
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+
+  contracts Contract[]
+
+  @@index([status])
+  @@index([modality])
+  @@map("procurement_processes")
 }
 
 model Contract {
-  id             String         @id @default(uuid())
-  contractNumber String         @unique
-  title          String
-  description    String?
-  provider       String
-  startDate      DateTime
-  endDate        DateTime?
-  status         ContractStatus @default(DRAFT)
-  createdAt      DateTime       @default(now())
-  updatedAt      DateTime       @updatedAt
+  id                   String         @id @default(cuid())
+  contractNumber       String         @unique
+  title                String
+  description          String?
+  contractType         ContractType
+  startDate            DateTime
+  endDate              DateTime
+  status               ContractStatus @default(ATIVO)
+  statusReason         String?
+  terminatedAt         DateTime?
+  procurementProcessId String?
+  parentContractId     String?
+  notes                String?
+  createdAt            DateTime       @default(now())
+  updatedAt            DateTime       @updatedAt
+
+  procurementProcess ProcurementProcess? @relation(fields: [procurementProcessId], references: [id], onDelete: SetNull)
+  parentContract     Contract?           @relation("ContractHierarchy", fields: [parentContractId], references: [id], onDelete: SetNull)
+  childContracts     Contract[]          @relation("ContractHierarchy")
+
+  parties    ContractParty[]
+  products   ContractProduct[]
+  documents  Document[]
+  amendments ContractAmendment[]
+
+  @@index([procurementProcessId])
+  @@index([contractType])
+  @@index([status])
+  @@index([startDate])
+  @@index([endDate])
+  @@index([parentContractId])
+  @@map("contracts")
+}
+
+model ContractParty {
+  id         String            @id @default(cuid())
+  contractId String
+  partnerId  String
+  role       ContractPartyRole
+  isPrimary  Boolean           @default(false)
+  signOrder  Int?
+  createdAt  DateTime          @default(now())
+  updatedAt  DateTime          @updatedAt
+
+  contract Contract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  partner  Partner  @relation(fields: [partnerId], references: [id], onDelete: Restrict)
+
+  @@unique([contractId, partnerId, role])
+  @@index([contractId])
+  @@index([partnerId])
+  @@index([role])
+  @@map("contract_parties")
+}
+
+model ContractProduct {
+  contractId String
+  productId  String
+  createdAt  DateTime @default(now())
+
+  contract Contract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  product  Product  @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@id([contractId, productId])
+  @@index([productId])
+  @@map("contract_products")
+}
+
+model ContractAmendment {
+  id              String                @id @default(cuid())
+  contractId      String
+  amendmentNumber Int
+  title           String
+  description     String?
+  amendmentType   ContractAmendmentType
+  signedAt        DateTime?
+  effectiveDate   DateTime?
+  notes           String?
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+
+  contract Contract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+
+  @@unique([contractId, amendmentNumber])
+  @@index([contractId])
+  @@index([amendmentType])
+  @@map("contract_amendments")
+}
+
+model Document {
+  id               String       @id @default(cuid())
+  contractId       String
+  fileUrl          String
+  fileName         String?
+  type             DocumentType
+  uploadedByUserId String
+  uploadedAt       DateTime     @default(now())
+  description      String?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  contract   Contract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  uploadedBy User     @relation(fields: [uploadedByUserId], references: [id], onDelete: Restrict)
+
+  @@index([contractId])
+  @@index([uploadedByUserId])
+  @@index([type])
+  @@map("documents")
+}
+
+model AuditLog {
+  id          String          @id @default(cuid())
+  entityType  AuditEntityType
+  entityId    String
+  action      AuditAction
+  userId      String
+  timestamp   DateTime        @default(now())
+  changes     Json?
+  description String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([entityType, entityId])
+  @@index([userId])
+  @@index([timestamp])
+  @@map("audit_logs")
 }
