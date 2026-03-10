@@ -5,6 +5,7 @@ import {
   updateContractSchema,
 } from "../schemas/contractSchemas.js";
 import { ZodError } from "zod";
+import { formatZodError } from "../utils/formatZodError.js";
 
 export const contractController = {
   async create(req: Request, res: Response) {
@@ -24,13 +25,7 @@ export const contractController = {
       return res.status(201).json(contract);
     } catch (error) {
       if (error instanceof ZodError) {
-        return res.status(400).json({
-          message: "Validation error",
-          errors: error.issues.map((issue) => ({
-            field: issue.path.join("."),
-            message: issue.message,
-          })),
-        });
+        return res.status(400).json(formatZodError(error));
       }
 
       const message =
@@ -116,13 +111,7 @@ export const contractController = {
       return res.status(200).json(contract);
     } catch (error) {
       if (error instanceof ZodError) {
-        return res.status(400).json({
-          message: "Validation error",
-          errors: error.issues.map((issue) => ({
-            field: issue.path.join("."),
-            message: issue.message,
-          })),
-        });
+        return res.status(400).json(formatZodError(error));
       }
 
       const message =

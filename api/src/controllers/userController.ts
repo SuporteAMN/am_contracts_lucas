@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import { ZodError } from "zod";
 import { userService } from "../services/userService.js";
 import { createUserSchema } from "../schemas/userSchemas.js";
+import { formatZodError } from "../utils/formatZodError.js";
 
 export const userController = {
   async create(req: Request, res: Response) {
@@ -13,13 +14,7 @@ export const userController = {
       return res.status(201).json(user);
     } catch (error) {
       if (error instanceof ZodError) {
-        return res.status(400).json({
-          message: "Validation error",
-          errors: error.issues.map((issue) => ({
-            field: issue.path.join("."),
-            message: issue.message,
-          })),
-        });
+        return res.status(400).json(formatZodError(error));
       }
 
       const message =
