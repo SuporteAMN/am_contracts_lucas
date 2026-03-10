@@ -9,7 +9,7 @@ type CreateUserInput = {
   name: string;
   email: string;
   password: string;
-  role?: Role | undefined;
+  role?: Role;
 };
 
 export const userService = {
@@ -26,9 +26,7 @@ export const userService = {
       name: data.name,
       email: data.email,
       passwordHash,
-      ...(data.role !== undefined && {
-        role: data.role,
-      }),
+      role: data.role ?? Role.VIEWER,
     });
   },
 

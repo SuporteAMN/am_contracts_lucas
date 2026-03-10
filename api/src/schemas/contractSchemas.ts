@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ContractStatus } from "../generated/prisma/enums.js";
+import { ContractStatus, ContractType } from "../generated/prisma/enums.js";
 
 export const createContractSchema = z.object({
   contractNumber: z.string().trim().min(1, "contractNumber is required"),
@@ -8,7 +8,7 @@ export const createContractSchema = z.object({
 
   description: z.string().trim().optional(),
 
-  provider: z.string().trim().min(1, "provider is required"),
+  contractType: z.nativeEnum(ContractType),
 
   startDate: z
     .string()
@@ -16,10 +16,22 @@ export const createContractSchema = z.object({
 
   endDate: z
     .string()
-    .datetime({ message: "endDate must be a valid ISO datetime string" })
-    .optional(),
+    .datetime({ message: "endDate must be a valid ISO datetime string" }),
 
   status: z.nativeEnum(ContractStatus).optional(),
+
+  statusReason: z.string().trim().optional(),
+
+  terminatedAt: z
+    .string()
+    .datetime({ message: "terminatedAt must be a valid ISO datetime string" })
+    .optional(),
+
+  procurementProcessId: z.string().trim().min(1).optional(),
+
+  parentContractId: z.string().trim().min(1).optional(),
+
+  notes: z.string().trim().optional(),
 });
 
 export const updateContractSchema = z.object({
@@ -33,7 +45,7 @@ export const updateContractSchema = z.object({
 
   description: z.string().trim().optional(),
 
-  provider: z.string().trim().min(1, "provider cannot be empty").optional(),
+  contractType: z.nativeEnum(ContractType).optional(),
 
   startDate: z
     .string()
@@ -46,4 +58,17 @@ export const updateContractSchema = z.object({
     .optional(),
 
   status: z.nativeEnum(ContractStatus).optional(),
+
+  statusReason: z.string().trim().optional(),
+
+  terminatedAt: z
+    .string()
+    .datetime({ message: "terminatedAt must be a valid ISO datetime string" })
+    .optional(),
+
+  procurementProcessId: z.string().trim().min(1).optional(),
+
+  parentContractId: z.string().trim().min(1).optional(),
+
+  notes: z.string().trim().optional(),
 });

@@ -1,24 +1,34 @@
 import { prisma } from "../config/prisma.js";
-import { ContractStatus } from "../generated/prisma/enums.js";
+import { ContractStatus, ContractType } from "../generated/prisma/enums.js";
 
 type CreateContractData = {
   contractNumber: string;
   title: string;
-  description?: string | undefined;
-  provider: string;
+  description?: string;
+  contractType: ContractType;
   startDate: Date;
-  endDate?: Date | undefined;
-  status?: ContractStatus | undefined;
+  endDate: Date;
+  status?: ContractStatus;
+  statusReason?: string;
+  terminatedAt?: Date;
+  procurementProcessId?: string;
+  parentContractId?: string;
+  notes?: string;
 };
 
 type UpdateContractData = {
-  contractNumber?: string | undefined;
-  title?: string | undefined;
-  description?: string | undefined;
-  provider?: string | undefined;
-  startDate?: Date | undefined;
-  endDate?: Date | undefined;
-  status?: ContractStatus | undefined;
+  contractNumber?: string;
+  title?: string;
+  description?: string;
+  contractType?: ContractType;
+  startDate?: Date;
+  endDate?: Date;
+  status?: ContractStatus;
+  statusReason?: string;
+  terminatedAt?: Date;
+  procurementProcessId?: string | null;
+  parentContractId?: string | null;
+  notes?: string;
 };
 
 export const contractRepository = {
@@ -27,16 +37,29 @@ export const contractRepository = {
       data: {
         contractNumber: data.contractNumber,
         title: data.title,
-        provider: data.provider,
+        contractType: data.contractType,
         startDate: data.startDate,
-        ...(data.endDate !== undefined && {
-          endDate: data.endDate,
-        }),
+        endDate: data.endDate,
         ...(data.description !== undefined && {
           description: data.description,
         }),
         ...(data.status !== undefined && {
           status: data.status,
+        }),
+        ...(data.statusReason !== undefined && {
+          statusReason: data.statusReason,
+        }),
+        ...(data.terminatedAt !== undefined && {
+          terminatedAt: data.terminatedAt,
+        }),
+        ...(data.procurementProcessId !== undefined && {
+          procurementProcessId: data.procurementProcessId,
+        }),
+        ...(data.parentContractId !== undefined && {
+          parentContractId: data.parentContractId,
+        }),
+        ...(data.notes !== undefined && {
+          notes: data.notes,
         }),
       },
     });
@@ -75,8 +98,8 @@ export const contractRepository = {
         ...(data.description !== undefined && {
           description: data.description,
         }),
-        ...(data.provider !== undefined && {
-          provider: data.provider,
+        ...(data.contractType !== undefined && {
+          contractType: data.contractType,
         }),
         ...(data.startDate !== undefined && {
           startDate: data.startDate,
@@ -87,13 +110,22 @@ export const contractRepository = {
         ...(data.status !== undefined && {
           status: data.status,
         }),
+        ...(data.statusReason !== undefined && {
+          statusReason: data.statusReason,
+        }),
+        ...(data.terminatedAt !== undefined && {
+          terminatedAt: data.terminatedAt,
+        }),
+        ...(data.procurementProcessId !== undefined && {
+          procurementProcessId: data.procurementProcessId,
+        }),
+        ...(data.parentContractId !== undefined && {
+          parentContractId: data.parentContractId,
+        }),
+        ...(data.notes !== undefined && {
+          notes: data.notes,
+        }),
       },
-    });
-  },
-
-  async delete(id: string) {
-    return prisma.contract.delete({
-      where: { id },
     });
   },
 };

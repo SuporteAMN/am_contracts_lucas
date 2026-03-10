@@ -8,13 +8,14 @@ const userSafeFields = {
   role: true,
   active: true,
   createdAt: true,
+  updatedAt: true,
 };
 
 type CreateUserData = {
   name: string;
   email: string;
   passwordHash: string;
-  role?: Role | undefined;
+  role: Role;
 };
 
 export const userRepository = {
@@ -50,9 +51,7 @@ export const userRepository = {
         name: data.name,
         email: data.email,
         passwordHash: data.passwordHash,
-        ...(data.role !== undefined && {
-          role: data.role,
-        }),
+        role: data.role,
       },
       select: userSafeFields,
     });

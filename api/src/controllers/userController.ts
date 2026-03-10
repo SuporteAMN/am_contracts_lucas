@@ -10,7 +10,14 @@ export const userController = {
     try {
       const parsedBody = createUserSchema.parse(req.body);
 
-      const user = await userService.createUser(parsedBody);
+      const user = await userService.createUser({
+        name: parsedBody.name,
+        email: parsedBody.email,
+        password: parsedBody.password,
+        ...(parsedBody.role !== undefined && {
+          role: parsedBody.role,
+        }),
+      });
 
       return res.status(201).json(user);
     } catch (error) {

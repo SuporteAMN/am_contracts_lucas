@@ -33,11 +33,4 @@ contractRoutes.put(
   contractController.update,
 );
 
-contractRoutes.delete(
-  "/:id",
-  authMiddleware,
-  requireRole("EDITOR"),
-  contractController.delete,
-);
-
 export { contractRoutes };

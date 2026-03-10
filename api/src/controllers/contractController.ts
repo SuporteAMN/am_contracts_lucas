@@ -1,10 +1,10 @@
 import { Request, Response } from "express";
+import { ZodError } from "zod";
 import { contractService } from "../services/contractService.js";
 import {
   createContractSchema,
   updateContractSchema,
 } from "../schemas/contractSchemas.js";
-import { ZodError } from "zod";
 import { formatZodError } from "../utils/formatZodError.js";
 import { handleServiceError } from "../utils/handleServiceError.js";
 
@@ -16,11 +16,30 @@ export const contractController = {
       const contract = await contractService.createContract({
         contractNumber: parsedBody.contractNumber,
         title: parsedBody.title,
-        description: parsedBody.description,
-        provider: parsedBody.provider,
+        contractType: parsedBody.contractType,
         startDate: new Date(parsedBody.startDate),
-        endDate: parsedBody.endDate ? new Date(parsedBody.endDate) : undefined,
-        status: parsedBody.status,
+        endDate: new Date(parsedBody.endDate),
+        ...(parsedBody.description !== undefined && {
+          description: parsedBody.description,
+        }),
+        ...(parsedBody.status !== undefined && {
+          status: parsedBody.status,
+        }),
+        ...(parsedBody.statusReason !== undefined && {
+          statusReason: parsedBody.statusReason,
+        }),
+        ...(parsedBody.terminatedAt !== undefined && {
+          terminatedAt: new Date(parsedBody.terminatedAt),
+        }),
+        ...(parsedBody.procurementProcessId !== undefined && {
+          procurementProcessId: parsedBody.procurementProcessId,
+        }),
+        ...(parsedBody.parentContractId !== undefined && {
+          parentContractId: parsedBody.parentContractId,
+        }),
+        ...(parsedBody.notes !== undefined && {
+          notes: parsedBody.notes,
+        }),
       });
 
       return res.status(201).json(contract);
@@ -29,14 +48,14 @@ export const contractController = {
         return res.status(400).json(formatZodError(error));
       }
 
-      const message =
-        error instanceof Error ? error.message : "Internal server error";
-
       const { statusCode, body } = handleServiceError(
         error,
         {
           "Contract number already exists": 409,
           "startDate cannot be greater than endDate": 400,
+          "Linked contracts must have a parentContractId": 400,
+          "terminatedAt cannot be earlier than startDate": 400,
+          "statusReason is required for RESCINDIDO or ANULADO": 400,
         },
         400,
       );
@@ -70,12 +89,15 @@ export const contractController = {
 
       return res.status(200).json(contract);
     } catch (error) {
-      const message =
-        error instanceof Error ? error.message : "Internal server error";
+      const { statusCode, body } = handleServiceError(
+        error,
+        {
+          "Contract not found": 404,
+        },
+        400,
+      );
 
-      const statusCode = message === "Contract not found" ? 404 : 400;
-
-      return res.status(statusCode).json({ message });
+      return res.status(statusCode).json(body);
     }
   },
 
@@ -99,17 +121,32 @@ export const contractController = {
         ...(parsedBody.description !== undefined && {
           description: parsedBody.description,
         }),
-        ...(parsedBody.provider !== undefined && {
-          provider: parsedBody.provider,
+        ...(parsedBody.contractType !== undefined && {
+          contractType: parsedBody.contractType,
         }),
         ...(parsedBody.status !== undefined && {
           status: parsedBody.status,
+        }),
+        ...(parsedBody.statusReason !== undefined && {
+          statusReason: parsedBody.statusReason,
         }),
         ...(parsedBody.startDate !== undefined && {
           startDate: new Date(parsedBody.startDate),
         }),
         ...(parsedBody.endDate !== undefined && {
           endDate: new Date(parsedBody.endDate),
+        }),
+        ...(parsedBody.terminatedAt !== undefined && {
+          terminatedAt: new Date(parsedBody.terminatedAt),
+        }),
+        ...(parsedBody.procurementProcessId !== undefined && {
+          procurementProcessId: parsedBody.procurementProcessId,
+        }),
+        ...(parsedBody.parentContractId !== undefined && {
+          parentContractId: parsedBody.parentContractId,
+        }),
+        ...(parsedBody.notes !== undefined && {
+          notes: parsedBody.notes,
         }),
       };
 
@@ -127,33 +164,9 @@ export const contractController = {
           "Contract not found": 404,
           "Contract number already exists": 409,
           "startDate cannot be greater than endDate": 400,
-        },
-        400,
-      );
-
-      return res.status(statusCode).json(body);
-    }
-  },
-
-  async delete(req: Request, res: Response) {
-    try {
-      const { id } = req.params;
-
-      if (!id || Array.isArray(id)) {
-        return res.status(400).json({ message: "Invalid contract id" });
-      }
-
-      await contractService.deleteContract(id);
-
-      return res.status(204).send();
-    } catch (error) {
-      const message =
-        error instanceof Error ? error.message : "Internal server error";
-
-      const { statusCode, body } = handleServiceError(
-        error,
-        {
-          "Contract not found": 404,
+          "Linked contracts must have a parentContractId": 400,
+          "terminatedAt cannot be earlier than startDate": 400,
+          "statusReason is required for RESCINDIDO or ANULADO": 400,
         },
         400,
       );
