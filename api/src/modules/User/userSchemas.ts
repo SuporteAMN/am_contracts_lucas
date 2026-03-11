@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { Role } from "../generated/prisma/enums.js";
+import { Role } from "../../generated/prisma/enums.js";
 
 export const createUserSchema = z.object({
   name: z.string().trim().min(1, "name is required"),

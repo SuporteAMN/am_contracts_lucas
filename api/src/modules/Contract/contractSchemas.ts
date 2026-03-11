@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ContractStatus, ContractType } from "../generated/prisma/enums.js";
+import { ContractStatus, ContractType } from "../../generated/prisma/enums.js";
 
 export const createContractSchema = z.object({
   contractNumber: z.string().trim().min(1, "contractNumber is required"),

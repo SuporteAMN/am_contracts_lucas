@@ -1,9 +1,9 @@
 import { Request, Response } from "express";
 import { ZodError } from "zod";
-import { userService } from "../services/userService.js";
-import { loginSchema } from "../schemas/authSchemas.js";
-import { formatZodError } from "../utils/formatZodError.js";
-import { handleServiceError } from "../utils/handleServiceError.js";
+import { userService } from "../User/userService.js";
+import { loginSchema } from "./authSchemas.js";
+import { formatZodError } from "../../utils/formatZodError.js";
+import { handleServiceError } from "../../utils/handleServiceError.js";
 
 export const authController = {
   async login(req: Request, res: Response) {

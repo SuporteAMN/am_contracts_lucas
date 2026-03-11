@@ -1,5 +1,5 @@
-import { prisma } from "../config/prisma.js";
-import { ContractStatus, ContractType } from "../generated/prisma/enums.js";
+import { prisma } from "../../config/prisma.js";
+import { ContractStatus, ContractType } from "../../generated/prisma/enums.js";
 
 type CreateContractData = {
   contractNumber: string;

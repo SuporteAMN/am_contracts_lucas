@@ -1,5 +1,5 @@
-import { prisma } from "../config/prisma.js";
-import { Role } from "../generated/prisma/enums.js";
+import { prisma } from "../../config/prisma.js";
+import { Role } from "../../generated/prisma/enums.js";
 
 const userSafeFields = {
   id: true,

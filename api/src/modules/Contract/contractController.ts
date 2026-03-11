@@ -1,12 +1,12 @@
 import { Request, Response } from "express";
 import { ZodError } from "zod";
-import { contractService } from "../services/contractService.js";
+import { contractService } from "./contractService.js";
 import {
   createContractSchema,
   updateContractSchema,
-} from "../schemas/contractSchemas.js";
-import { formatZodError } from "../utils/formatZodError.js";
-import { handleServiceError } from "../utils/handleServiceError.js";
+} from "./contractSchemas.js";
+import { formatZodError } from "../../utils/formatZodError.js";
+import { handleServiceError } from "../../utils/handleServiceError.js";
 
 export const contractController = {
   async create(req: Request, res: Response) {

@@ -1,7 +1,7 @@
 import { Router } from "express";
-import { contractController } from "../controllers/contractController.js";
-import { authMiddleware } from "../middlewares/authMiddleware.js";
-import { requireRole } from "../middlewares/requireRole.js";
+import { contractController } from "./contractController.js";
+import { authMiddleware } from "../../middlewares/authMiddleware.js";
+import { requireRole } from "../../middlewares/requireRole.js";
 
 const contractRoutes = Router();
 
@@ -33,4 +33,4 @@ contractRoutes.put(
   contractController.update,
 );
 
-export { contractRoutes };
+export default contractRoutes;

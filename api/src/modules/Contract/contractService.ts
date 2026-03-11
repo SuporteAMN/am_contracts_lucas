@@ -1,5 +1,5 @@
-import { contractRepository } from "../repositories/contractRepository.js";
-import { ContractStatus, ContractType } from "../generated/prisma/enums.js";
+import { contractRepository } from "./contractRepository.js";
+import { ContractStatus, ContractType } from "../../generated/prisma/enums.js";
 
 type CreateContractInput = {
   contractNumber: string;

@@ -1,7 +1,7 @@
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
-import { Role } from "../generated/prisma/enums.js";
-import { userRepository } from "../repositories/userRepository.js";
+import { Role } from "../../generated/prisma/enums.js";
+import { userRepository } from "./userRepository.js";
 
 const SALT_ROUNDS = 10;
 
