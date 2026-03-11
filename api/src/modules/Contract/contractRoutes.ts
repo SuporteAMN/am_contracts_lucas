@@ -2,6 +2,7 @@ import { Router } from "express";
 import { contractController } from "./contractController.js";
 import { authMiddleware } from "../../middlewares/authMiddleware.js";
 import { requireRole } from "../../middlewares/requireRole.js";
+import contractPartyRoutes from "../ContractParty/contractPartyRoutes.js";
 
 const contractRoutes = Router();
 
@@ -32,5 +33,8 @@ contractRoutes.put(
   requireRole("EDITOR"),
   contractController.update,
 );
+
+// Rotas para ContractParty, aninhadas dentro de Contract
+contractRoutes.use("/:id/parties", contractPartyRoutes);
 
 export default contractRoutes;
