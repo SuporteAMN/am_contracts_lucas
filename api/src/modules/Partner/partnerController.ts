@@ -1,10 +1,13 @@
-import type { Request, Response } from "express";
+import { Request, Response } from "express";
+import { ZodError } from "zod";
+import { partnerService } from "./partnerService.js";
 import {
   createPartnerSchema,
   listPartnersQuerySchema,
   partnerIdParamSchema,
+  updatePartnerSchema,
 } from "./partnerSchemas.js";
-import { partnerService } from "./partnerService.js";
+import { formatZodError } from "../../utils/formatZodError.js";
 import { handleServiceError } from "../../utils/handleServiceError.js";
 
 const partnerErrorStatusMap = {
@@ -19,8 +22,12 @@ export const partnerController = {
 
       return res.status(201).json(partner);
     } catch (error) {
-      const handled = handleServiceError(error, {}, 400);
-      return res.status(handled.statusCode).json(handled.body);
+      if (error instanceof ZodError) {
+        return res.status(400).json(formatZodError(error));
+      }
+
+      const { statusCode, body } = handleServiceError(error, {}, 400);
+      return res.status(statusCode).json(body);
     }
   },
 
@@ -31,8 +38,12 @@ export const partnerController = {
 
       return res.status(200).json(partners);
     } catch (error) {
-      const handled = handleServiceError(error, {}, 400);
-      return res.status(handled.statusCode).json(handled.body);
+      if (error instanceof ZodError) {
+        return res.status(400).json(formatZodError(error));
+      }
+
+      const { statusCode, body } = handleServiceError(error, {}, 400);
+      return res.status(statusCode).json(body);
     }
   },
 
@@ -43,8 +54,38 @@ export const partnerController = {
 
       return res.status(200).json(partner);
     } catch (error) {
-      const handled = handleServiceError(error, partnerErrorStatusMap, 400);
-      return res.status(handled.statusCode).json(handled.body);
+      if (error instanceof ZodError) {
+        return res.status(400).json(formatZodError(error));
+      }
+
+      const { statusCode, body } = handleServiceError(
+        error,
+        partnerErrorStatusMap,
+        400,
+      );
+      return res.status(statusCode).json(body);
+    }
+  },
+
+  async update(req: Request, res: Response) {
+    try {
+      const { id } = partnerIdParamSchema.parse(req.params);
+      const data = updatePartnerSchema.parse(req.body);
+
+      const partner = await partnerService.updatePartner(id, data);
+
+      return res.status(200).json(partner);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json(formatZodError(error));
+      }
+
+      const { statusCode, body } = handleServiceError(
+        error,
+        partnerErrorStatusMap,
+        400,
+      );
+      return res.status(statusCode).json(body);
     }
   },
 };

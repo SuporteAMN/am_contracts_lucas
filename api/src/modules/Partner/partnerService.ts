@@ -1,6 +1,7 @@
 import { partnerRepository } from "./partnerRepository.js";
 import type {
   CreatePartnerInput,
+  UpdatePartnerInput,
   ListPartnersQuery,
 } from "./partnerSchemas.js";
 
@@ -21,5 +22,15 @@ export const partnerService = {
     }
 
     return partner;
+  },
+
+  async updatePartner(id: string, data: UpdatePartnerInput) {
+    const partner = await partnerRepository.findById(id);
+
+    if (!partner) {
+      throw new Error("Partner not found");
+    }
+
+    return partnerRepository.update(id, data);
   },
 };

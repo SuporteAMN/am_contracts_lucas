@@ -26,4 +26,11 @@ partnerRoutes.get(
   partnerController.findById,
 );
 
+partnerRoutes.put(
+  "/:id",
+  authMiddleware,
+  requireRole("EDITOR"),
+  partnerController.update,
+);
+
 export default partnerRoutes;
