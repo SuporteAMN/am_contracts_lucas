@@ -10,23 +10,18 @@ const contractPartyRoutes = Router({ mergeParams: true });
 // mergeParams permite acessar req.params.id (contractId)
 // definido no router pai (/contracts/:id)
 
-contractPartyRoutes.post(
-  "/",
-  authMiddleware,
-  requireRole("EDITOR"),
-  contractPartyController.create,
-);
+contractPartyRoutes.use(authMiddleware);
+
+contractPartyRoutes.post("/", requireRole("EDITOR"), contractPartyController.create);
 
 contractPartyRoutes.get(
   "/",
-  authMiddleware,
   requireRole("ADMIN", "EDITOR", "VIEWER"),
   contractPartyController.findAllByContract,
 );
 
 contractPartyRoutes.delete(
   "/:partyId",
-  authMiddleware,
   requireRole("EDITOR"),
   contractPartyController.delete,
 );

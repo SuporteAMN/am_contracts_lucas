@@ -5,11 +5,11 @@ export function requireRole(...allowedRoles: string[]) {
     const user = (req as any).user;
 
     if (!user) {
-      return res.status(401).json({ message: "Usuário não autenticado" });
+      return res.status(401).json({ message: "User not authenticated" });
     }
 
     if (!allowedRoles.includes(user.role)) {
-      return res.status(403).json({ message: "Acesso negado" });
+      return res.status(403).json({ message: "Access denied" });
     }
 
     return next();

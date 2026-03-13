@@ -85,6 +85,12 @@ export const contractRepository = {
     });
   },
 
+  async findProcurementProcessById(id: string) {
+    return prisma.procurementProcess.findUnique({
+      where: { id },
+    });
+  },
+
   async update(id: string, data: UpdateContractData) {
     return prisma.contract.update({
       where: { id },

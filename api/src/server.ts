@@ -10,7 +10,7 @@ app.use(express.json());
 app.use(routes);
 
 app.use((err: any, req: any, res: any, next: any) => {
-  //Mensagem de erro padrão para JSON inválido.
+  // Default error message for invalid JSON payloads.
   if (err instanceof SyntaxError && "body" in err) {
     return res.status(400).json({
       message: "Invalid JSON payload",
@@ -20,7 +20,7 @@ app.use((err: any, req: any, res: any, next: any) => {
   next();
 });
 
-app.get("/health", (req, res) => {
+app.get("/health", (_req, res) => {
   res.send("OK");
 });
 

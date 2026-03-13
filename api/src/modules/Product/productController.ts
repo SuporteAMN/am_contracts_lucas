@@ -1,0 +1,62 @@
+import { Request, Response } from "express";
+import { ZodError } from "zod";
+
+import { productService } from "./productService.js";
+import { createProductSchema, productIdParamSchema } from "./productSchemas.js";
+import { formatZodError } from "../../utils/formatZodError.js";
+import { handleServiceError } from "../../utils/handleServiceError.js";
+
+const productErrorMap = {
+  "Product not found": 404,
+  "Product with this name already exists": 409,
+};
+
+export const productController = {
+  async create(req: Request, res: Response) {
+    try {
+      const data = createProductSchema.parse(req.body);
+      const product = await productService.create(data);
+
+      return res.status(201).json(product);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({
+          message: "Validation error",
+          errors: formatZodError(error),
+        });
+      }
+
+      const handled = handleServiceError(error, productErrorMap, 500);
+      return res.status(handled.statusCode).json(handled.body);
+    }
+  },
+
+  async findAll(_req: Request, res: Response) {
+    try {
+      const products = await productService.list();
+      return res.status(200).json(products);
+    } catch (error) {
+      const handled = handleServiceError(error, productErrorMap, 500);
+      return res.status(handled.statusCode).json(handled.body);
+    }
+  },
+
+  async findById(req: Request, res: Response) {
+    try {
+      const { id } = productIdParamSchema.parse(req.params);
+      const product = await productService.findById(id);
+
+      return res.status(200).json(product);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({
+          message: "Validation error",
+          errors: formatZodError(error),
+        });
+      }
+
+      const handled = handleServiceError(error, productErrorMap, 500);
+      return res.status(handled.statusCode).json(handled.body);
+    }
+  },
+};

@@ -18,15 +18,22 @@ export const partnerController = {
   async create(req: Request, res: Response) {
     try {
       const data = createPartnerSchema.parse(req.body);
-      const partner = await partnerService.createPartner(data);
+      const partner = await partnerService.create(data);
 
       return res.status(201).json(partner);
     } catch (error) {
       if (error instanceof ZodError) {
-        return res.status(400).json(formatZodError(error));
+        return res.status(400).json({
+          message: "Validation error",
+          errors: formatZodError(error),
+        });
       }
 
-      const { statusCode, body } = handleServiceError(error, {}, 400);
+      const { statusCode, body } = handleServiceError(
+        error,
+        partnerErrorStatusMap,
+        500,
+      );
       return res.status(statusCode).json(body);
     }
   },
@@ -34,15 +41,22 @@ export const partnerController = {
   async findAll(req: Request, res: Response) {
     try {
       const query = listPartnersQuerySchema.parse(req.query);
-      const partners = await partnerService.listPartners(query);
+      const partners = await partnerService.list(query);
 
       return res.status(200).json(partners);
     } catch (error) {
       if (error instanceof ZodError) {
-        return res.status(400).json(formatZodError(error));
+        return res.status(400).json({
+          message: "Validation error",
+          errors: formatZodError(error),
+        });
       }
 
-      const { statusCode, body } = handleServiceError(error, {}, 400);
+      const { statusCode, body } = handleServiceError(
+        error,
+        partnerErrorStatusMap,
+        500,
+      );
       return res.status(statusCode).json(body);
     }
   },
@@ -50,18 +64,21 @@ export const partnerController = {
   async findById(req: Request, res: Response) {
     try {
       const { id } = partnerIdParamSchema.parse(req.params);
-      const partner = await partnerService.getPartnerById(id);
+      const partner = await partnerService.findById(id);
 
       return res.status(200).json(partner);
     } catch (error) {
       if (error instanceof ZodError) {
-        return res.status(400).json(formatZodError(error));
+        return res.status(400).json({
+          message: "Validation error",
+          errors: formatZodError(error),
+        });
       }
 
       const { statusCode, body } = handleServiceError(
         error,
         partnerErrorStatusMap,
-        400,
+        500,
       );
       return res.status(statusCode).json(body);
     }
@@ -72,18 +89,21 @@ export const partnerController = {
       const { id } = partnerIdParamSchema.parse(req.params);
       const data = updatePartnerSchema.parse(req.body);
 
-      const partner = await partnerService.updatePartner(id, data);
+      const partner = await partnerService.update(id, data);
 
       return res.status(200).json(partner);
     } catch (error) {
       if (error instanceof ZodError) {
-        return res.status(400).json(formatZodError(error));
+        return res.status(400).json({
+          message: "Validation error",
+          errors: formatZodError(error),
+        });
       }
 
       const { statusCode, body } = handleServiceError(
         error,
         partnerErrorStatusMap,
-        400,
+        500,
       );
       return res.status(statusCode).json(body);
     }

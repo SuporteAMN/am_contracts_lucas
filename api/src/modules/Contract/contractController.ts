@@ -1,19 +1,34 @@
 import { Request, Response } from "express";
 import { ZodError } from "zod";
+
 import { contractService } from "./contractService.js";
 import {
+  contractIdParamSchema,
   createContractSchema,
   updateContractSchema,
 } from "./contractSchemas.js";
 import { formatZodError } from "../../utils/formatZodError.js";
 import { handleServiceError } from "../../utils/handleServiceError.js";
 
+const contractErrorMap = {
+  "Contract not found": 404,
+  "Contract number already exists": 409,
+  "Parent contract not found": 404,
+  "Procurement process not found": 404,
+  "startDate cannot be greater than endDate": 400,
+  "Linked contracts must have a parentContractId": 400,
+  "Principal contracts cannot have a parentContractId": 400,
+  "Contract cannot be its own parent": 400,
+  "terminatedAt cannot be earlier than startDate": 400,
+  "statusReason is required for RESCINDIDO or ANULADO": 400,
+};
+
 export const contractController = {
   async create(req: Request, res: Response) {
     try {
       const parsedBody = createContractSchema.parse(req.body);
 
-      const contract = await contractService.createContract({
+      const contract = await contractService.create({
         contractNumber: parsedBody.contractNumber,
         title: parsedBody.title,
         contractType: parsedBody.contractType,
@@ -45,69 +60,49 @@ export const contractController = {
       return res.status(201).json(contract);
     } catch (error) {
       if (error instanceof ZodError) {
-        return res.status(400).json(formatZodError(error));
+        return res.status(400).json({
+          message: "Validation error",
+          errors: formatZodError(error),
+        });
       }
 
-      const { statusCode, body } = handleServiceError(
-        error,
-        {
-          "Contract number already exists": 409,
-          "startDate cannot be greater than endDate": 400,
-          "Linked contracts must have a parentContractId": 400,
-          "terminatedAt cannot be earlier than startDate": 400,
-          "statusReason is required for RESCINDIDO or ANULADO": 400,
-        },
-        400,
-      );
-
-      return res.status(statusCode).json(body);
+      const handled = handleServiceError(error, contractErrorMap, 500);
+      return res.status(handled.statusCode).json(handled.body);
     }
   },
 
-  async findAll(req: Request, res: Response) {
+  async findAll(_req: Request, res: Response) {
     try {
-      const contracts = await contractService.listContracts();
-
+      const contracts = await contractService.list();
       return res.status(200).json(contracts);
     } catch (error) {
-      const message =
-        error instanceof Error ? error.message : "Internal server error";
-
-      return res.status(500).json({ message });
+      const handled = handleServiceError(error, contractErrorMap, 500);
+      return res.status(handled.statusCode).json(handled.body);
     }
   },
 
   async findById(req: Request, res: Response) {
     try {
-      const { id } = req.params;
+      const { id } = contractIdParamSchema.parse(req.params);
 
-      if (!id || Array.isArray(id)) {
-        return res.status(400).json({ message: "Invalid contract id" });
-      }
-
-      const contract = await contractService.getContractById(id);
-
+      const contract = await contractService.findById(id);
       return res.status(200).json(contract);
     } catch (error) {
-      const { statusCode, body } = handleServiceError(
-        error,
-        {
-          "Contract not found": 404,
-        },
-        400,
-      );
+      if (error instanceof ZodError) {
+        return res.status(400).json({
+          message: "Validation error",
+          errors: formatZodError(error),
+        });
+      }
 
-      return res.status(statusCode).json(body);
+      const handled = handleServiceError(error, contractErrorMap, 500);
+      return res.status(handled.statusCode).json(handled.body);
     }
   },
 
   async update(req: Request, res: Response) {
     try {
-      const { id } = req.params;
-
-      if (!id || Array.isArray(id)) {
-        return res.status(400).json({ message: "Invalid contract id" });
-      }
+      const { id } = contractIdParamSchema.parse(req.params);
 
       const parsedBody = updateContractSchema.parse(req.body);
 
@@ -150,28 +145,18 @@ export const contractController = {
         }),
       };
 
-      const contract = await contractService.updateContract(id, updateData);
-
+      const contract = await contractService.update(id, updateData);
       return res.status(200).json(contract);
     } catch (error) {
       if (error instanceof ZodError) {
-        return res.status(400).json(formatZodError(error));
+        return res.status(400).json({
+          message: "Validation error",
+          errors: formatZodError(error),
+        });
       }
 
-      const { statusCode, body } = handleServiceError(
-        error,
-        {
-          "Contract not found": 404,
-          "Contract number already exists": 409,
-          "startDate cannot be greater than endDate": 400,
-          "Linked contracts must have a parentContractId": 400,
-          "terminatedAt cannot be earlier than startDate": 400,
-          "statusReason is required for RESCINDIDO or ANULADO": 400,
-        },
-        400,
-      );
-
-      return res.status(statusCode).json(body);
+      const handled = handleServiceError(error, contractErrorMap, 500);
+      return res.status(handled.statusCode).json(handled.body);
     }
   },
 };

@@ -37,17 +37,47 @@ function requiresStatusReason(status: ContractStatus) {
   );
 }
 
-export const contractService = {
-  async createContract(data: CreateContractInput) {
-    if (data.startDate > data.endDate) {
-      throw new Error("startDate cannot be greater than endDate");
+async function validateContractRelations(data: {
+  contractType: ContractType;
+  parentContractId?: string | null | undefined;
+  procurementProcessId?: string | null | undefined;
+  currentContractId?: string | undefined;
+}) {
+  if (data.contractType === ContractType.VINCULADO && !data.parentContractId) {
+    throw new Error("Linked contracts must have a parentContractId");
+  }
+
+  if (data.contractType === ContractType.PRINCIPAL && data.parentContractId) {
+    throw new Error("Principal contracts cannot have a parentContractId");
+  }
+
+  if (data.parentContractId) {
+    if (data.currentContractId && data.parentContractId === data.currentContractId) {
+      throw new Error("Contract cannot be its own parent");
     }
 
-    if (
-      data.contractType === ContractType.VINCULADO &&
-      !data.parentContractId
-    ) {
-      throw new Error("Linked contracts must have a parentContractId");
+    const parentContract = await contractRepository.findById(data.parentContractId);
+
+    if (!parentContract) {
+      throw new Error("Parent contract not found");
+    }
+  }
+
+  if (data.procurementProcessId) {
+    const procurementProcess = await contractRepository.findProcurementProcessById(
+      data.procurementProcessId,
+    );
+
+    if (!procurementProcess) {
+      throw new Error("Procurement process not found");
+    }
+  }
+}
+
+export const contractService = {
+  async create(data: CreateContractInput) {
+    if (data.startDate > data.endDate) {
+      throw new Error("startDate cannot be greater than endDate");
     }
 
     if (data.terminatedAt && data.terminatedAt < data.startDate) {
@@ -67,6 +97,12 @@ export const contractService = {
     if (requiresStatusReason(status) && !data.statusReason?.trim()) {
       throw new Error("statusReason is required for RESCINDIDO or ANULADO");
     }
+
+    await validateContractRelations({
+      contractType: data.contractType,
+      parentContractId: data.parentContractId,
+      procurementProcessId: data.procurementProcessId,
+    });
 
     return contractRepository.create({
       contractNumber: data.contractNumber,
@@ -96,11 +132,11 @@ export const contractService = {
     });
   },
 
-  async listContracts() {
+  async list() {
     return contractRepository.findAll();
   },
 
-  async getContractById(id: string) {
+  async findById(id: string) {
     const contract = await contractRepository.findById(id);
 
     if (!contract) {
@@ -110,7 +146,7 @@ export const contractService = {
     return contract;
   },
 
-  async updateContract(id: string, data: UpdateContractInput) {
+  async update(id: string, data: UpdateContractInput) {
     const existingContract = await contractRepository.findById(id);
 
     if (!existingContract) {
@@ -150,10 +186,6 @@ export const contractService = {
       throw new Error("startDate cannot be greater than endDate");
     }
 
-    if (nextContractType === ContractType.VINCULADO && !nextParentContractId) {
-      throw new Error("Linked contracts must have a parentContractId");
-    }
-
     if (nextTerminatedAt && nextTerminatedAt < nextStartDate) {
       throw new Error("terminatedAt cannot be earlier than startDate");
     }
@@ -161,6 +193,16 @@ export const contractService = {
     if (requiresStatusReason(nextStatus) && !nextStatusReason?.trim()) {
       throw new Error("statusReason is required for RESCINDIDO or ANULADO");
     }
+
+    await validateContractRelations({
+      contractType: nextContractType,
+      parentContractId: nextParentContractId,
+      procurementProcessId:
+        data.procurementProcessId !== undefined
+          ? data.procurementProcessId
+          : existingContract.procurementProcessId,
+      currentContractId: id,
+    });
 
     return contractRepository.update(id, data);
   },

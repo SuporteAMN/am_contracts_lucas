@@ -18,14 +18,20 @@ type CreateUserData = {
   role: Role;
 };
 
+type CreateRefreshTokenData = {
+  userId: string;
+  tokenHash: string;
+  expiresAt: Date;
+};
+
 export const userRepository = {
-  async findAllPublic() {
+  async findAll() {
     return prisma.user.findMany({
       select: userSafeFields,
     });
   },
 
-  async findByEmailForAuth(email: string) {
+  async findByEmailWithPassword(email: string) {
     return prisma.user.findUnique({
       where: { email },
     });
@@ -54,6 +60,36 @@ export const userRepository = {
         role: data.role,
       },
       select: userSafeFields,
+    });
+  },
+
+  async createRefreshToken(data: CreateRefreshTokenData) {
+    return prisma.refreshToken.create({
+      data: {
+        userId: data.userId,
+        tokenHash: data.tokenHash,
+        expiresAt: data.expiresAt,
+      },
+    });
+  },
+
+  async findRefreshTokenByHash(tokenHash: string) {
+    return prisma.refreshToken.findUnique({
+      where: { tokenHash },
+      include: {
+        user: {
+          select: userSafeFields,
+        },
+      },
+    });
+  },
+
+  async revokeRefreshToken(id: string) {
+    return prisma.refreshToken.update({
+      where: { id },
+      data: {
+        revokedAt: new Date(),
+      },
     });
   },
 };

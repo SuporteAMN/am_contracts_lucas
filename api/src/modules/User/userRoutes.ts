@@ -5,18 +5,9 @@ import { requireRole } from "../../middlewares/requireRole.js";
 
 const userRoutes = Router();
 
-userRoutes.post(
-  "/",
-  authMiddleware,
-  requireRole("ADMIN"),
-  userController.create,
-);
+userRoutes.use(authMiddleware);
 
-userRoutes.get(
-  "/test",
-  authMiddleware,
-  requireRole("ADMIN"),
-  userController.listUsers,
-); // Rota de teste - remover depois.
+userRoutes.post("/", requireRole("ADMIN"), userController.create);
+userRoutes.get("/", requireRole("ADMIN"), userController.findAll);
 
 export default userRoutes;

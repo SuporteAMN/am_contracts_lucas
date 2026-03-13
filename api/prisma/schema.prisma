@@ -142,8 +142,24 @@ model User {
 
   uploadedDocuments Document[]
   auditLogs         AuditLog[]
+  refreshTokens     RefreshToken[]
 
   @@map("users")
+}
+
+model RefreshToken {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("refresh_tokens")
 }
 
 model Partner {
@@ -165,7 +181,7 @@ model Partner {
 
 model Product {
   id        String          @id @default(cuid())
-  name      String
+  name      String          @unique
   category  ProductCategory
   notes     String?
   active    Boolean         @default(true)

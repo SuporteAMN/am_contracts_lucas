@@ -10,7 +10,7 @@ const PRIMARY_ALLOWED_ROLES: ContractPartyRole[] = [
 ];
 
 export const contractPartyService = {
-  async createContractParty(
+  async create(
     contractId: string,
     data: CreateContractPartyInput,
   ) {
@@ -24,6 +24,10 @@ export const contractPartyService = {
 
     if (!partner) {
       throw new Error("Partner not found");
+    }
+
+    if (!partner.active) {
+      throw new Error("Partner is inactive");
     }
 
     const duplicated =
@@ -53,7 +57,7 @@ export const contractPartyService = {
     return contractPartyRepository.create(contractId, data);
   },
 
-  async listContractParties(contractId: string) {
+  async listByContractId(contractId: string) {
     const contract = await contractRepository.findById(contractId);
 
     if (!contract) {
@@ -63,7 +67,7 @@ export const contractPartyService = {
     return contractPartyRepository.findAllByContractId(contractId);
   },
 
-  async deleteContractParty(contractId: string, partyId: string) {
+  async delete(contractId: string, partyId: string) {
     const contract = await contractRepository.findById(contractId);
 
     if (!contract) {

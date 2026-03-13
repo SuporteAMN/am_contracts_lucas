@@ -1,6 +1,10 @@
 import { z } from "zod";
 import { ContractStatus, ContractType } from "../../generated/prisma/enums.js";
 
+export const contractIdParamSchema = z.object({
+  id: z.string().cuid("Invalid contract id"),
+});
+
 export const createContractSchema = z.object({
   contractNumber: z.string().trim().min(1, "contractNumber is required"),
 
@@ -29,7 +33,7 @@ export const createContractSchema = z.object({
 
   procurementProcessId: z.string().trim().min(1).optional(),
 
-  parentContractId: z.string().trim().min(1).optional(),
+  parentContractId: z.string().cuid("Invalid parent contract id").optional(),
 
   notes: z.string().trim().optional(),
 });
@@ -68,7 +72,7 @@ export const updateContractSchema = z.object({
 
   procurementProcessId: z.string().trim().min(1).optional(),
 
-  parentContractId: z.string().trim().min(1).optional(),
+  parentContractId: z.string().cuid("Invalid parent contract id").optional(),
 
   notes: z.string().trim().optional(),
 });

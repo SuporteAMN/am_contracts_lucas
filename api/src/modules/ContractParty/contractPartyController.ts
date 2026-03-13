@@ -12,6 +12,7 @@ import {
 const contractPartyErrorStatusMap = {
   "Contract not found": 404,
   "Partner not found": 404,
+  "Partner is inactive": 409,
   "Contract party not found": 404,
   "Contract party already exists": 409,
   "Primary contract party already exists": 409,
@@ -25,7 +26,7 @@ export const contractPartyController = {
       const { id } = contractIdParamSchema.parse(req.params);
       const data = createContractPartySchema.parse(req.body);
 
-      const contractParty = await contractPartyService.createContractParty(
+      const contractParty = await contractPartyService.create(
         id,
         data,
       );
@@ -33,13 +34,16 @@ export const contractPartyController = {
       return res.status(201).json(contractParty);
     } catch (error) {
       if (error instanceof ZodError) {
-        return res.status(400).json(formatZodError(error));
+        return res.status(400).json({
+          message: "Validation error",
+          errors: formatZodError(error),
+        });
       }
 
       const { statusCode, body } = handleServiceError(
         error,
         contractPartyErrorStatusMap,
-        400,
+        500,
       );
 
       return res.status(statusCode).json(body);
@@ -51,18 +55,21 @@ export const contractPartyController = {
       const { id } = contractIdParamSchema.parse(req.params);
 
       const contractParties =
-        await contractPartyService.listContractParties(id);
+        await contractPartyService.listByContractId(id);
 
       return res.status(200).json(contractParties);
     } catch (error) {
       if (error instanceof ZodError) {
-        return res.status(400).json(formatZodError(error));
+        return res.status(400).json({
+          message: "Validation error",
+          errors: formatZodError(error),
+        });
       }
 
       const { statusCode, body } = handleServiceError(
         error,
         contractPartyErrorStatusMap,
-        400,
+        500,
       );
 
       return res.status(statusCode).json(body);
@@ -73,7 +80,7 @@ export const contractPartyController = {
     try {
       const { id, partyId } = contractPartyParamsSchema.parse(req.params);
 
-      const result = await contractPartyService.deleteContractParty(
+      const result = await contractPartyService.delete(
         id,
         partyId,
       );
@@ -81,13 +88,16 @@ export const contractPartyController = {
       return res.status(200).json(result);
     } catch (error) {
       if (error instanceof ZodError) {
-        return res.status(400).json(formatZodError(error));
+        return res.status(400).json({
+          message: "Validation error",
+          errors: formatZodError(error),
+        });
       }
 
       const { statusCode, body } = handleServiceError(
         error,
         contractPartyErrorStatusMap,
-        400,
+        500,
       );
 
       return res.status(statusCode).json(body);

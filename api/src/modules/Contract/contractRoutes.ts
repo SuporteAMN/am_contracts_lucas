@@ -3,38 +3,36 @@ import { contractController } from "./contractController.js";
 import { authMiddleware } from "../../middlewares/authMiddleware.js";
 import { requireRole } from "../../middlewares/requireRole.js";
 import contractPartyRoutes from "../ContractParty/contractPartyRoutes.js";
+import contractProductRoutes from "../ContractProduct/contractProductRoutes.js";
+import contractAmendmentRoutes from "../ContractAmendment/contractAmendmentRoutes.js";
 
 const contractRoutes = Router();
 
-contractRoutes.post(
-  "/",
-  authMiddleware,
-  requireRole("EDITOR"),
-  contractController.create,
-);
+contractRoutes.use(authMiddleware);
+
+contractRoutes.post("/", requireRole("EDITOR"), contractController.create);
 
 contractRoutes.get(
   "/",
-  authMiddleware,
   requireRole("ADMIN", "EDITOR", "VIEWER"),
   contractController.findAll,
 );
 
 contractRoutes.get(
   "/:id",
-  authMiddleware,
   requireRole("ADMIN", "EDITOR", "VIEWER"),
   contractController.findById,
 );
 
-contractRoutes.put(
-  "/:id",
-  authMiddleware,
-  requireRole("EDITOR"),
-  contractController.update,
-);
+contractRoutes.put("/:id", requireRole("EDITOR"), contractController.update);
 
 // Rotas para ContractParty, aninhadas dentro de Contract
 contractRoutes.use("/:id/parties", contractPartyRoutes);
+
+// Rotas para ContractProduct, aninhadas dentro de Contract
+contractRoutes.use("/:id/products", contractProductRoutes);
+
+// Rotas para ContractAmendment, aninhadas dentro de Contract
+contractRoutes.use("/:id/amendments", contractAmendmentRoutes);
 
 export default contractRoutes;

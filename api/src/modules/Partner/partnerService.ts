@@ -6,15 +6,15 @@ import type {
 } from "./partnerSchemas.js";
 
 export const partnerService = {
-  async createPartner(data: CreatePartnerInput) {
+  async create(data: CreatePartnerInput) {
     return partnerRepository.create(data);
   },
 
-  async listPartners(filters?: ListPartnersQuery) {
+  async list(filters?: ListPartnersQuery) {
     return partnerRepository.findAll(filters);
   },
 
-  async getPartnerById(id: string) {
+  async findById(id: string) {
     const partner = await partnerRepository.findById(id);
 
     if (!partner) {
@@ -24,7 +24,7 @@ export const partnerService = {
     return partner;
   },
 
-  async updatePartner(id: string, data: UpdatePartnerInput) {
+  async update(id: string, data: UpdatePartnerInput) {
     const partner = await partnerRepository.findById(id);
 
     if (!partner) {
