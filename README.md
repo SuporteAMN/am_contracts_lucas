@@ -1,0 +1,178 @@
+# Contracts Manager
+
+Evolucao do sistema de gestao contratual com foco em consistencia arquitetural, seguranca de autenticacao e expansao modular do backend.
+
+## Visao geral
+
+Este repositorio representa uma nova variacao do projeto original, criada para consolidar uma base tecnica mais coerente antes da continuidade das proximas funcionalidades.
+
+O sistema esta sendo estruturado como uma aplicacao de gestao contratual com suporte a:
+
+- autenticacao e autorizacao por perfil
+- cadastro e gestao de usuarios
+- parceiros e produtos
+- processos licitatorios
+- contratos principais e vinculados
+- partes e produtos associados ao contrato
+- aditivos contratuais
+- documentacao arquitetural centralizada
+
+## Objetivos desta variacao
+
+- padronizar os modulos ja implementados
+- reduzir divergencias entre controllers, services e repositories
+- fortalecer regras de dominio e integridade
+- preparar o backend para crescimento dos modulos restantes
+- introduzir renovacao de sessao com refresh token
+- manter uma base mais segura para futura interface web
+
+## Stack atual
+
+### Backend
+
+- Node.js
+- TypeScript
+- Express
+- Prisma
+- PostgreSQL
+- Zod
+- JWT
+
+### Infra local
+
+- Docker Compose
+- PostgreSQL
+
+## Estado atual
+
+Ja implementado no backend:
+
+- autenticacao com JWT
+- renovacao de sessao com refresh token
+- perfis `ADMIN`, `EDITOR` e `VIEWER`
+- modulo de usuarios
+- modulo de parceiros
+- modulo de produtos
+- modulo de processos licitatorios
+- modulo de contratos
+- modulo de partes do contrato
+- modulo de produtos do contrato
+- modulo de aditivos contratuais
+
+Ainda em evolucao:
+
+- frontend
+- documentos e upload de arquivos
+- auditoria funcional completa
+- integracoes externas
+- dashboards e visoes gerenciais
+
+## Arquitetura
+
+O backend segue uma organizacao modular por dominio:
+
+```text
+routes -> controller -> service -> repository -> Prisma/PostgreSQL
+```
+
+Documentos de apoio:
+
+- `docs/system-architecture.md`
+- `docs/system-architecture-diagram.md`
+- `docs/architecture-as-is-to-be.md`
+
+## Autenticacao
+
+O login retorna:
+
+- `token`
+- `accessToken`
+- `refreshToken`
+
+Fluxo atual:
+
+1. O usuario faz login e recebe `accessToken` + `refreshToken`.
+2. O `accessToken` e usado nas rotas autenticadas.
+3. Quando expira, o cliente chama `POST /auth/refresh` com o `refreshToken`.
+4. O backend revoga o refresh token anterior e emite um novo par de tokens.
+5. O logout revoga o refresh token atual.
+
+## Principais rotas de autenticacao
+
+- `POST /auth/login`
+- `POST /auth/refresh`
+- `POST /auth/logout`
+- `GET /auth/me`
+
+## Como rodar o projeto
+
+### 1. Subir a infraestrutura
+
+```bash
+docker compose up -d
+```
+
+### 2. Entrar na API
+
+```bash
+cd api
+```
+
+### 3. Instalar dependencias
+
+```bash
+npm install
+```
+
+### 4. Gerar o client do Prisma
+
+```bash
+npx prisma generate
+```
+
+### 5. Aplicar migrations
+
+```bash
+npx prisma migrate dev
+```
+
+### 6. Rodar em desenvolvimento
+
+```bash
+npm run dev
+```
+
+## Variaveis de ambiente esperadas
+
+Exemplo de variaveis importantes para a API:
+
+```env
+DATABASE_URL=
+JWT_SECRET=
+ACCESS_TOKEN_EXPIRES_IN=1h
+REFRESH_TOKEN_TTL_DAYS=30
+```
+
+## Diretrizes desta baseline
+
+Esta variacao prioriza:
+
+- consistencia antes de volume de features
+- regras de dominio explicitas
+- contrato HTTP previsivel
+- modularidade para crescimento futuro
+- documentacao suficiente para facilitar continuidade
+
+## Proximos passos sugeridos
+
+- estruturar o frontend
+- implementar modulo de documentos
+- adicionar testes automatizados
+- expandir auditoria
+- definir integracao com armazenamento de arquivos
+- preparar estrategia de deploy
+
+## Status
+
+Projeto em desenvolvimento ativo.
+Esta baseline representa a fundacao da nova linha evolutiva do sistema.
