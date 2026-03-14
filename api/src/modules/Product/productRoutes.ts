@@ -3,10 +3,12 @@ import { Router } from "express";
 import { productController } from "./productController.js";
 import { authMiddleware } from "../../middlewares/authMiddleware.js";
 import { requireRole } from "../../middlewares/requireRole.js";
+import { requireUpToDatePassword } from "../../middlewares/requireUpToDatePassword.js";
 
 const productRoutes = Router();
 
 productRoutes.use(authMiddleware);
+productRoutes.use(requireUpToDatePassword);
 
 productRoutes.post("/", requireRole("EDITOR"), productController.create);
 productRoutes.get(

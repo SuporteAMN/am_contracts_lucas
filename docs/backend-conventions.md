@@ -297,3 +297,40 @@ Deve ser aplicada em:
 - ContractParty
 - Product
 - ContractProduct
+ 
+---
+
+# 16. Password Policy
+
+Password management must be enforced at the backend layer.
+
+Rules:
+
+- new users must be created with a standard initial password
+- the initial password must be changed on first access
+- users must periodically change their password
+- the new password cannot be equal to the current password
+- the new password cannot be equal to the immediately previous password
+- every user may change their own password
+- `ADMIN` may change any user's password
+- `ADMIN` may delete users
+
+Password complexity:
+
+- minimum 8 characters
+- at least one uppercase letter
+- at least one number
+- at least one special character
+
+When password update is pending or expired, business routes must respond with:
+
+{
+message: "Password change required"
+}
+
+Authentication routes required to support this flow:
+
+- `POST /auth/login`
+- `POST /auth/refresh`
+- `POST /auth/logout`
+- `POST /auth/change-password`

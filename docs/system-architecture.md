@@ -75,6 +75,7 @@ Local infrastructure is intentionally simple:
 - Monolithic application with modular domain boundaries
 - Prisma isolated to repositories
 - JWT authentication with role-based authorization
+- enforced password lifecycle policy with mandatory change and expiration checks
 - Zod as the standard input validation layer
 - Stable service error messages mapped to HTTP at controller level
 

@@ -7,6 +7,8 @@ const userSafeFields = {
   email: true,
   role: true,
   active: true,
+  mustChangePassword: true,
+  passwordChangedAt: true,
   createdAt: true,
   updatedAt: true,
 };
@@ -16,6 +18,20 @@ type CreateUserData = {
   email: string;
   passwordHash: string;
   role: Role;
+};
+
+type UpdateUserData = {
+  name?: string;
+  email?: string;
+  role?: Role;
+  active?: boolean;
+};
+
+type UpdateUserPasswordData = {
+  passwordHash: string;
+  previousPasswordHash: string | null;
+  passwordChangedAt: Date;
+  mustChangePassword: boolean;
 };
 
 type CreateRefreshTokenData = {
@@ -51,6 +67,12 @@ export const userRepository = {
     });
   },
 
+  async findByIdWithPassword(id: string) {
+    return prisma.user.findUnique({
+      where: { id },
+    });
+  },
+
   async create(data: CreateUserData) {
     return prisma.user.create({
       data: {
@@ -59,6 +81,29 @@ export const userRepository = {
         passwordHash: data.passwordHash,
         role: data.role,
       },
+      select: userSafeFields,
+    });
+  },
+
+  async update(id: string, data: UpdateUserData) {
+    return prisma.user.update({
+      where: { id },
+      data,
+      select: userSafeFields,
+    });
+  },
+
+  async updatePassword(id: string, data: UpdateUserPasswordData) {
+    return prisma.user.update({
+      where: { id },
+      data,
+      select: userSafeFields,
+    });
+  },
+
+  async delete(id: string) {
+    return prisma.user.delete({
+      where: { id },
       select: userSafeFields,
     });
   },
@@ -87,6 +132,18 @@ export const userRepository = {
   async revokeRefreshToken(id: string) {
     return prisma.refreshToken.update({
       where: { id },
+      data: {
+        revokedAt: new Date(),
+      },
+    });
+  },
+
+  async revokeAllRefreshTokensByUserId(userId: string) {
+    return prisma.refreshToken.updateMany({
+      where: {
+        userId,
+        revokedAt: null,
+      },
       data: {
         revokedAt: new Date(),
       },

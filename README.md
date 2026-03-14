@@ -49,6 +49,7 @@ Ja implementado no backend:
 
 - autenticacao com JWT
 - renovacao de sessao com refresh token
+- troca de senha propria e administrativa
 - perfis `ADMIN`, `EDITOR` e `VIEWER`
 - modulo de usuarios
 - modulo de parceiros
@@ -88,6 +89,8 @@ O login retorna:
 - `token`
 - `accessToken`
 - `refreshToken`
+- `mustChangePassword`
+- `passwordExpired`
 
 Fluxo atual:
 
@@ -96,13 +99,36 @@ Fluxo atual:
 3. Quando expira, o cliente chama `POST /auth/refresh` com o `refreshToken`.
 4. O backend revoga o refresh token anterior e emite um novo par de tokens.
 5. O logout revoga o refresh token atual.
+6. Se a senha estiver vencida ou marcada para troca obrigatoria, o sistema
+   bloqueia as rotas de negocio ate a atualizacao da senha.
+
+## Politica de senhas
+
+- senhas devem ter no minimo 8 caracteres
+- senhas devem conter ao menos uma letra maiuscula, um numero e um caractere especial
+- usuarios novos recebem senha inicial padrao
+- a senha inicial deve ser trocada no primeiro acesso
+- o sistema exige troca periodica de senha
+- a nova senha nao pode ser igual a senha atual nem a imediatamente anterior
+- `ADMIN` pode alterar a senha de qualquer usuario
+- todo usuario pode alterar a propria senha
+- `ADMIN` pode excluir usuarios
 
 ## Principais rotas de autenticacao
 
 - `POST /auth/login`
 - `POST /auth/refresh`
 - `POST /auth/logout`
+- `POST /auth/change-password`
 - `GET /auth/me`
+
+## Principais rotas de usuarios
+
+- `POST /users`
+- `GET /users`
+- `PATCH /users/:id`
+- `PATCH /users/:id/password`
+- `DELETE /users/:id`
 
 ## Como rodar o projeto
 
@@ -142,6 +168,12 @@ npx prisma migrate dev
 npm run dev
 ```
 
+### 7. Rodar os testes
+
+```bash
+npm test
+```
+
 ## Variaveis de ambiente esperadas
 
 Exemplo de variaveis importantes para a API:
@@ -151,6 +183,8 @@ DATABASE_URL=
 JWT_SECRET=
 ACCESS_TOKEN_EXPIRES_IN=1h
 REFRESH_TOKEN_TTL_DAYS=30
+DEFAULT_USER_PASSWORD=ChangeMe@123
+PASSWORD_MAX_AGE_DAYS=90
 ```
 
 ## Diretrizes desta baseline

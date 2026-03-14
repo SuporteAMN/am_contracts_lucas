@@ -2,6 +2,7 @@ import { Router } from "express";
 import { contractController } from "./contractController.js";
 import { authMiddleware } from "../../middlewares/authMiddleware.js";
 import { requireRole } from "../../middlewares/requireRole.js";
+import { requireUpToDatePassword } from "../../middlewares/requireUpToDatePassword.js";
 import contractPartyRoutes from "../ContractParty/contractPartyRoutes.js";
 import contractProductRoutes from "../ContractProduct/contractProductRoutes.js";
 import contractAmendmentRoutes from "../ContractAmendment/contractAmendmentRoutes.js";
@@ -9,6 +10,7 @@ import contractAmendmentRoutes from "../ContractAmendment/contractAmendmentRoute
 const contractRoutes = Router();
 
 contractRoutes.use(authMiddleware);
+contractRoutes.use(requireUpToDatePassword);
 
 contractRoutes.post("/", requireRole("EDITOR"), contractController.create);
 

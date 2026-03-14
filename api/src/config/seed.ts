@@ -1,7 +1,9 @@
+import "dotenv/config";
 import bcrypt from "bcrypt";
 import { PrismaClient } from "../generated/prisma/client.js";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { Role } from "../generated/prisma/enums.js";
+import { validatePasswordComplexity } from "../utils/passwordPolicy.js";
 
 const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
@@ -12,6 +14,8 @@ async function main() {
   const adminEmail = process.env.SEED_ADMIN_EMAIL ?? "admin@contracts.local";
   const adminPassword = process.env.SEED_ADMIN_PASSWORD ?? "Admin@123456";
 
+  validatePasswordComplexity(adminPassword);
+
   const passwordHash = await bcrypt.hash(adminPassword, 10);
 
   const admin = await prisma.user.upsert({
@@ -21,6 +25,8 @@ async function main() {
       role: Role.ADMIN,
       active: true,
       passwordHash,
+      mustChangePassword: true,
+      passwordChangedAt: new Date(),
     },
     create: {
       name: adminName,
@@ -28,6 +34,7 @@ async function main() {
       passwordHash,
       role: Role.ADMIN,
       active: true,
+      mustChangePassword: true,
     },
   });
 

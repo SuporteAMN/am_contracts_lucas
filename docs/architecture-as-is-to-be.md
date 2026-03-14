@@ -29,6 +29,8 @@
 - JWT authentication
 - role-based authorization
 - active-user verification in middleware
+- password rotation support with refresh tokens
+- mandatory password change enforcement for first access and expired passwords
 
 ### Domain Coverage
 

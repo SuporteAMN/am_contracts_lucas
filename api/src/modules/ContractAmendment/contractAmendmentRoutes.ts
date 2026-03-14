@@ -2,10 +2,12 @@ import { Router } from "express";
 import { contractAmendmentController } from "./contractAmendmentController.js";
 import { authMiddleware } from "../../middlewares/authMiddleware.js";
 import { requireRole } from "../../middlewares/requireRole.js";
+import { requireUpToDatePassword } from "../../middlewares/requireUpToDatePassword.js";
 
 const contractAmendmentRoutes = Router({ mergeParams: true });
 
 contractAmendmentRoutes.use(authMiddleware);
+contractAmendmentRoutes.use(requireUpToDatePassword);
 
 contractAmendmentRoutes.post(
   "/",
