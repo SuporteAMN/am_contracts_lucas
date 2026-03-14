@@ -334,3 +334,27 @@ Authentication routes required to support this flow:
 - `POST /auth/refresh`
 - `POST /auth/logout`
 - `POST /auth/change-password`
+
+---
+
+# 17. Authentication Hardening
+
+The backend must apply baseline protection for public authentication routes.
+
+Minimum requirements:
+
+- rate limit `POST /auth/login`
+- rate limit `POST /auth/refresh`
+- rate limit `POST /auth/logout`
+- rate limit `POST /auth/change-password`
+
+Sensitive events should generate audit logs when applicable:
+
+- successful login
+- session refresh
+- logout
+- user creation
+- user update
+- password change
+- admin password reset
+- user deletion

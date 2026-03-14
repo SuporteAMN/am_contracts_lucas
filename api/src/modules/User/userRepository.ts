@@ -25,6 +25,7 @@ type UpdateUserData = {
   email?: string;
   role?: Role;
   active?: boolean;
+  mustChangePassword?: boolean;
 };
 
 type UpdateUserPasswordData = {
@@ -44,6 +45,15 @@ export const userRepository = {
   async findAll() {
     return prisma.user.findMany({
       select: userSafeFields,
+    });
+  },
+
+  async countActiveAdmins() {
+    return prisma.user.count({
+      where: {
+        role: Role.ADMIN,
+        active: true,
+      },
     });
   },
 

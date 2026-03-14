@@ -1,13 +1,18 @@
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import crypto from "node:crypto";
-import { Role } from "../../generated/prisma/enums.js";
+import {
+  AuditAction,
+  AuditEntityType,
+  Role,
+} from "../../generated/prisma/enums.js";
 import { userRepository } from "./userRepository.js";
 import {
-  DEFAULT_USER_PASSWORD,
+  generateTemporaryPassword,
   isPasswordExpired,
   validatePasswordComplexity,
 } from "../../utils/passwordPolicy.js";
+import { auditLogRepository } from "../AuditLog/auditLogRepository.js";
 
 const SALT_ROUNDS = 10;
 type JwtExpiresIn = Exclude<jwt.SignOptions["expiresIn"], undefined>;
@@ -28,6 +33,7 @@ type UpdateUserInput = {
   email?: string;
   role?: Role;
   active?: boolean;
+  mustChangePassword?: boolean;
 };
 
 function hashRefreshToken(token: string) {
@@ -127,16 +133,17 @@ async function updatePasswordRecord(id: string, newPassword: string) {
 }
 
 export const userService = {
-  async create(data: CreateUserInput) {
+  async create(data: CreateUserInput, actorUserId: string) {
     const existingUser = await userRepository.findByEmailWithPassword(data.email);
 
     if (existingUser) {
       throw new Error("User already exists");
     }
 
-    validatePasswordComplexity(DEFAULT_USER_PASSWORD);
+    const temporaryPassword = generateTemporaryPassword();
+    validatePasswordComplexity(temporaryPassword);
 
-    const passwordHash = await bcrypt.hash(DEFAULT_USER_PASSWORD, SALT_ROUNDS);
+    const passwordHash = await bcrypt.hash(temporaryPassword, SALT_ROUNDS);
 
     const user = await userRepository.create({
       name: data.name,
@@ -145,17 +152,47 @@ export const userService = {
       role: data.role ?? Role.VIEWER,
     });
 
+    await auditLogRepository.create({
+      entityType: AuditEntityType.USER,
+      entityId: user.id,
+      action: AuditAction.CREATE,
+      userId: actorUserId,
+      description: "User created with temporary password",
+      changes: {
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        active: user.active,
+        mustChangePassword: user.mustChangePassword,
+      },
+    });
+
     return {
       user,
-      temporaryPassword: DEFAULT_USER_PASSWORD,
+      temporaryPassword,
     };
   },
 
-  async update(id: string, data: UpdateUserInput) {
+  async update(id: string, data: UpdateUserInput, actorUserId: string) {
     const existingUser = await userRepository.findById(id);
 
     if (!existingUser) {
       throw new Error("User not found");
+    }
+
+    const nextRole = data.role ?? existingUser.role;
+    const nextActive = data.active ?? existingUser.active;
+
+    if (
+      existingUser.role === Role.ADMIN &&
+      existingUser.active &&
+      (nextRole !== Role.ADMIN || nextActive === false)
+    ) {
+      const activeAdminCount = await userRepository.countActiveAdmins();
+
+      if (activeAdminCount <= 1) {
+        throw new Error("At least one active admin must remain");
+      }
     }
 
     if (data.email) {
@@ -168,17 +205,55 @@ export const userService = {
       }
     }
 
-    return userRepository.update(id, data);
+    const updatedUser = await userRepository.update(id, data);
+
+    await auditLogRepository.create({
+      entityType: AuditEntityType.USER,
+      entityId: updatedUser.id,
+      action: AuditAction.UPDATE,
+      userId: actorUserId,
+      description: "User updated",
+      changes: {
+        previous: existingUser,
+        current: updatedUser,
+      },
+    });
+
+    return updatedUser;
   },
 
-  async delete(id: string) {
+  async delete(id: string, actorUserId: string) {
     const existingUser = await userRepository.findById(id);
 
     if (!existingUser) {
       throw new Error("User not found");
     }
 
-    return userRepository.delete(id);
+    if (id === actorUserId) {
+      throw new Error("You cannot delete your own user");
+    }
+
+    if (existingUser.role === Role.ADMIN && existingUser.active) {
+      const activeAdminCount = await userRepository.countActiveAdmins();
+
+      if (activeAdminCount <= 1) {
+        throw new Error("At least one active admin must remain");
+      }
+    }
+
+    await auditLogRepository.deleteByUserId(id);
+    const deletedUser = await userRepository.delete(id);
+
+    await auditLogRepository.create({
+      entityType: AuditEntityType.USER,
+      entityId: deletedUser.id,
+      action: AuditAction.DELETE,
+      userId: actorUserId,
+      description: "User deleted",
+      changes: deletedUser,
+    });
+
+    return deletedUser;
   },
 
   async changeOwnPassword(
@@ -204,14 +279,39 @@ export const userService = {
     const updatedUser = await updatePasswordRecord(user.id, newPassword);
     const refreshToken = await issueRefreshToken(user.id);
 
+    await auditLogRepository.create({
+      entityType: AuditEntityType.USER,
+      entityId: updatedUser.id,
+      action: AuditAction.UPDATE,
+      userId: user.id,
+      description: "User changed own password",
+    });
+
     return {
       ...buildSessionPayload(updatedUser),
       refreshToken,
     };
   },
 
-  async changePasswordByAdmin(id: string, newPassword: string) {
-    return updatePasswordRecord(id, newPassword);
+  async changePasswordByAdmin(
+    id: string,
+    newPassword: string,
+    actorUserId: string,
+  ) {
+    const updatedUser = await updatePasswordRecord(id, newPassword);
+    const resetUser = await userRepository.update(id, {
+      mustChangePassword: true,
+    });
+
+    await auditLogRepository.create({
+      entityType: AuditEntityType.USER,
+      entityId: resetUser.id,
+      action: AuditAction.UPDATE,
+      userId: actorUserId,
+      description: "Admin reset user password",
+    });
+
+    return resetUser;
   },
 
   async login(email: string, password: string) {
@@ -233,6 +333,14 @@ export const userService = {
 
     const session = buildSessionPayload(user);
     const refreshToken = await issueRefreshToken(user.id);
+
+    await auditLogRepository.create({
+      entityType: AuditEntityType.USER,
+      entityId: user.id,
+      action: AuditAction.LOGIN,
+      userId: user.id,
+      description: "User login successful",
+    });
 
     return {
       ...session,
@@ -271,6 +379,14 @@ export const userService = {
     });
     const nextRefreshToken = await issueRefreshToken(storedToken.user.id);
 
+    await auditLogRepository.create({
+      entityType: AuditEntityType.USER,
+      entityId: storedToken.user.id,
+      action: AuditAction.LOGIN,
+      userId: storedToken.user.id,
+      description: "Session refreshed",
+    });
+
     return {
       ...session,
       refreshToken: nextRefreshToken,
@@ -290,6 +406,14 @@ export const userService = {
     }
 
     await userRepository.revokeRefreshToken(storedToken.id);
+
+    await auditLogRepository.create({
+      entityType: AuditEntityType.USER,
+      entityId: storedToken.user.id,
+      action: AuditAction.UPDATE,
+      userId: storedToken.user.id,
+      description: "User logout",
+    });
 
     return {
       message: "Logged out successfully",

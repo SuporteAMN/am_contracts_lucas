@@ -106,11 +106,12 @@ Fluxo atual:
 
 - senhas devem ter no minimo 8 caracteres
 - senhas devem conter ao menos uma letra maiuscula, um numero e um caractere especial
-- usuarios novos recebem senha inicial padrao
+- usuarios novos recebem senha temporaria aleatoria
 - a senha inicial deve ser trocada no primeiro acesso
 - o sistema exige troca periodica de senha
 - a nova senha nao pode ser igual a senha atual nem a imediatamente anterior
 - `ADMIN` pode alterar a senha de qualquer usuario
+- reset administrativo de senha exige nova troca no primeiro acesso seguinte
 - todo usuario pode alterar a propria senha
 - `ADMIN` pode excluir usuarios
 
@@ -183,9 +184,19 @@ DATABASE_URL=
 JWT_SECRET=
 ACCESS_TOKEN_EXPIRES_IN=1h
 REFRESH_TOKEN_TTL_DAYS=30
-DEFAULT_USER_PASSWORD=ChangeMe@123
 PASSWORD_MAX_AGE_DAYS=90
+AUTH_RATE_LIMIT_WINDOW_MS=60000
+AUTH_RATE_LIMIT_MAX_REQUESTS=10
+CORS_ALLOWED_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
 ```
+
+## CORS
+
+O backend usa whitelist de origens para navegadores.
+
+- por padrao em desenvolvimento, aceita `http://localhost:5173` e `http://127.0.0.1:5173`
+- para outros ambientes, configure `CORS_ALLOWED_ORIGINS` com uma lista separada por virgula
+- chamadas sem header `Origin`, como Postman, Insomnia e scripts server-to-server, continuam permitidas
 
 ## Diretrizes desta baseline
 

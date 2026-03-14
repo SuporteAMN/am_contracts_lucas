@@ -76,6 +76,8 @@ Local infrastructure is intentionally simple:
 - Prisma isolated to repositories
 - JWT authentication with role-based authorization
 - enforced password lifecycle policy with mandatory change and expiration checks
+- lightweight authentication rate limiting for external request hardening
+- audit logging for sensitive authentication and user-management events
 - Zod as the standard input validation layer
 - Stable service error messages mapped to HTTP at controller level
 

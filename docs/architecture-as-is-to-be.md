@@ -31,6 +31,8 @@
 - active-user verification in middleware
 - password rotation support with refresh tokens
 - mandatory password change enforcement for first access and expired passwords
+- basic rate limiting on authentication endpoints
+- audit logging for sensitive user and session actions
 
 ### Domain Coverage
 

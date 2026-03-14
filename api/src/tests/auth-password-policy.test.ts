@@ -39,8 +39,19 @@ test("auth and password policy flow", async (t) => {
   await ensureAdmin();
 
   const createdUserEmails: string[] = [];
+  const createdUserIds: string[] = [];
 
   t.after(async () => {
+    if (createdUserIds.length > 0) {
+      await prisma.auditLog.deleteMany({
+        where: {
+          userId: {
+            in: createdUserIds,
+          },
+        },
+      });
+    }
+
     if (createdUserEmails.length > 0) {
       await prisma.user.deleteMany({
         where: {
@@ -94,6 +105,13 @@ test("auth and password policy flow", async (t) => {
   assert.equal(adminChangePasswordResponse.body.passwordExpired, false);
 
   const adminAccessToken = adminChangePasswordResponse.body.accessToken as string;
+  const admin = await prisma.user.findUnique({
+    where: {
+      email: adminEmail,
+    },
+  });
+
+  assert.ok(admin);
 
   const userEmail = `viewer.password.${Date.now()}@contracts.local`;
   createdUserEmails.push(userEmail);
@@ -108,10 +126,15 @@ test("auth and password policy flow", async (t) => {
     });
 
   assert.equal(createUserResponse.status, 201);
-  assert.equal(createUserResponse.body.temporaryPassword, "ChangeMe@123");
   assert.equal(createUserResponse.body.user.mustChangePassword, true);
 
   const createdUserId = createUserResponse.body.user.id as string;
+  createdUserIds.push(createdUserId);
+
+  assert.match(
+    createUserResponse.body.temporaryPassword as string,
+    /^(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/,
+  );
 
   const createdUserLoginResponse = await request(app).post("/auth/login").send({
     email: userEmail,
@@ -171,7 +194,7 @@ test("auth and password policy flow", async (t) => {
 
   assert.equal(adminResetPasswordResponse.status, 200);
   assert.equal(adminResetPasswordResponse.body.id, createdUserId);
-  assert.equal(adminResetPasswordResponse.body.mustChangePassword, false);
+  assert.equal(adminResetPasswordResponse.body.mustChangePassword, true);
 
   const oldRefreshAfterResetResponse = await request(app)
     .post("/auth/refresh")
@@ -182,11 +205,35 @@ test("auth and password policy flow", async (t) => {
   assert.equal(oldRefreshAfterResetResponse.status, 401);
   assert.equal(oldRefreshAfterResetResponse.body.message, "Invalid refresh token");
 
+  const adminSelfDeleteResponse = await request(app)
+    .delete(`/users/${admin.id}`)
+    .set("Authorization", `Bearer ${adminAccessToken}`);
+
+  assert.equal(adminSelfDeleteResponse.status, 409);
+  assert.equal(
+    adminSelfDeleteResponse.body.message,
+    "You cannot delete your own user",
+  );
+
+  const lastAdminDemotionResponse = await request(app)
+    .patch(`/users/${admin.id}`)
+    .set("Authorization", `Bearer ${adminAccessToken}`)
+    .send({
+      role: "VIEWER",
+    });
+
+  assert.equal(lastAdminDemotionResponse.status, 409);
+  assert.equal(
+    lastAdminDemotionResponse.body.message,
+    "At least one active admin must remain",
+  );
+
   const deleteUserResponse = await request(app)
     .delete(`/users/${createdUserId}`)
     .set("Authorization", `Bearer ${adminAccessToken}`);
 
   assert.equal(deleteUserResponse.status, 204);
 
+  createdUserIds.splice(createdUserIds.indexOf(createdUserId), 1);
   createdUserEmails.splice(createdUserEmails.indexOf(userEmail), 1);
 });

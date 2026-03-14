@@ -1,3 +1,5 @@
+import crypto from "node:crypto";
+
 const PASSWORD_POLICY_REGEX = /^(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/;
 
 export const DEFAULT_USER_PASSWORD =
@@ -20,4 +22,14 @@ export function isPasswordExpired(passwordChangedAt: Date) {
     PASSWORD_MAX_AGE_DAYS * 24 * 60 * 60 * 1000;
 
   return Date.now() - passwordChangedAt.getTime() >= maxAgeInMilliseconds;
+}
+
+export function generateTemporaryPassword() {
+  while (true) {
+    const candidate = `${crypto.randomBytes(4).toString("hex")}A@9`;
+
+    if (PASSWORD_POLICY_REGEX.test(candidate)) {
+      return candidate;
+    }
+  }
 }

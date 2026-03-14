@@ -15,6 +15,8 @@ const userErrorMap = {
   "Email already in use": 409,
   "User is inactive": 403,
   "User not found": 404,
+  "You cannot delete your own user": 409,
+  "At least one active admin must remain": 409,
   "New password must be different from the current password": 409,
   "New password must be different from the immediately previous password": 409,
   "Password must be at least 8 characters long and include an uppercase letter, a number, and a special character":
@@ -25,6 +27,7 @@ export const userController = {
   async create(req: Request, res: Response) {
     try {
       const parsedBody = createUserSchema.parse(req.body);
+      const actorUserId = (req as any).user.id;
 
       const user = await userService.create({
         name: parsedBody.name,
@@ -32,7 +35,7 @@ export const userController = {
         ...(parsedBody.role !== undefined && {
           role: parsedBody.role,
         }),
-      });
+      }, actorUserId);
 
       return res.status(201).json(user);
     } catch (error) {
@@ -65,6 +68,7 @@ export const userController = {
     try {
       const { id } = userIdParamsSchema.parse(req.params);
       const parsedBody = updateUserSchema.parse(req.body);
+      const actorUserId = (req as any).user.id;
       const updateData = {
         ...(parsedBody.name !== undefined && { name: parsedBody.name }),
         ...(parsedBody.email !== undefined && { email: parsedBody.email }),
@@ -72,7 +76,7 @@ export const userController = {
         ...(parsedBody.active !== undefined && { active: parsedBody.active }),
       };
 
-      const user = await userService.update(id, updateData);
+      const user = await userService.update(id, updateData, actorUserId);
 
       return res.status(200).json(user);
     } catch (error) {
@@ -93,8 +97,13 @@ export const userController = {
     try {
       const { id } = userIdParamsSchema.parse(req.params);
       const { newPassword } = updateUserPasswordSchema.parse(req.body);
+      const actorUserId = (req as any).user.id;
 
-      const session = await userService.changePasswordByAdmin(id, newPassword);
+      const session = await userService.changePasswordByAdmin(
+        id,
+        newPassword,
+        actorUserId,
+      );
 
       return res.status(200).json(session);
     } catch (error) {
@@ -114,8 +123,9 @@ export const userController = {
   async delete(req: Request, res: Response) {
     try {
       const { id } = userIdParamsSchema.parse(req.params);
+      const actorUserId = (req as any).user.id;
 
-      await userService.delete(id);
+      await userService.delete(id, actorUserId);
 
       return res.status(204).send();
     } catch (error) {
