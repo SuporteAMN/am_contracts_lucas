@@ -29,6 +29,8 @@ export function authRateLimit(
   res: Response,
   next: NextFunction,
 ) {
+  // This is a lightweight in-memory guard for single-instance deployments.
+  // It reduces noisy brute-force attempts without introducing extra infra.
   const key = buildKey(req);
   const now = Date.now();
   const existingEntry = authRateLimitStore.get(key);

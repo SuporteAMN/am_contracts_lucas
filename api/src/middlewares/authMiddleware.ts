@@ -34,6 +34,8 @@ export async function authMiddleware(
       return res.status(401).json({ message: "Invalid token" });
     }
 
+    // Reloading the user from the database lets the API respect deactivation
+    // and role changes even while an older JWT is still structurally valid.
     const user = await userRepository.findById(userId);
 
     if (!user || !user.active) {

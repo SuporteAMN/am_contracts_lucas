@@ -190,6 +190,8 @@ AUTH_RATE_LIMIT_MAX_REQUESTS=10
 CORS_ALLOWED_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
 ```
 
+Use [api/.env.example](/F:/dev/projects/javascript/codex-contracts-manager/api/.env.example) como base para criar o `.env` local da API.
+
 ## CORS
 
 O backend usa whitelist de origens para navegadores.

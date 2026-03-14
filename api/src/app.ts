@@ -6,6 +6,7 @@ import routes from "./routes/index.js";
 
 export const app = express();
 
+// Browsers must come from an allowed origin, but API tools without Origin stay usable.
 app.use(cors(corsOptions));
 app.use(express.json());
 app.use(routes);

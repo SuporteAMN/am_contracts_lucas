@@ -52,6 +52,8 @@ export const authController = {
   async getProfile(req: Request, res: Response) {
     const user = (req as any).user;
 
+    // The profile endpoint is also used by clients to discover whether the
+    // current session is still blocked by password expiration rules.
     return res.status(200).json({
       message: "Access granted",
       user,

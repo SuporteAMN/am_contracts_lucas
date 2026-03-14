@@ -12,6 +12,8 @@ export function requireUpToDatePassword(
     return res.status(401).json({ message: "Invalid token" });
   }
 
+  // Password rotation is enforced before business routes so users only need
+  // the auth endpoints to recover access.
   if (user.mustChangePassword || isPasswordExpired(user.passwordChangedAt)) {
     return res.status(403).json({
       message: "Password change required",

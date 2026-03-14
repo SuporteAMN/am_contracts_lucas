@@ -9,6 +9,7 @@ function getAllowedOrigins() {
   const configuredOrigins = process.env.CORS_ALLOWED_ORIGINS;
 
   if (!configuredOrigins) {
+    // Local frontend defaults keep development simple without opening CORS globally.
     return defaultAllowedOrigins;
   }
 

@@ -62,6 +62,8 @@ function buildSessionPayload(user: {
   mustChangePassword: boolean;
   passwordChangedAt: Date;
 }) {
+  // The API returns session state flags together with the access token so the
+  // client can react before the user hits a protected business route.
   const token = createAccessToken(user);
 
   return {
@@ -127,6 +129,7 @@ async function updatePasswordRecord(id: string, newPassword: string) {
     mustChangePassword: false,
   });
 
+  // Any password change invalidates outstanding refresh tokens for that user.
   await userRepository.revokeAllRefreshTokensByUserId(id);
 
   return updatedUser;
@@ -188,6 +191,8 @@ export const userService = {
       existingUser.active &&
       (nextRole !== Role.ADMIN || nextActive === false)
     ) {
+      // The system should never allow the last active admin to be removed
+      // or downgraded through the API.
       const activeAdminCount = await userRepository.countActiveAdmins();
 
       if (activeAdminCount <= 1) {
@@ -299,6 +304,8 @@ export const userService = {
     actorUserId: string,
   ) {
     const updatedUser = await updatePasswordRecord(id, newPassword);
+    // After an admin reset, the target user must choose a private password
+    // before regaining access to business routes.
     const resetUser = await userRepository.update(id, {
       mustChangePassword: true,
     });
@@ -370,6 +377,7 @@ export const userService = {
 
     await userRepository.revokeRefreshToken(storedToken.id);
 
+    // Refresh token rotation reduces replay risk if an old token leaks.
     const session = buildSessionPayload({
       id: storedToken.user.id,
       email: storedToken.user.email,
