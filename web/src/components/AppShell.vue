@@ -36,6 +36,12 @@ const modules = [
     routeName: "users",
     adminOnly: true,
   },
+  {
+    label: "Auditoria",
+    hint: "Logs e rastreabilidade",
+    routeName: "audit-logs",
+    adminOnly: true,
+  },
 ];
 
 const activeRouteNames = computed(() => {
@@ -59,13 +65,13 @@ async function handleLogout() {
 <template>
   <div class="shell">
     <aside class="shell__sidebar">
+      <p class="brand-block__eyebrow">AMN | AdMirabilis Contracts</p>
       <div class="brand-block">
         <img class="brand-block__logo" src="/logo-amn.png" alt="AMN" />
         <div>
-          <p class="brand-block__eyebrow">AMN | AdMirabilis Contracts</p>
-          <h1 class="brand-block__title">Governança contratual</h1>
+          <h1 class="brand-block__title">Abrigo do Marinheiro</h1>
           <small class="brand-block__subtle">
-            Plataforma institucional com experiência renovada
+            Gerenciamento de contratos e processos com excelência.
           </small>
         </div>
       </div>
@@ -75,7 +81,10 @@ async function handleLogout() {
           v-for="item in visibleModules"
           :key="item.label"
           class="nav-link"
-          :class="{ 'nav-link--active': item.routeName && activeRouteNames.includes(item.routeName) }"
+          :class="{
+            'nav-link--active':
+              item.routeName && activeRouteNames.includes(item.routeName),
+          }"
           :to="item.routeName ? { name: item.routeName } : { name: 'home' }"
         >
           <span>{{ item.label }}</span>
@@ -96,7 +105,9 @@ async function handleLogout() {
       <header class="shell__header">
         <div>
           <p class="shell__eyebrow">Painel interno AMN</p>
-          <h2 class="shell__headline">AdMirabilis Contracts em operação assistida</h2>
+          <h2 class="shell__headline">
+            AdMirabilis Contracts em operação assistida
+          </h2>
         </div>
 
         <div class="shell__profile">

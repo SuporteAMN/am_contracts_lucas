@@ -315,7 +315,6 @@ async function saveContract() {
   isSubmitting.value = true;
 
   const payload = {
-    contractNumber: draft.contractNumber,
     title: draft.title,
     description: draft.description || undefined,
     contractType: draft.contractType,
@@ -348,7 +347,10 @@ async function saveContract() {
       const created = await apiRequest<Contract>("/contracts", {
         method: "POST",
         token: auth.accessToken,
-        body: payload,
+        body: {
+          contractNumber: draft.contractNumber,
+          ...payload,
+        },
       });
 
       contracts.value = [created, ...contracts.value];
@@ -506,7 +508,12 @@ onMounted(loadContracts);
         <form class="users-form" @submit.prevent="saveContract">
           <label class="field">
             <span>Número</span>
-            <input v-model="draft.contractNumber" type="text" required :disabled="!canEdit" />
+            <input
+              v-model="draft.contractNumber"
+              type="text"
+              required
+              :disabled="!canEdit || isEditing"
+            />
           </label>
 
           <label class="field">

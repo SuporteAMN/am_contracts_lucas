@@ -39,12 +39,6 @@ export const createContractSchema = z.object({
 });
 
 export const updateContractSchema = z.object({
-  contractNumber: z
-    .string()
-    .trim()
-    .min(1, "contractNumber cannot be empty")
-    .optional(),
-
   title: z.string().trim().min(1, "title cannot be empty").optional(),
 
   description: z.string().trim().optional(),

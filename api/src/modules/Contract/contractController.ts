@@ -13,6 +13,7 @@ import { handleServiceError } from "../../utils/handleServiceError.js";
 const contractErrorMap = {
   "Contract not found": 404,
   "Contract number already exists": 409,
+  "Contract number cannot be changed after creation": 409,
   "Parent contract not found": 404,
   "Procurement process not found": 404,
   "Contracts cannot be linked to cancelled procurement processes": 400,
@@ -28,6 +29,7 @@ export const contractController = {
   async create(req: Request, res: Response) {
     try {
       const parsedBody = createContractSchema.parse(req.body);
+      const actorUserId = (req as any).user.id;
 
       const contract = await contractService.create({
         contractNumber: parsedBody.contractNumber,
@@ -56,7 +58,7 @@ export const contractController = {
         ...(parsedBody.notes !== undefined && {
           notes: parsedBody.notes,
         }),
-      });
+      }, actorUserId);
 
       return res.status(201).json(contract);
     } catch (error) {
@@ -106,11 +108,9 @@ export const contractController = {
       const { id } = contractIdParamSchema.parse(req.params);
 
       const parsedBody = updateContractSchema.parse(req.body);
+      const actorUserId = (req as any).user.id;
 
       const updateData = {
-        ...(parsedBody.contractNumber !== undefined && {
-          contractNumber: parsedBody.contractNumber,
-        }),
         ...(parsedBody.title !== undefined && {
           title: parsedBody.title,
         }),
@@ -146,7 +146,7 @@ export const contractController = {
         }),
       };
 
-      const contract = await contractService.update(id, updateData);
+      const contract = await contractService.update(id, updateData, actorUserId);
       return res.status(200).json(contract);
     } catch (error) {
       if (error instanceof ZodError) {

@@ -9,6 +9,7 @@ import ProductsView from "../views/ProductsView.vue";
 import ContractsView from "../views/ContractsView.vue";
 import ContractDetailView from "../views/ContractDetailView.vue";
 import UsersView from "../views/UsersView.vue";
+import AuditLogsView from "../views/AuditLogsView.vue";
 
 const router = createRouter({
   history: createWebHistory(),
@@ -35,6 +36,12 @@ const router = createRouter({
       path: "/users",
       name: "users",
       component: UsersView,
+      meta: { requiresAuth: true },
+    },
+    {
+      path: "/audit-logs",
+      name: "audit-logs",
+      component: AuditLogsView,
       meta: { requiresAuth: true },
     },
     {

@@ -5,6 +5,7 @@ import contractRoutes from "../modules/Contract/contractRoutes.js";
 import partnerRoutes from "../modules/Partner/partnerRoutes.js";
 import productRoutes from "../modules/Product/productRoutes.js";
 import procurementProcessRoutes from "../modules/ProcurementProcess/procurementProcessRoutes.js";
+import auditLogRoutes from "../modules/AuditLog/auditLogRoutes.js";
 
 const router = Router();
 
@@ -14,5 +15,6 @@ router.use("/contracts", contractRoutes);
 router.use("/partners", partnerRoutes);
 router.use("/products", productRoutes);
 router.use("/procurement-processes", procurementProcessRoutes);
+router.use("/audit-logs", auditLogRoutes);
 
 export default router;

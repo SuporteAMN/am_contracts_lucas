@@ -444,7 +444,7 @@ a {
   height: 72px;
   object-fit: contain;
   border-radius: 18px;
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255);
   padding: 0.4rem;
 }
 
@@ -754,6 +754,10 @@ a {
   gap: 0.8rem;
 }
 
+.audit-toolbar {
+  grid-template-columns: 1.4fr 0.9fr 0.9fr 0.8fr 0.8fr;
+}
+
 .users-toolbar__field {
   min-width: 0;
 }
@@ -984,6 +988,20 @@ a {
   margin-top: 1.2rem;
   padding-top: 1.2rem;
   border-top: 1px solid rgba(18, 49, 87, 0.08);
+}
+
+.audit-json {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: "Cascadia Code", "Consolas", monospace;
+  font-size: 0.86rem;
+  line-height: 1.55;
+  color: var(--navy-900);
+  background: rgba(18, 49, 87, 0.05);
+  border: 1px solid rgba(18, 49, 87, 0.08);
+  border-radius: 18px;
+  padding: 1rem;
 }
 
 @media (max-width: 1100px) {

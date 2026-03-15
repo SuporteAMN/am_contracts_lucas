@@ -1,9 +1,12 @@
 import { contractRepository } from "./contractRepository.js";
 import {
+  AuditAction,
+  AuditEntityType,
   ContractStatus,
   ContractType,
   ProcurementStatus,
 } from "../../generated/prisma/enums.js";
+import { auditLogRepository } from "../AuditLog/auditLogRepository.js";
 
 type CreateContractInput = {
   contractNumber: string;
@@ -21,7 +24,6 @@ type CreateContractInput = {
 };
 
 type UpdateContractInput = {
-  contractNumber?: string;
   title?: string;
   description?: string;
   contractType?: ContractType;
@@ -83,7 +85,7 @@ async function validateContractRelations(data: {
 }
 
 export const contractService = {
-  async create(data: CreateContractInput) {
+  async create(data: CreateContractInput, actorUserId: string) {
     if (data.startDate > data.endDate) {
       throw new Error("startDate cannot be greater than endDate");
     }
@@ -112,7 +114,7 @@ export const contractService = {
       procurementProcessId: data.procurementProcessId,
     });
 
-    return contractRepository.create({
+    const contract = await contractRepository.create({
       contractNumber: data.contractNumber,
       title: data.title,
       contractType: data.contractType,
@@ -138,6 +140,17 @@ export const contractService = {
         notes: data.notes,
       }),
     });
+
+    await auditLogRepository.create({
+      entityType: AuditEntityType.CONTRACT,
+      entityId: contract.id,
+      action: AuditAction.CREATE,
+      userId: actorUserId,
+      description: "Contract created",
+      changes: contract,
+    });
+
+    return contract;
   },
 
   async list() {
@@ -154,23 +167,11 @@ export const contractService = {
     return contract;
   },
 
-  async update(id: string, data: UpdateContractInput) {
+  async update(id: string, data: UpdateContractInput, actorUserId: string) {
     const existingContract = await contractRepository.findById(id);
 
     if (!existingContract) {
       throw new Error("Contract not found");
-    }
-
-    if (
-      data.contractNumber !== undefined &&
-      data.contractNumber !== existingContract.contractNumber
-    ) {
-      const contractWithSameNumber =
-        await contractRepository.findByContractNumber(data.contractNumber);
-
-      if (contractWithSameNumber && contractWithSameNumber.id !== id) {
-        throw new Error("Contract number already exists");
-      }
     }
 
     const nextStartDate = data.startDate ?? existingContract.startDate;
@@ -212,6 +213,20 @@ export const contractService = {
       currentContractId: id,
     });
 
-    return contractRepository.update(id, data);
+    const updatedContract = await contractRepository.update(id, data);
+
+    await auditLogRepository.create({
+      entityType: AuditEntityType.CONTRACT,
+      entityId: updatedContract.id,
+      action: AuditAction.UPDATE,
+      userId: actorUserId,
+      description: "Contract updated",
+      changes: {
+        previous: existingContract,
+        current: updatedContract,
+      },
+    });
+
+    return updatedContract;
   },
 };
