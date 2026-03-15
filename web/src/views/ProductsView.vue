@@ -18,6 +18,7 @@ type Product = {
   category: ProductCategory;
   notes?: string | null;
   active: boolean;
+  contractLinksCount: number;
   createdAt: string;
   updatedAt: string;
 };
@@ -45,6 +46,12 @@ const filters = reactive({
 
 const canEdit = computed(() => auth.role === "ADMIN" || auth.role === "EDITOR");
 const isEditing = computed(() => Boolean(selectedServiceId.value));
+const selectedService = computed(
+  () => products.value.find((product) => product.id === selectedServiceId.value) ?? null,
+);
+const identityLocked = computed(
+  () => (selectedService.value?.contractLinksCount ?? 0) > 0,
+);
 
 const filteredProducts = computed(() =>
   products.value.filter((product) => {
@@ -73,7 +80,9 @@ const serviceGuidance = computed(() => {
   if (isEditing.value) {
     return {
       title: "Mantenha a descrição do serviço aderente ao uso contratual.",
-      body: "Ajuste categoria, observações e status para que o serviço continue disponível apenas quando fizer sentido operacionalmente.",
+      body: identityLocked.value
+        ? "Este serviço já foi usado em contratos. Nome e categoria ficam preservados para manter o histórico; ajuste observações e status quando necessário."
+        : "Ajuste categoria, observações e status para que o serviço continue disponível apenas quando fizer sentido operacionalmente.",
     };
   }
 
@@ -82,6 +91,13 @@ const serviceGuidance = computed(() => {
     body: "Use nomes claros, categoria coerente e observações objetivas. O serviço cadastrado aqui poderá ser vinculado a vários contratos ao longo do tempo.",
   };
 });
+
+const isFormActive = computed(
+  () =>
+    isEditing.value ||
+    Boolean(draft.name.trim()) ||
+    Boolean(draft.notes.trim()),
+);
 
 function setFeedback(message: string, tone: "success" | "error" = "success") {
   feedbackMessage.value = message;
@@ -327,7 +343,10 @@ onMounted(loadProducts);
         </div>
       </article>
 
-      <aside class="panel-card users-form-card">
+      <aside
+        class="panel-card users-form-card"
+        :class="{ 'users-form-card--active': isFormActive }"
+      >
         <div class="panel-card__header">
           <p class="users-section-label">
             {{ isEditing ? "Editar serviço" : "Novo serviço" }}
@@ -344,12 +363,21 @@ onMounted(loadProducts);
         <form class="users-form" @submit.prevent="saveProduct">
           <label class="field">
             <span>Nome</span>
-            <input v-model="draft.name" type="text" required :disabled="!canEdit" />
+            <input
+              v-model="draft.name"
+              type="text"
+              required
+              :disabled="!canEdit || identityLocked"
+            />
           </label>
 
           <label class="field">
             <span>Categoria</span>
-            <select v-model="draft.category" class="select-field" :disabled="!canEdit">
+            <select
+              v-model="draft.category"
+              class="select-field"
+              :disabled="!canEdit || identityLocked"
+            >
               <option
                 v-for="category in productCategoryOptions"
                 :key="category"
@@ -359,6 +387,15 @@ onMounted(loadProducts);
               </option>
             </select>
           </label>
+
+          <div v-if="identityLocked" class="detail-subsection">
+            <strong>Identidade preservada</strong>
+            <span>
+              Este serviço já possui vínculo contratual em
+              {{ selectedService?.contractLinksCount }} registro(s). Para preservar o histórico,
+              nome e categoria não podem mais ser alterados.
+            </span>
+          </div>
 
           <label class="field">
             <span>Observações</span>

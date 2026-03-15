@@ -4,7 +4,12 @@ type RequestOptions = {
   method?: string;
   body?: unknown;
   token?: string | null;
+  retryOnAuthFailure?: boolean;
 };
+
+type TokenRefreshHandler = () => Promise<string | null>;
+
+let tokenRefreshHandler: TokenRefreshHandler | null = null;
 
 export class ApiError extends Error {
   statusCode: number;
@@ -15,18 +20,47 @@ export class ApiError extends Error {
   }
 }
 
+export function registerTokenRefreshHandler(
+  handler: TokenRefreshHandler | null,
+) {
+  tokenRefreshHandler = handler;
+}
+
 export async function apiRequest<T>(
   path: string,
-  { method = "GET", body, token }: RequestOptions = {},
+  {
+    method = "GET",
+    body,
+    token,
+    retryOnAuthFailure = true,
+  }: RequestOptions = {},
 ) {
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    method,
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
-  });
+  const requestUrl = `${API_BASE_URL}${path}`;
+
+  const sendRequest = async (resolvedToken?: string | null) =>
+    fetch(requestUrl, {
+      method,
+      headers: {
+        "Content-Type": "application/json",
+        ...(resolvedToken ? { Authorization: `Bearer ${resolvedToken}` } : {}),
+      },
+      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+    });
+
+  let response = await sendRequest(token);
+
+  if (
+    response.status === 401 &&
+    token &&
+    retryOnAuthFailure &&
+    tokenRefreshHandler
+  ) {
+    const refreshedToken = await tokenRefreshHandler();
+
+    if (refreshedToken) {
+      response = await sendRequest(refreshedToken);
+    }
+  }
 
   const hasJsonBody =
     response.headers.get("content-type")?.includes("application/json") ?? false;

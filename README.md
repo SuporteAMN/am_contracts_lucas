@@ -1,30 +1,33 @@
-# Contracts Manager
+# AdMirabilis Contracts
 
-Evolucao do sistema de gestao contratual com foco em consistencia arquitetural, seguranca de autenticacao e expansao modular do backend.
+Evolução do sistema de gestão contratual da AMN com foco em consistência arquitetural, segurança de autenticação e evolução progressiva para um produto interno utilizável.
 
-## Visao geral
+## Visão geral
 
-Este repositorio representa uma nova variacao do projeto original, criada para consolidar uma base tecnica mais coerente antes da continuidade das proximas funcionalidades.
+Este repositório representa uma nova variação do projeto original, criada para consolidar uma base técnica mais coerente antes da continuidade das próximas funcionalidades.
 
-O sistema esta sendo estruturado como uma aplicacao de gestao contratual com suporte a:
+O sistema está sendo estruturado como uma aplicação de gestão contratual com suporte a:
 
-- autenticacao e autorizacao por perfil
-- cadastro e gestao de usuarios
+- autenticação e autorização por perfil
+- cadastro e gestão de usuários
 - parceiros e produtos
-- certames e processos de selecao
+- certames e processos de seleção
 - contratos principais e vinculados
-- partes e produtos associados ao contrato
+- partes e serviços associados ao contrato
 - aditivos contratuais
-- documentacao arquitetural centralizada
+- documentos contratuais
+- auditoria operacional e administrativa
+- documentação arquitetural centralizada
 
-## Objetivos desta variacao
+## Objetivos desta variação
 
-- padronizar os modulos ja implementados
-- reduzir divergencias entre controllers, services e repositories
-- fortalecer regras de dominio e integridade
-- preparar o backend para crescimento dos modulos restantes
-- introduzir renovacao de sessao com refresh token
-- manter uma base mais segura para futura interface web
+- padronizar os módulos já implementados
+- reduzir divergências entre controllers, services e repositories
+- fortalecer regras de domínio e integridade
+- preparar o backend para crescimento dos módulos restantes
+- introduzir renovação de sessão com refresh token
+- evoluir o frontend para um painel operacional interno
+- manter uma base mais segura para evolução futura
 
 ## Stack atual
 
@@ -43,43 +46,67 @@ O sistema esta sendo estruturado como uma aplicacao de gestao contratual com sup
 - Docker Compose
 - PostgreSQL
 
+### Frontend
+
+- Vue 3
+- Vite
+- Pinia
+- Vue Router
+
 ## Estado atual
 
-Ja implementado no backend:
+Já implementado no backend:
 
-- autenticacao com JWT
-- renovacao de sessao com refresh token
-- troca de senha propria e administrativa
+- autenticação com JWT
+- renovação de sessão com refresh token
+- troca de senha própria e administrativa
 - perfis `ADMIN`, `EDITOR` e `VIEWER`
-- modulo de usuarios
-- modulo de parceiros
-- modulo de produtos
-- modulo de certames e processos de selecao
-- modulo de contratos
-- modulo de partes do contrato
-- modulo de produtos do contrato
-- modulo de aditivos contratuais
-- modulo de documentos contratuais
+- módulo de usuários
+- módulo de parceiros
+- módulo de produtos
+- módulo de certames e processos de seleção
+- módulo de contratos
+- módulo de partes do contrato
+- módulo de produtos do contrato
+- módulo de aditivos contratuais
+- módulo de documentos contratuais
+- módulo de auditoria com filtros para `ADMIN`
+- testes automatizados para fluxos centrais
 
-Ainda em evolucao:
+Já implementado no frontend:
 
-- frontend
-- auditoria funcional completa
-- integracoes externas
-- dashboards e visoes gerenciais
+- login funcional
+- troca obrigatória de senha
+- shell autenticado
+- dashboard inicial
+- usuários
+- parceiros
+- serviços
+- certames
+- contratos
+- detalhe do contrato com partes, serviços, aditivos e documentos
+- auditoria para `ADMIN`
 
-No modulo de documentos, a validacao de PDF e atualmente metadata-first:
-o backend valida `mimeType` e extensao do `fileName`, mas a verificacao real do
-conteudo do arquivo dependera da futura integracao de upload/storage.
+Ainda em evolução:
+
+- dashboard com visão gerencial e operacional real
+- criação rápida contextual de entidades relacionadas
+- upload e armazenamento real de arquivos
+- integrações externas
+- segregação por domínio/setor
+
+No módulo de documentos, a validação de PDF é atualmente metadata-first:
+o backend valida `mimeType` e extensão do `fileName`, mas a verificação real do
+conteúdo do arquivo dependerá da futura integração de upload/storage.
 
 Nos certames, o ciclo de vida atual contempla:
 `PLANNED -> PUBLISHED -> OPEN -> EVALUATION -> AWARDED -> APPROVED -> CLOSED`,
 com possibilidade de cancelamento controlado. Contratos podem ser vinculados a
-processos fechados, mas nao a processos cancelados.
+processos fechados, mas não a processos cancelados.
 
 ## Arquitetura
 
-O backend segue uma organizacao modular por dominio:
+O backend segue uma organização modular por domínio:
 
 ```text
 routes -> controller -> service -> repository -> Prisma/PostgreSQL
@@ -91,7 +118,7 @@ Documentos de apoio:
 - `docs/system-architecture-diagram.md`
 - `docs/architecture-as-is-to-be.md`
 
-## Autenticacao
+## Autenticação
 
 O login retorna:
 
@@ -103,28 +130,28 @@ O login retorna:
 
 Fluxo atual:
 
-1. O usuario faz login e recebe `accessToken` + `refreshToken`.
-2. O `accessToken` e usado nas rotas autenticadas.
+1. O usuário faz login e recebe `accessToken` + `refreshToken`.
+2. O `accessToken` é usado nas rotas autenticadas.
 3. Quando expira, o cliente chama `POST /auth/refresh` com o `refreshToken`.
 4. O backend revoga o refresh token anterior e emite um novo par de tokens.
 5. O logout revoga o refresh token atual.
 6. Se a senha estiver vencida ou marcada para troca obrigatoria, o sistema
    bloqueia as rotas de negocio ate a atualizacao da senha.
 
-## Politica de senhas
+## Política de senhas
 
-- senhas devem ter no minimo 8 caracteres
-- senhas devem conter ao menos uma letra maiuscula, um numero e um caractere especial
-- usuarios novos recebem senha temporaria aleatoria
+- senhas devem ter no mínimo 8 caracteres
+- senhas devem conter ao menos uma letra maiúscula, um número e um caractere especial
+- usuários novos recebem senha temporária aleatória
 - a senha inicial deve ser trocada no primeiro acesso
-- o sistema exige troca periodica de senha
-- a nova senha nao pode ser igual a senha atual nem a imediatamente anterior
-- `ADMIN` pode alterar a senha de qualquer usuario
+- o sistema exige troca periódica de senha
+- a nova senha não pode ser igual à senha atual nem à imediatamente anterior
+- `ADMIN` pode alterar a senha de qualquer usuário
 - reset administrativo de senha exige nova troca no primeiro acesso seguinte
-- todo usuario pode alterar a propria senha
-- `ADMIN` pode excluir usuarios
+- todo usuário pode alterar a própria senha
+- `ADMIN` pode excluir usuários
 
-## Principais rotas de autenticacao
+## Principais rotas de autenticação
 
 - `POST /auth/login`
 - `POST /auth/refresh`
@@ -132,13 +159,14 @@ Fluxo atual:
 - `POST /auth/change-password`
 - `GET /auth/me`
 
-## Principais rotas de usuarios
+## Principais rotas de usuários
 
 - `POST /users`
 - `GET /users`
 - `PATCH /users/:id`
 - `PATCH /users/:id/password`
 - `DELETE /users/:id`
+- `GET /audit-logs`
 
 ## Como rodar o projeto
 
@@ -154,7 +182,7 @@ docker compose up -d
 cd api
 ```
 
-### 3. Instalar dependencias
+### 3. Instalar dependências
 
 ```bash
 npm install
@@ -184,9 +212,17 @@ npm run dev
 npm test
 ```
 
-## Variaveis de ambiente esperadas
+### 8. Rodar o frontend
 
-Exemplo de variaveis importantes para a API:
+```bash
+cd ../web
+npm install
+npm run dev
+```
+
+## Variáveis de ambiente esperadas
+
+Exemplo de variáveis importantes para a API:
 
 ```env
 DATABASE_URL=
@@ -199,36 +235,37 @@ AUTH_RATE_LIMIT_MAX_REQUESTS=10
 CORS_ALLOWED_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
 ```
 
-Use [api/.env.example](/F:/dev/projects/javascript/codex-contracts-manager/api/.env.example) como base para criar o `.env` local da API.
+Use [api/.env.example](/F:/dev/projects/javascript/codex-contracts-manager/api/.env.example) como base para criar o `.env` local da API e [web/.env.example](/F:/dev/projects/javascript/codex-contracts-manager/web/.env.example) para o frontend.
 
 ## CORS
 
 O backend usa whitelist de origens para navegadores.
 
-- por padrao em desenvolvimento, aceita `http://localhost:5173` e `http://127.0.0.1:5173`
-- para outros ambientes, configure `CORS_ALLOWED_ORIGINS` com uma lista separada por virgula
+- por padrão em desenvolvimento, aceita `http://localhost:5173` e `http://127.0.0.1:5173`
+- para outros ambientes, configure `CORS_ALLOWED_ORIGINS` com uma lista separada por vírgula
 - chamadas sem header `Origin`, como Postman, Insomnia e scripts server-to-server, continuam permitidas
 
 ## Diretrizes desta baseline
 
-Esta variacao prioriza:
+Esta variação prioriza:
 
-- consistencia antes de volume de features
-- regras de dominio explicitas
+- consistência antes de volume de features
+- regras de domínio explícitas
 - contrato HTTP previsivel
 - modularidade para crescimento futuro
-- documentacao suficiente para facilitar continuidade
+- frontend operacional orientado a fluxo
+- documentação suficiente para facilitar continuidade
 
-## Proximos passos sugeridos
+## Próximos passos sugeridos
 
-- estruturar o frontend
-- implementar modulo de documentos
-- adicionar testes automatizados
-- expandir auditoria
-- definir integracao com armazenamento de arquivos
-- preparar estrategia de deploy
+- evoluir o dashboard para visão operacional real
+- simplificar fluxos com criação rápida contextual
+- ajustar datas de negócio para operar sem hora implícita
+- expandir validações e imutabilidades conforme uso real
+- definir integração com armazenamento de arquivos
+- preparar estratégia de deploy
 
 ## Status
 
 Projeto em desenvolvimento ativo.
-Esta baseline representa a fundacao da nova linha evolutiva do sistema.
+Esta baseline representa a fundação da nova linha evolutiva do sistema.

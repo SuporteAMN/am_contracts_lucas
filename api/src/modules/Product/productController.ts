@@ -13,13 +13,16 @@ import { handleServiceError } from "../../utils/handleServiceError.js";
 const productErrorMap = {
   "Product not found": 404,
   "Product with this name already exists": 409,
+  "Product name cannot be changed after contract linkage": 409,
+  "Product category cannot be changed after contract linkage": 409,
 };
 
 export const productController = {
   async create(req: Request, res: Response) {
     try {
       const data = createProductSchema.parse(req.body);
-      const product = await productService.create(data);
+      const actorUserId = (req as any).user.id;
+      const product = await productService.create(data, actorUserId);
 
       return res.status(201).json(product);
     } catch (error) {
@@ -68,7 +71,8 @@ export const productController = {
     try {
       const { id } = productIdParamSchema.parse(req.params);
       const data = updateProductSchema.parse(req.body);
-      const product = await productService.update(id, data);
+      const actorUserId = (req as any).user.id;
+      const product = await productService.update(id, data, actorUserId);
 
       return res.status(200).json(product);
     } catch (error) {

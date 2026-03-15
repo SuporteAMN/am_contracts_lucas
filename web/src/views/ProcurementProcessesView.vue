@@ -31,6 +31,34 @@ type ProcurementProcess = {
   updatedAt: string;
 };
 
+const allowedTransitions: Record<ProcurementStatus, ProcurementStatus[]> = {
+  PLANNED: ["PUBLISHED", "CANCELLED"],
+  PUBLISHED: ["OPEN", "CANCELLED"],
+  OPEN: ["EVALUATION", "CANCELLED"],
+  EVALUATION: ["AWARDED", "CANCELLED"],
+  AWARDED: ["APPROVED", "CANCELLED"],
+  APPROVED: ["CLOSED", "CANCELLED"],
+  CLOSED: [],
+  CANCELLED: [],
+};
+
+const statusesAtOrBeyondOpen = new Set<ProcurementStatus>([
+  "OPEN",
+  "EVALUATION",
+  "AWARDED",
+  "APPROVED",
+  "CLOSED",
+  "CANCELLED",
+]);
+
+const statusesAtOrBeyondEvaluation = new Set<ProcurementStatus>([
+  "EVALUATION",
+  "AWARDED",
+  "APPROVED",
+  "CLOSED",
+  "CANCELLED",
+]);
+
 const auth = useAuthStore();
 const processes = ref<ProcurementProcess[]>([]);
 const isLoading = ref(false);
@@ -59,6 +87,48 @@ const filters = reactive({
 
 const canEdit = computed(() => auth.role === "ADMIN" || auth.role === "EDITOR");
 const isEditing = computed(() => Boolean(selectedProcessId.value));
+const selectedProcess = computed(
+  () => processes.value.find((process) => process.id === selectedProcessId.value) ?? null,
+);
+const availableStatusOptions = computed(() => {
+  if (!isEditing.value || !selectedProcess.value) {
+    return ["PLANNED"] as ProcurementStatus[];
+  }
+
+  return [
+    selectedProcess.value.status,
+    ...allowedTransitions[selectedProcess.value.status],
+  ];
+});
+const canEditNumberAndModality = computed(
+  () => !selectedProcess.value || !statusesAtOrBeyondOpen.has(selectedProcess.value.status),
+);
+const canEditPublishedAt = computed(
+  () => !selectedProcess.value || !statusesAtOrBeyondOpen.has(selectedProcess.value.status),
+);
+const canEditOpenedAt = computed(
+  () =>
+    !selectedProcess.value || !statusesAtOrBeyondEvaluation.has(selectedProcess.value.status),
+);
+const canEditHomologatedAt = computed(
+  () =>
+    !selectedProcess.value ||
+    selectedProcess.value.status === "APPROVED" ||
+    draft.status === "APPROVED",
+);
+const statusGuidance = computed(() => {
+  if (!isEditing.value || !selectedProcess.value) {
+    return "Novos certames nascem como Planejado. As próximas fases ficam disponíveis após o primeiro cadastro.";
+  }
+
+  const transitions = allowedTransitions[selectedProcess.value.status];
+
+  if (transitions.length === 0) {
+    return "Este certame está em estado terminal e não aceita avanço para novas fases.";
+  }
+
+  return `Fase atual: ${labelForProcurementStatus(selectedProcess.value.status)}. Se necessário, avance apenas para: ${transitions.map((status) => labelForProcurementStatus(status)).join(", ")}.`;
+});
 
 const filteredProcesses = computed(() =>
   processes.value.filter((process) => {
@@ -74,6 +144,18 @@ const filteredProcesses = computed(() =>
 
     return matchesSearch && matchesStatus && matchesModality;
   }),
+);
+
+const isFormActive = computed(
+  () =>
+    isEditing.value ||
+    Boolean(draft.number.trim()) ||
+    Boolean(draft.title.trim()) ||
+    Boolean(draft.description.trim()) ||
+    Boolean(draft.notes.trim()) ||
+    Boolean(draft.publishedAt) ||
+    Boolean(draft.openedAt) ||
+    Boolean(draft.homologatedAt),
 );
 
 function setFeedback(message: string, tone: "success" | "error" = "success") {
@@ -144,10 +226,8 @@ async function saveProcess() {
   isSubmitting.value = true;
 
   const payload = {
-    number: draft.number,
     title: draft.title,
     description: draft.description || undefined,
-    modality: draft.modality,
     status: draft.status,
     publishedAt: toIsoDateTime(draft.publishedAt),
     openedAt: toIsoDateTime(draft.openedAt),
@@ -162,7 +242,11 @@ async function saveProcess() {
         {
           method: "PUT",
           token: auth.accessToken,
-          body: payload,
+          body: {
+            ...payload,
+            ...(canEditNumberAndModality.value ? { number: draft.number } : {}),
+            ...(canEditNumberAndModality.value ? { modality: draft.modality } : {}),
+          },
         },
       );
 
@@ -174,7 +258,11 @@ async function saveProcess() {
       const created = await apiRequest<ProcurementProcess>("/procurement-processes", {
         method: "POST",
         token: auth.accessToken,
-        body: payload,
+        body: {
+          number: draft.number,
+          modality: draft.modality,
+          ...payload,
+        },
       });
 
       processes.value = [created, ...processes.value];
@@ -293,7 +381,10 @@ onMounted(loadProcesses);
         </div>
       </article>
 
-      <aside class="panel-card users-form-card">
+      <aside
+        class="panel-card users-form-card"
+        :class="{ 'users-form-card--active': isFormActive }"
+      >
         <div class="panel-card__header">
           <p class="users-section-label">
             {{ isEditing ? "Editar certame" : "Novo certame" }}
@@ -301,10 +392,26 @@ onMounted(loadProcesses);
           <h4>{{ canEdit ? "Cadastro e manutenção" : "Consulta somente leitura" }}</h4>
         </div>
 
+        <div class="detail-subsection">
+          <strong>Orientação de cadastro</strong>
+          <span>{{ statusGuidance }}</span>
+          <span v-if="!canEditNumberAndModality">
+            Número, modalidade e data de publicação ficam preservados após a abertura do certame.
+          </span>
+          <span v-if="!canEditOpenedAt">
+            A data de abertura não pode mais ser alterada depois que o certame alcança a fase de avaliação.
+          </span>
+        </div>
+
         <form class="users-form" @submit.prevent="saveProcess">
           <label class="field">
             <span>Número</span>
-            <input v-model="draft.number" type="text" required :disabled="!canEdit" />
+            <input
+              v-model="draft.number"
+              type="text"
+              required
+              :disabled="!canEdit || !canEditNumberAndModality"
+            />
           </label>
 
           <label class="field">
@@ -314,7 +421,11 @@ onMounted(loadProcesses);
 
           <label class="field">
             <span>Modalidade</span>
-            <select v-model="draft.modality" class="select-field" :disabled="!canEdit">
+            <select
+              v-model="draft.modality"
+              class="select-field"
+              :disabled="!canEdit || !canEditNumberAndModality"
+            >
               <option
                 v-for="modality in procurementModalityOptions"
                 :key="modality"
@@ -328,7 +439,7 @@ onMounted(loadProcesses);
           <label class="field">
             <span>Status</span>
             <select v-model="draft.status" class="select-field" :disabled="!canEdit">
-              <option v-for="status in procurementStatusOptions" :key="status" :value="status">
+              <option v-for="status in availableStatusOptions" :key="status" :value="status">
                 {{ labelForProcurementStatus(status) }}
               </option>
             </select>
@@ -337,18 +448,30 @@ onMounted(loadProcesses);
           <div class="form-grid">
             <label class="field">
               <span>Publicado em</span>
-              <input v-model="draft.publishedAt" type="datetime-local" :disabled="!canEdit" />
+              <input
+                v-model="draft.publishedAt"
+                type="datetime-local"
+                :disabled="!canEdit || !canEditPublishedAt"
+              />
             </label>
 
             <label class="field">
               <span>Abertura</span>
-              <input v-model="draft.openedAt" type="datetime-local" :disabled="!canEdit" />
+              <input
+                v-model="draft.openedAt"
+                type="datetime-local"
+                :disabled="!canEdit || !canEditOpenedAt"
+              />
             </label>
           </div>
 
           <label class="field">
             <span>Aprovação</span>
-            <input v-model="draft.homologatedAt" type="datetime-local" :disabled="!canEdit" />
+            <input
+              v-model="draft.homologatedAt"
+              type="datetime-local"
+              :disabled="!canEdit || !canEditHomologatedAt"
+            />
           </label>
 
           <label class="field">

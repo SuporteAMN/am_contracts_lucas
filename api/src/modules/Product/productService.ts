@@ -1,5 +1,10 @@
 import { ProductCategory } from "../../generated/prisma/enums.js";
 import { productRepository } from "./productRepository.js";
+import {
+  AuditAction,
+  AuditEntityType,
+} from "../../generated/prisma/enums.js";
+import { auditLogRepository } from "../AuditLog/auditLogRepository.js";
 
 type CreateProductInput = {
   name: string;
@@ -16,14 +21,25 @@ type UpdateProductInput = {
 };
 
 export const productService = {
-  async create(data: CreateProductInput) {
+  async create(data: CreateProductInput, actorUserId: string) {
     const existingProduct = await productRepository.findByName(data.name);
 
     if (existingProduct) {
       throw new Error("Product with this name already exists");
     }
 
-    return productRepository.create(data);
+    const product = await productRepository.create(data);
+
+    await auditLogRepository.create({
+      entityType: AuditEntityType.PRODUCT,
+      entityId: product.id,
+      action: AuditAction.CREATE,
+      userId: actorUserId,
+      description: "Product created",
+      changes: product,
+    });
+
+    return product;
   },
 
   async list() {
@@ -40,7 +56,7 @@ export const productService = {
     return product;
   },
 
-  async update(id: string, data: UpdateProductInput) {
+  async update(id: string, data: UpdateProductInput, actorUserId: string) {
     const product = await productRepository.findById(id);
 
     if (!product) {
@@ -55,6 +71,36 @@ export const productService = {
       }
     }
 
-    return productRepository.update(id, data);
+    const contractLinksCount = await productRepository.countContractLinks(id);
+
+    if (contractLinksCount > 0) {
+      if (data.name !== undefined && data.name !== product.name) {
+        throw new Error(
+          "Product name cannot be changed after contract linkage",
+        );
+      }
+
+      if (data.category !== undefined && data.category !== product.category) {
+        throw new Error(
+          "Product category cannot be changed after contract linkage",
+        );
+      }
+    }
+
+    const updatedProduct = await productRepository.update(id, data);
+
+    await auditLogRepository.create({
+      entityType: AuditEntityType.PRODUCT,
+      entityId: updatedProduct.id,
+      action: AuditAction.UPDATE,
+      userId: actorUserId,
+      description: "Product updated",
+      changes: {
+        previous: product,
+        current: updatedProduct,
+      },
+    });
+
+    return updatedProduct;
   },
 };

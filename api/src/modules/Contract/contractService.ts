@@ -67,6 +67,10 @@ async function validateContractRelations(data: {
     if (!parentContract) {
       throw new Error("Parent contract not found");
     }
+
+    if (parentContract.contractType !== ContractType.PRINCIPAL) {
+      throw new Error("Parent contract must be a principal contract");
+    }
   }
 
   if (data.procurementProcessId) {

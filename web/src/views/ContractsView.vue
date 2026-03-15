@@ -124,6 +124,7 @@ const availableParentContracts = computed(() => {
   const search = relationFilters.parentContractSearch.trim().toLowerCase();
 
   return contracts.value
+    .filter((item) => item.contractType === "PRINCIPAL")
     .filter((item) => item.id !== selectedContractId.value)
     .filter((item) => {
       if (!search) {
@@ -198,6 +199,21 @@ const filteredContracts = computed(() =>
 
     return matchesSearch && matchesStatus && matchesType;
   }),
+);
+
+const isFormActive = computed(
+  () =>
+    isEditing.value ||
+    Boolean(draft.contractNumber.trim()) ||
+    Boolean(draft.title.trim()) ||
+    Boolean(draft.description.trim()) ||
+    Boolean(draft.statusReason.trim()) ||
+    Boolean(draft.terminatedAt) ||
+    Boolean(draft.procurementProcessId) ||
+    Boolean(draft.parentContractId) ||
+    Boolean(draft.notes.trim()) ||
+    Boolean(draft.startDate) ||
+    Boolean(draft.endDate),
 );
 
 function setFeedback(message: string, tone: "success" | "error" = "success") {
@@ -472,7 +488,10 @@ onMounted(loadContracts);
         </div>
       </article>
 
-      <aside class="panel-card users-form-card">
+      <aside
+        class="panel-card users-form-card"
+        :class="{ 'users-form-card--active': isFormActive }"
+      >
         <div class="panel-card__header">
           <p class="users-section-label">
             {{ isEditing ? "Editar contrato" : "Novo contrato" }}
@@ -486,6 +505,9 @@ onMounted(loadContracts);
           <span>{{ activeGuidance.summary }}</span>
           <span><strong>Regra do vínculo:</strong> {{ activeGuidance.parentRule }}</span>
           <span><strong>Certame:</strong> {{ activeGuidance.selectionTip }}</span>
+          <span v-if="parentContractRequired">
+            <strong>Contrato pai:</strong> selecione apenas contratos principais já cadastrados.
+          </span>
           <span v-if="shouldShowStatusReason">
             <strong>Motivo do status:</strong> obrigatório para contratos rescindidos ou anulados.
           </span>

@@ -42,6 +42,12 @@
 - protected shell
 - dashboard home
 - user management screen
+- partners screen
+- services screen
+- procurement processes screen
+- contracts screen
+- contract detail screen
+- audit log screen for administrators
 - AMN branding with AdMirabilis product signature
 
 ### Quality and Verification
@@ -63,20 +69,24 @@ implemented modules, the schema already anticipates:
 ### Frontend
 
 - expand the existing Vue 3 application in `web/`
-- add procurement, contracts, and contract detail screens
-- widen the current protected areas into a full MVP operational panel
+- refine the existing procurement, contracts, and contract detail screens
+- evolve the dashboard into a functional operational panel
+- add contextual quick-create flows inside contract-centered operations
 - deepen dashboard and navigation coverage for contract governance
 
 ### Business Expansion
 
 - audit trail as an enforced application concern
 - renewal and amendment workflows
+- partner registry with CNPJ and address enrichment
 - financial tracking features
 - richer reporting and dashboard views
 
 ### Integration and Infrastructure
 
 - external file storage provider
+- email delivery for onboarding credentials or activation links
+- postal code lookup integration for partner addresses
 - optional institutional legacy integration via API
 - observability and centralized logging
 - future multi-tenant evolution if the product expands beyond a single internal unit
@@ -94,7 +104,7 @@ transition is not architectural replacement, but architectural completion:
 ## Suggested Delivery Sequence
 
 1. Expand the frontend with procurement, contracts, and contract detail flows.
-2. Complete remaining business screens tied to existing backend modules.
+2. Refine the dashboard and remove remaining presentation-oriented UX.
 3. Extend automated tests around contract-centered business rules and permissions.
-4. Add document storage abstraction and richer audit logging.
+4. Add document storage abstraction, email delivery, and richer audit logging.
 5. Define deployment, monitoring, and integration boundaries for production use.

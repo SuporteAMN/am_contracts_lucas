@@ -6,6 +6,7 @@ import {
   type AuthUser,
   type ChangePasswordResponse,
   type LoginResponse,
+  registerTokenRefreshHandler,
 } from "../services/api";
 
 const ACCESS_TOKEN_KEY = "contracts-manager.access-token";
@@ -29,6 +30,7 @@ export const useAuthStore = defineStore("auth", () => {
   const currentUser = ref<AuthUser | null>(null);
   const mustChangePassword = ref(false);
   const initialized = ref(false);
+  let refreshRequest: Promise<string | null> | null = null;
 
   const isAuthenticated = computed(() => Boolean(accessToken.value));
   const displayName = computed(() => currentUser.value?.name ?? "Usuário");
@@ -128,6 +130,37 @@ export const useAuthStore = defineStore("auth", () => {
     await fetchProfile();
   }
 
+  async function refreshSession() {
+    if (!refreshToken.value) {
+      return null;
+    }
+
+    if (refreshRequest) {
+      return refreshRequest;
+    }
+
+    refreshRequest = (async () => {
+      try {
+        const session = await apiRequest<LoginResponse>("/auth/refresh", {
+          method: "POST",
+          body: { refreshToken: refreshToken.value },
+          retryOnAuthFailure: false,
+        });
+
+        applySession(session);
+        await fetchProfile();
+        return accessToken.value;
+      } catch {
+        await logout();
+        return null;
+      } finally {
+        refreshRequest = null;
+      }
+    })();
+
+    return refreshRequest;
+  }
+
   async function logout() {
     const currentRefreshToken = refreshToken.value;
 
@@ -142,12 +175,15 @@ export const useAuthStore = defineStore("auth", () => {
         await apiRequest("/auth/logout", {
           method: "POST",
           body: { refreshToken: currentRefreshToken },
+          retryOnAuthFailure: false,
         });
       } catch {
         // Local cleanup is enough for the MVP shell.
       }
     }
   }
+
+  registerTokenRefreshHandler(refreshSession);
 
   return {
     accessToken,
@@ -162,5 +198,6 @@ export const useAuthStore = defineStore("auth", () => {
     initialize,
     login,
     logout,
+    refreshSession,
   };
 });

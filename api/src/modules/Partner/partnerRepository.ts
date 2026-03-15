@@ -6,8 +6,34 @@ import type {
 } from "./partnerSchemas.js";
 
 export const partnerRepository = {
+  mapPartnerWithCounts(partner: {
+    id: string;
+    name: string;
+    type: string;
+    contact: string | null;
+    notes: string | null;
+    active: boolean;
+    createdAt: Date;
+    updatedAt: Date;
+    _count: {
+      contractParties: number;
+    };
+  }) {
+    return {
+      id: partner.id,
+      name: partner.name,
+      type: partner.type,
+      contact: partner.contact,
+      notes: partner.notes,
+      active: partner.active,
+      createdAt: partner.createdAt,
+      updatedAt: partner.updatedAt,
+      contractLinksCount: partner._count.contractParties,
+    };
+  },
+
   async create(data: CreatePartnerInput) {
-    return prisma.partner.create({
+    const partner = await prisma.partner.create({
       data: {
         name: data.name,
         type: data.type,
@@ -15,26 +41,53 @@ export const partnerRepository = {
         ...(data.notes !== undefined && { notes: data.notes }),
         ...(data.active !== undefined && { active: data.active }),
       },
+      include: {
+        _count: {
+          select: {
+            contractParties: true,
+          },
+        },
+      },
     });
+
+    return this.mapPartnerWithCounts(partner);
   },
 
   async findAll(filters?: ListPartnersQuery) {
-    return prisma.partner.findMany({
+    const partners = await prisma.partner.findMany({
       where: {
         ...(filters?.active !== undefined && { active: filters.active }),
       },
       orderBy: [{ name: "asc" }],
+      include: {
+        _count: {
+          select: {
+            contractParties: true,
+          },
+        },
+      },
     });
+
+    return partners.map((partner) => this.mapPartnerWithCounts(partner));
   },
 
   async findById(id: string) {
-    return prisma.partner.findUnique({
+    const partner = await prisma.partner.findUnique({
       where: { id },
+      include: {
+        _count: {
+          select: {
+            contractParties: true,
+          },
+        },
+      },
     });
+
+    return partner ? this.mapPartnerWithCounts(partner) : null;
   },
 
   async update(id: string, data: UpdatePartnerInput) {
-    return prisma.partner.update({
+    const partner = await prisma.partner.update({
       where: { id },
       data: {
         ...(data.name !== undefined && { name: data.name }),
@@ -42,6 +95,23 @@ export const partnerRepository = {
         ...(data.contact !== undefined && { contact: data.contact }),
         ...(data.notes !== undefined && { notes: data.notes }),
         ...(data.active !== undefined && { active: data.active }),
+      },
+      include: {
+        _count: {
+          select: {
+            contractParties: true,
+          },
+        },
+      },
+    });
+
+    return this.mapPartnerWithCounts(partner);
+  },
+
+  async countContractLinks(id: string) {
+    return prisma.contractParty.count({
+      where: {
+        partnerId: id,
       },
     });
   },

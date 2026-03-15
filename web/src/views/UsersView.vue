@@ -85,6 +85,14 @@ const userGuidance = computed(() => {
   };
 });
 
+const isFormActive = computed(
+  () =>
+    isEditing.value ||
+    Boolean(draft.name.trim()) ||
+    Boolean(draft.email.trim()) ||
+    Boolean(resetPassword.value.trim()),
+);
+
 const roleOptions: UserRole[] = ["ADMIN", "EDITOR", "VIEWER"];
 
 function setFeedback(message: string, tone: "success" | "error" = "success") {
@@ -464,7 +472,11 @@ onMounted(loadUsers);
           </div>
         </article>
 
-        <aside ref="formCardRef" class="panel-card users-form-card">
+        <aside
+          ref="formCardRef"
+          class="panel-card users-form-card"
+          :class="{ 'users-form-card--active': isFormActive }"
+        >
           <div class="panel-card__header">
             <p class="users-section-label">
               {{ isEditing ? "Editar usuário" : "Novo usuário" }}

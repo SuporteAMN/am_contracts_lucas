@@ -845,6 +845,13 @@ a {
   flex-direction: column;
 }
 
+.users-form-card--active {
+  border-color: rgba(24, 67, 111, 0.28);
+  box-shadow:
+    0 18px 40px rgba(18, 49, 87, 0.12),
+    inset 0 4px 0 var(--navy-800);
+}
+
 .users-form,
 .reset-card {
   gap: 1rem;

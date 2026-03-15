@@ -10,7 +10,14 @@ flowchart LR
         Web["Vue 3 Web App"]
         Login["Login + Password Change"]
         Shell["Protected Shell"]
+        Dashboard["Dashboard"]
         Users["Users Screen"]
+        Partners["Partners Screen"]
+        Services["Services Screen"]
+        ProcurementView["Procurement Screen"]
+        Contracts["Contracts Screen"]
+        ContractDetail["Contract Detail"]
+        Audit["Audit Logs"]
     end
 
     subgraph Backend["Backend Container"]
@@ -48,7 +55,14 @@ flowchart LR
 
     Web --> Login
     Web --> Shell
+    Shell --> Dashboard
     Shell --> Users
+    Shell --> Partners
+    Shell --> Services
+    Shell --> ProcurementView
+    Shell --> Contracts
+    Shell --> ContractDetail
+    Shell --> Audit
     Web --> API
 
     API --> Routes

@@ -19,6 +19,7 @@ type Partner = {
   contact?: string | null;
   notes?: string | null;
   active: boolean;
+  contractLinksCount: number;
   createdAt: string;
   updatedAt: string;
 };
@@ -47,6 +48,12 @@ const draft = reactive({
 
 const canEdit = computed(() => auth.role === "ADMIN" || auth.role === "EDITOR");
 const isEditing = computed(() => Boolean(selectedPartnerId.value));
+const selectedPartner = computed(
+  () => partners.value.find((partner) => partner.id === selectedPartnerId.value) ?? null,
+);
+const identityLocked = computed(
+  () => (selectedPartner.value?.contractLinksCount ?? 0) > 0,
+);
 
 const filteredPartners = computed(() =>
   partners.value.filter((partner) => {
@@ -75,7 +82,9 @@ const partnerGuidance = computed(() => {
   if (isEditing.value) {
     return {
       title: "Ajuste o cadastro antes de reutilizá-lo em contratos.",
-      body: "Atualize o tipo, o contato e o status para manter os vínculos contratuais coerentes. Parceiros inativos deixam de ser opção nas novas vinculações.",
+      body: identityLocked.value
+        ? "Este parceiro já foi usado em contratos. Nome e tipo ficam preservados para manter o histórico; ajuste contato, observações e status quando necessário."
+        : "Atualize o tipo, o contato e o status para manter os vínculos contratuais coerentes. Parceiros inativos deixam de ser opção nas novas vinculações.",
     };
   }
 
@@ -84,6 +93,14 @@ const partnerGuidance = computed(() => {
     body: "Inclua apenas entidades que possam participar de contratos, aditivos ou fluxos de seleção. Um bom contato e observações objetivas ajudam na operação diária.",
   };
 });
+
+const isFormActive = computed(
+  () =>
+    isEditing.value ||
+    Boolean(draft.name.trim()) ||
+    Boolean(draft.contact.trim()) ||
+    Boolean(draft.notes.trim()),
+);
 
 function setFeedback(message: string, tone: "success" | "error" = "success") {
   feedbackMessage.value = message;
@@ -330,7 +347,10 @@ onMounted(loadPartners);
         </div>
       </article>
 
-      <aside class="panel-card users-form-card">
+      <aside
+        class="panel-card users-form-card"
+        :class="{ 'users-form-card--active': isFormActive }"
+      >
         <div class="panel-card__header">
           <p class="users-section-label">
             {{ isEditing ? "Editar parceiro" : "Novo parceiro" }}
@@ -347,17 +367,35 @@ onMounted(loadPartners);
         <form class="users-form" @submit.prevent="savePartner">
           <label class="field">
             <span>Nome</span>
-            <input v-model="draft.name" type="text" required :disabled="!canEdit" />
+            <input
+              v-model="draft.name"
+              type="text"
+              required
+              :disabled="!canEdit || identityLocked"
+            />
           </label>
 
           <label class="field">
             <span>Tipo</span>
-            <select v-model="draft.type" class="select-field" :disabled="!canEdit">
+            <select
+              v-model="draft.type"
+              class="select-field"
+              :disabled="!canEdit || identityLocked"
+            >
               <option v-for="type in partnerTypeOptions" :key="type" :value="type">
                 {{ labelForPartnerType(type) }}
               </option>
             </select>
           </label>
+
+          <div v-if="identityLocked" class="detail-subsection">
+            <strong>Identidade preservada</strong>
+            <span>
+              Este parceiro já possui vínculo contratual em
+              {{ selectedPartner?.contractLinksCount }} registro(s). Para preservar o histórico,
+              nome e tipo não podem mais ser alterados.
+            </span>
+          </div>
 
           <label class="field">
             <span>Contato principal</span>

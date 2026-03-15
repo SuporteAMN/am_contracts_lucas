@@ -12,13 +12,16 @@ import { handleServiceError } from "../../utils/handleServiceError.js";
 
 const partnerErrorStatusMap = {
   "Partner not found": 404,
+  "Partner name cannot be changed after contract linkage": 409,
+  "Partner type cannot be changed after contract linkage": 409,
 };
 
 export const partnerController = {
   async create(req: Request, res: Response) {
     try {
       const data = createPartnerSchema.parse(req.body);
-      const partner = await partnerService.create(data);
+      const actorUserId = (req as any).user.id;
+      const partner = await partnerService.create(data, actorUserId);
 
       return res.status(201).json(partner);
     } catch (error) {
@@ -88,8 +91,9 @@ export const partnerController = {
     try {
       const { id } = partnerIdParamSchema.parse(req.params);
       const data = updatePartnerSchema.parse(req.body);
+      const actorUserId = (req as any).user.id;
 
-      const partner = await partnerService.update(id, data);
+      const partner = await partnerService.update(id, data, actorUserId);
 
       return res.status(200).json(partner);
     } catch (error) {
