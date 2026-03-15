@@ -342,6 +342,11 @@ a {
   font-weight: 700;
 }
 
+.ghost-button--warning {
+  background: rgba(180, 35, 24, 0.1);
+  color: #b42318;
+}
+
 .feedback {
   margin: 0;
   font-size: 0.94rem;

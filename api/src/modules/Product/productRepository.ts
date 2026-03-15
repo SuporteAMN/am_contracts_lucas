@@ -8,6 +8,13 @@ type CreateProductInput = {
   active?: boolean | undefined;
 };
 
+type UpdateProductInput = {
+  name?: string | undefined;
+  category?: ProductCategory | undefined;
+  notes?: string | undefined;
+  active?: boolean | undefined;
+};
+
 export const productRepository = {
   async create(data: CreateProductInput) {
     return prisma.product.create({
@@ -37,6 +44,18 @@ export const productRepository = {
   async findByName(name: string) {
     return prisma.product.findUnique({
       where: { name },
+    });
+  },
+
+  async update(id: string, data: UpdateProductInput) {
+    return prisma.product.update({
+      where: { id },
+      data: {
+        ...(data.name !== undefined ? { name: data.name } : {}),
+        ...(data.category !== undefined ? { category: data.category } : {}),
+        ...(data.active !== undefined ? { active: data.active } : {}),
+        ...(data.notes !== undefined ? { notes: data.notes } : {}),
+      },
     });
   },
 };

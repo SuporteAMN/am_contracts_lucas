@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from "vue";
+
 import AppShell from "../components/AppShell.vue";
 import { ApiError, apiRequest } from "../services/api";
 import { useAuthStore } from "../stores/auth";
@@ -27,6 +28,7 @@ const isLoading = ref(false);
 const isSubmitting = ref(false);
 const feedbackMessage = ref("");
 const feedbackTone = ref<"success" | "error">("success");
+const selectedServiceId = ref<string | null>(null);
 
 const draft = reactive({
   name: "",
@@ -42,6 +44,7 @@ const filters = reactive({
 });
 
 const canEdit = computed(() => auth.role === "ADMIN" || auth.role === "EDITOR");
+const isEditing = computed(() => Boolean(selectedServiceId.value));
 
 const filteredProducts = computed(() =>
   products.value.filter((product) => {
@@ -60,16 +63,56 @@ const filteredProducts = computed(() =>
   }),
 );
 
+const serviceSummary = computed(() => ({
+  total: products.value.length,
+  active: products.value.filter((product) => product.active).length,
+  inactive: products.value.filter((product) => !product.active).length,
+}));
+
+const serviceGuidance = computed(() => {
+  if (isEditing.value) {
+    return {
+      title: "Mantenha a descrição do serviço aderente ao uso contratual.",
+      body: "Ajuste categoria, observações e status para que o serviço continue disponível apenas quando fizer sentido operacionalmente.",
+    };
+  }
+
+  return {
+    title: "Cadastre serviços como itens reutilizáveis do catálogo contratual.",
+    body: "Use nomes claros, categoria coerente e observações objetivas. O serviço cadastrado aqui poderá ser vinculado a vários contratos ao longo do tempo.",
+  };
+});
+
 function setFeedback(message: string, tone: "success" | "error" = "success") {
   feedbackMessage.value = message;
   feedbackTone.value = tone;
 }
 
 function resetForm() {
+  selectedServiceId.value = null;
   draft.name = "";
   draft.category = "SAUDE";
   draft.notes = "";
   draft.active = true;
+}
+
+function cancelEditing() {
+  resetForm();
+  feedbackMessage.value = "";
+}
+
+function startCreateService() {
+  resetForm();
+  feedbackMessage.value = "";
+}
+
+function editService(product: Product) {
+  selectedServiceId.value = product.id;
+  draft.name = product.name;
+  draft.category = product.category;
+  draft.notes = product.notes ?? "";
+  draft.active = product.active;
+  feedbackMessage.value = "";
 }
 
 async function loadProducts() {
@@ -87,7 +130,7 @@ async function loadProducts() {
     setFeedback(
       error instanceof ApiError
         ? error.message
-        : "Não foi possível carregar os produtos.",
+        : "Não foi possível carregar os serviços.",
       "error",
     );
   } finally {
@@ -95,7 +138,7 @@ async function loadProducts() {
   }
 }
 
-async function createProduct() {
+async function saveProduct() {
   if (!auth.accessToken || !canEdit.value) {
     return;
   }
@@ -103,25 +146,46 @@ async function createProduct() {
   isSubmitting.value = true;
 
   try {
-    const created = await apiRequest<Product>("/products", {
-      method: "POST",
-      token: auth.accessToken,
-      body: {
-        name: draft.name,
-        category: draft.category,
-        notes: draft.notes || undefined,
-        active: draft.active,
-      },
-    });
+    if (isEditing.value && selectedServiceId.value) {
+      const updated = await apiRequest<Product>(
+        `/products/${selectedServiceId.value}`,
+        {
+          method: "PUT",
+          token: auth.accessToken,
+          body: {
+            name: draft.name,
+            category: draft.category,
+            notes: draft.notes || undefined,
+            active: draft.active,
+          },
+        },
+      );
 
-    products.value = [created, ...products.value];
+      products.value = products.value.map((product) =>
+        product.id === updated.id ? updated : product,
+      );
+      setFeedback("Serviço atualizado com sucesso.");
+    } else {
+      const created = await apiRequest<Product>("/products", {
+        method: "POST",
+        token: auth.accessToken,
+        body: {
+          name: draft.name,
+          category: draft.category,
+          notes: draft.notes || undefined,
+          active: draft.active,
+        },
+      });
+
+      products.value = [created, ...products.value];
       setFeedback("Serviço cadastrado com sucesso.");
-    resetForm();
+      resetForm();
+    }
   } catch (error) {
     setFeedback(
       error instanceof ApiError
         ? error.message
-        : "Não foi possível cadastrar o serviço.",
+        : "Não foi possível salvar o serviço.",
       "error",
     );
   } finally {
@@ -137,12 +201,30 @@ onMounted(loadProducts);
     <section class="panel-card module-hero">
       <div>
         <p class="users-section-label">Serviços</p>
-        <h4>Portfólio contratual para saúde, seguro, benefícios e serviços</h4>
+        <h4>Catálogo operacional para saúde, seguro, benefícios e serviços de apoio</h4>
         <span>
-          Organize os serviços disponíveis para compor os contratos e manter a
-          base pronta para vinculação operacional.
+          Mantenha os serviços organizados para compor contratos, aditivos e
+          vínculos operacionais com consistência ao longo do tempo.
         </span>
       </div>
+    </section>
+
+    <section class="users-summary-grid">
+      <article class="summary-card">
+        <p>Catálogo cadastrado</p>
+        <h4>{{ serviceSummary.total }}</h4>
+        <span>Serviços disponíveis para consulta e composição contratual.</span>
+      </article>
+      <article class="summary-card">
+        <p>Serviços ativos</p>
+        <h4>{{ serviceSummary.active }}</h4>
+        <span>Prontos para novos vínculos em contratos.</span>
+      </article>
+      <article class="summary-card">
+        <p>Serviços inativos</p>
+        <h4>{{ serviceSummary.inactive }}</h4>
+        <span>Preservados no histórico, sem uso em novas inclusões.</span>
+      </article>
     </section>
 
     <p
@@ -157,15 +239,28 @@ onMounted(loadProducts);
       <article class="panel-card users-table-card">
         <div class="users-table-header">
           <div>
-              <p class="users-section-label">Catálogo de serviços</p>
+            <p class="users-section-label">Catálogo de serviços</p>
             <h4>{{ isLoading ? "Carregando..." : `${filteredProducts.length} registros` }}</h4>
           </div>
+
+          <button
+            v-if="canEdit"
+            class="primary-button"
+            type="button"
+            @click="startCreateService"
+          >
+            Novo serviço
+          </button>
         </div>
 
         <div class="users-toolbar">
           <label class="field users-toolbar__field">
             <span>Buscar</span>
-            <input v-model="filters.search" type="text" placeholder="Nome ou observação" />
+            <input
+              v-model="filters.search"
+              type="text"
+              placeholder="Nome ou observação"
+            />
           </label>
 
           <label class="field users-toolbar__field">
@@ -196,10 +291,11 @@ onMounted(loadProducts);
           <table class="users-table">
             <thead>
               <tr>
-                  <th>Serviço</th>
+                <th>Serviço</th>
                 <th>Categoria</th>
                 <th>Status</th>
                 <th>Atualizado</th>
+                <th>Ações</th>
               </tr>
             </thead>
             <tbody>
@@ -218,23 +314,42 @@ onMounted(loadProducts);
                   </span>
                 </td>
                 <td>{{ formatDateTime(product.updatedAt) }}</td>
+                <td class="users-actions">
+                  <button
+                    class="table-action"
+                    type="button"
+                    :disabled="!canEdit"
+                    @click="editService(product)"
+                  >
+                    Editar
+                  </button>
+                </td>
               </tr>
             </tbody>
           </table>
 
           <div v-if="!isLoading && filteredProducts.length === 0" class="users-empty-state">
-              Nenhum serviço encontrado com os filtros atuais.
+            Nenhum serviço encontrado com os filtros atuais. Revise a busca ou
+            inclua um item no catálogo para continuar.
           </div>
         </div>
       </article>
 
       <aside class="panel-card users-form-card">
         <div class="panel-card__header">
-          <p class="users-section-label">Novo serviço</p>
+          <p class="users-section-label">
+            {{ isEditing ? "Editar serviço" : "Novo serviço" }}
+          </p>
           <h4>{{ canEdit ? "Cadastro operacional" : "Consulta somente leitura" }}</h4>
+          <span>{{ serviceGuidance.title }}</span>
         </div>
 
-        <form class="users-form" @submit.prevent="createProduct">
+        <div class="detail-subsection">
+          <strong>Orientação de cadastro</strong>
+          <span>{{ serviceGuidance.body }}</span>
+        </div>
+
+        <form class="users-form" @submit.prevent="saveProduct">
           <label class="field">
             <span>Nome</span>
             <input v-model="draft.name" type="text" required :disabled="!canEdit" />
@@ -258,9 +373,28 @@ onMounted(loadProducts);
             <textarea v-model="draft.notes" rows="4" :disabled="!canEdit" />
           </label>
 
+          <label v-if="isEditing" class="toggle-field">
+            <input v-model="draft.active" type="checkbox" :disabled="!canEdit" />
+            <span>Serviço ativo</span>
+          </label>
+
           <div class="users-form__actions">
             <button class="primary-button" type="submit" :disabled="isSubmitting || !canEdit">
-              {{ isSubmitting ? "Salvando..." : "Cadastrar serviço" }}
+              {{
+                isSubmitting
+                  ? "Salvando..."
+                  : isEditing
+                    ? "Salvar alterações"
+                    : "Cadastrar serviço"
+              }}
+            </button>
+            <button
+              v-if="isEditing"
+              class="ghost-button ghost-button--warning"
+              type="button"
+              @click="cancelEditing"
+            >
+              Cancelar edição
             </button>
             <button class="ghost-button" type="button" @click="resetForm">
               Limpar

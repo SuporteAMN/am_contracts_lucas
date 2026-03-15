@@ -25,6 +25,13 @@ export const createProductSchema = z.object({
   active: z.boolean().optional(),
 });
 
+export const updateProductSchema = createProductSchema.partial().refine(
+  (data) => Object.keys(data).length > 0,
+  {
+    message: "At least one field must be provided",
+  },
+);
+
 export const productIdParamSchema = z.object({
   id: z.string().cuid("Invalid product id"),
 });

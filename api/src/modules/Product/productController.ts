@@ -2,7 +2,11 @@ import { Request, Response } from "express";
 import { ZodError } from "zod";
 
 import { productService } from "./productService.js";
-import { createProductSchema, productIdParamSchema } from "./productSchemas.js";
+import {
+  createProductSchema,
+  productIdParamSchema,
+  updateProductSchema,
+} from "./productSchemas.js";
 import { formatZodError } from "../../utils/formatZodError.js";
 import { handleServiceError } from "../../utils/handleServiceError.js";
 
@@ -45,6 +49,26 @@ export const productController = {
     try {
       const { id } = productIdParamSchema.parse(req.params);
       const product = await productService.findById(id);
+
+      return res.status(200).json(product);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({
+          message: "Validation error",
+          errors: formatZodError(error),
+        });
+      }
+
+      const handled = handleServiceError(error, productErrorMap, 500);
+      return res.status(handled.statusCode).json(handled.body);
+    }
+  },
+
+  async update(req: Request, res: Response) {
+    try {
+      const { id } = productIdParamSchema.parse(req.params);
+      const data = updateProductSchema.parse(req.body);
+      const product = await productService.update(id, data);
 
       return res.status(200).json(product);
     } catch (error) {

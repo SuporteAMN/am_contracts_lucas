@@ -5,49 +5,47 @@ const summaryCards = [
   {
     label: "Operação contratual",
     title: "Contratos, aditivos e documentos em uma base unificada",
-    body: "O núcleo do domínio já cobre vigência, partes, serviços, aditivos e acervo documental com regras de negócio ativas.",
+    body: "O núcleo do sistema já sustenta vigência, partes, serviços, aditivos e acervo documental com regras de negócio ativas.",
   },
   {
     label: "Segurança",
-    title: "Sessoes e credenciais protegidas para uso interno",
-    body: "JWT, refresh token, troca obrigatória de senha e endurecimento de autenticação já suportam o painel atual.",
+    title: "Acesso controlado para uso interno e rastreável",
+    body: "Autenticação com refresh token, política de senhas, bloqueios de sessão e auditoria mínima já apoiam o uso administrativo diário.",
   },
   {
-    label: "Experiência",
-    title: "Frontend evoluindo de shell para produto operacional",
-    body: "A próxima camada de valor está em transformar as telas em fluxos de trabalho claros para a rotina administrativa.",
+    label: "Continuidade",
+    title: "Fluxos centrais prontos para expansão funcional",
+    body: "Usuários, parceiros, serviços, certames e contratos já podem ser operados pelo frontend, com espaço para refinamento orientado ao uso real.",
   },
 ];
 
-const roadmap = [
-  "Login, shell autenticado e troca obrigatória de senha",
-  "Administração de usuários",
-  "Cadastro de parceiros e serviços",
-  "Certames com ciclo de vida controlado",
-  "Contratos com visão operacional e detalhe dedicado",
-  "Aditivos e documentos por contexto",
+const nextActions = [
+  "Consolidar o cadastro e a consulta de contratos com mais conforto operacional.",
+  "Aprimorar o detalhamento documental e os vínculos de aditivos.",
+  "Endurecer o backend conforme os atritos identificados no uso do frontend.",
+  "Preparar a aplicação para demonstração institucional e validação com usuários-chave.",
 ];
 
 const modules = [
   {
-    title: "Usuarios",
-    description: "Administração de acesso, perfis, status e política de senha.",
-    status: "Frontend e backend ativos",
+    title: "Usuários",
+    description: "Gestão de acesso, papéis, status e política de senha.",
+    status: "Operacional",
   },
   {
     title: "Certames",
-    description: "Fluxo com status, auditoria e bloqueio para cancelados.",
-    status: "Frontend em consolidação",
+    description: "Processos de seleção com modalidade, etapas e datas de referência.",
+    status: "Operacional",
   },
   {
     title: "Contratos",
-    description: "Núcleo contratual com vínculos, aditivos, partes, serviços e documentos.",
-    status: "Frontend em consolidação",
+    description: "Base contratual com detalhe próprio para partes, serviços, aditivos e documentos.",
+    status: "Operacional",
   },
   {
-    title: "Base documental",
-    description: "Acervo contratual preparado para evoluir para storage e assinatura digital.",
-    status: "MVP operacional",
+    title: "Acervo documental",
+    description: "Documentos por contrato e aditivo, com histórico e exclusão lógica.",
+    status: "MVP funcional",
   },
 ];
 </script>
@@ -57,16 +55,16 @@ const modules = [
     <section class="dashboard-hero">
       <div>
         <p class="dashboard-hero__eyebrow">Visão geral</p>
-        <h3>Painel institucional para governança contratual e acompanhamento operacional.</h3>
+        <h3>Painel institucional para governança contratual e acompanhamento da operação.</h3>
         <p class="dashboard-hero__text">
-          O sistema já oferece uma base navegável para usuários, certames,
-          contratos e acervo documental, com backend validando as principais
-          regras do domínio.
+          O sistema já oferece uma base navegável para gestão de acessos,
+          certames, contratos e documentação, com foco em rastreabilidade,
+          segurança e evolução contínua.
         </p>
       </div>
       <div class="dashboard-hero__panel">
-        <span>Frontend em Vue 3 + Vite + Pinia + Router</span>
-        <strong>Produto interno orientado à operação, rastreabilidade e segurança.</strong>
+        <span>Plataforma interna em evolução contínua</span>
+        <strong>Base operacional pronta para uso assistido, refinamento e validação institucional.</strong>
       </div>
     </section>
 
@@ -81,19 +79,19 @@ const modules = [
     <section class="content-grid">
       <article class="panel-card">
         <div class="panel-card__header">
-          <p>Roadmap visual imediato</p>
-          <h4>Frentes atuais de consolidação do MVP</h4>
+          <p>Próximos passos</p>
+          <h4>Frentes imediatas de consolidação do produto</h4>
         </div>
 
         <ol class="roadmap-list">
-          <li v-for="item in roadmap" :key="item">{{ item }}</li>
+          <li v-for="item in nextActions" :key="item">{{ item }}</li>
         </ol>
       </article>
 
       <article class="panel-card panel-card--accent">
         <div class="panel-card__header">
-          <p>Estado dos modulos</p>
-          <h4>Entrega em espiral sobre uma base técnica já funcional</h4>
+          <p>Estado dos módulos</p>
+          <h4>Panorama atual da entrega funcional</h4>
         </div>
 
         <div class="module-stack">

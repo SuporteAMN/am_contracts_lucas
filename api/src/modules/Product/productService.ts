@@ -8,6 +8,13 @@ type CreateProductInput = {
   active?: boolean | undefined;
 };
 
+type UpdateProductInput = {
+  name?: string | undefined;
+  category?: ProductCategory | undefined;
+  notes?: string | undefined;
+  active?: boolean | undefined;
+};
+
 export const productService = {
   async create(data: CreateProductInput) {
     const existingProduct = await productRepository.findByName(data.name);
@@ -31,5 +38,23 @@ export const productService = {
     }
 
     return product;
+  },
+
+  async update(id: string, data: UpdateProductInput) {
+    const product = await productRepository.findById(id);
+
+    if (!product) {
+      throw new Error("Product not found");
+    }
+
+    if (data.name && data.name !== product.name) {
+      const existingProduct = await productRepository.findByName(data.name);
+
+      if (existingProduct && existingProduct.id !== id) {
+        throw new Error("Product with this name already exists");
+      }
+    }
+
+    return productRepository.update(id, data);
   },
 };

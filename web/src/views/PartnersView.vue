@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from "vue";
+
 import AppShell from "../components/AppShell.vue";
 import { ApiError, apiRequest } from "../services/api";
 import { useAuthStore } from "../stores/auth";
@@ -53,7 +54,8 @@ const filteredPartners = computed(() =>
     const matchesSearch =
       search.length === 0 ||
       partner.name.toLowerCase().includes(search) ||
-      partner.contact?.toLowerCase().includes(search);
+      partner.contact?.toLowerCase().includes(search) ||
+      partner.notes?.toLowerCase().includes(search);
     const matchesStatus =
       filters.status === "ALL" ||
       (filters.status === "ACTIVE" ? partner.active : !partner.active);
@@ -62,6 +64,26 @@ const filteredPartners = computed(() =>
     return matchesSearch && matchesStatus && matchesType;
   }),
 );
+
+const partnerSummary = computed(() => ({
+  total: partners.value.length,
+  active: partners.value.filter((partner) => partner.active).length,
+  inactive: partners.value.filter((partner) => !partner.active).length,
+}));
+
+const partnerGuidance = computed(() => {
+  if (isEditing.value) {
+    return {
+      title: "Ajuste o cadastro antes de reutilizá-lo em contratos.",
+      body: "Atualize o tipo, o contato e o status para manter os vínculos contratuais coerentes. Parceiros inativos deixam de ser opção nas novas vinculações.",
+    };
+  }
+
+  return {
+    title: "Cadastre parceiros com foco na reutilização contratual.",
+    body: "Inclua apenas entidades que possam participar de contratos, aditivos ou fluxos de seleção. Um bom contato e observações objetivas ajudam na operação diária.",
+  };
+});
 
 function setFeedback(message: string, tone: "success" | "error" = "success") {
   feedbackMessage.value = message;
@@ -75,6 +97,16 @@ function resetForm() {
   draft.contact = "";
   draft.notes = "";
   draft.active = true;
+}
+
+function cancelEditing() {
+  resetForm();
+  feedbackMessage.value = "";
+}
+
+function startCreatePartner() {
+  resetForm();
+  feedbackMessage.value = "";
 }
 
 function editPartner(partner: Partner) {
@@ -119,17 +151,20 @@ async function savePartner() {
 
   try {
     if (isEditing.value && selectedPartnerId.value) {
-      const updated = await apiRequest<Partner>(`/partners/${selectedPartnerId.value}`, {
-        method: "PUT",
-        token: auth.accessToken,
-        body: {
-          name: draft.name,
-          type: draft.type,
-          contact: draft.contact || undefined,
-          notes: draft.notes || undefined,
-          active: draft.active,
+      const updated = await apiRequest<Partner>(
+        `/partners/${selectedPartnerId.value}`,
+        {
+          method: "PUT",
+          token: auth.accessToken,
+          body: {
+            name: draft.name,
+            type: draft.type,
+            contact: draft.contact || undefined,
+            notes: draft.notes || undefined,
+            active: draft.active,
+          },
         },
-      });
+      );
 
       partners.value = partners.value.map((partner) =>
         partner.id === updated.id ? updated : partner,
@@ -172,12 +207,31 @@ onMounted(loadPartners);
     <section class="panel-card module-hero">
       <div>
         <p class="users-section-label">Parceiros</p>
-        <h4>Cadastro institucional de partes e entidades relacionadas</h4>
+        <h4>Base institucional de entidades vinculadas à operação contratual</h4>
         <span>
-          Mantenha operadoras, seguradoras, administradoras, entidades e demais
-          parceiros prontos para vinculação contratual.
+          Organize operadoras, seguradoras, administradoras, corretores,
+          fornecedores e demais parceiros para uso consistente em contratos e
+          instrumentos relacionados.
         </span>
       </div>
+    </section>
+
+    <section class="users-summary-grid">
+      <article class="summary-card">
+        <p>Base cadastrada</p>
+        <h4>{{ partnerSummary.total }}</h4>
+        <span>Entidades prontas para pesquisa e vínculo contratual.</span>
+      </article>
+      <article class="summary-card">
+        <p>Parceiros ativos</p>
+        <h4>{{ partnerSummary.active }}</h4>
+        <span>Disponíveis para novas vinculações.</span>
+      </article>
+      <article class="summary-card">
+        <p>Parceiros inativos</p>
+        <h4>{{ partnerSummary.inactive }}</h4>
+        <span>Preservados no histórico, mas fora de novas operações.</span>
+      </article>
     </section>
 
     <p
@@ -195,12 +249,25 @@ onMounted(loadPartners);
             <p class="users-section-label">Base de parceiros</p>
             <h4>{{ isLoading ? "Carregando..." : `${filteredPartners.length} registros` }}</h4>
           </div>
+
+          <button
+            v-if="canEdit"
+            class="primary-button"
+            type="button"
+            @click="startCreatePartner"
+          >
+            Novo parceiro
+          </button>
         </div>
 
         <div class="users-toolbar">
           <label class="field users-toolbar__field">
             <span>Buscar</span>
-            <input v-model="filters.search" type="text" placeholder="Nome ou contato" />
+            <input
+              v-model="filters.search"
+              type="text"
+              placeholder="Nome, contato ou observação"
+            />
           </label>
 
           <label class="field users-toolbar__field">
@@ -231,7 +298,7 @@ onMounted(loadPartners);
                 <th>Tipo</th>
                 <th>Status</th>
                 <th>Atualizado</th>
-                  <th>Ações</th>
+                <th>Ações</th>
               </tr>
             </thead>
             <tbody>
@@ -265,7 +332,8 @@ onMounted(loadPartners);
           </table>
 
           <div v-if="!isLoading && filteredPartners.length === 0" class="users-empty-state">
-            Nenhum parceiro encontrado com os filtros atuais.
+            Nenhum parceiro encontrado com os filtros atuais. Ajuste a busca ou
+            cadastre uma nova entidade para continuar.
           </div>
         </div>
       </article>
@@ -276,6 +344,12 @@ onMounted(loadPartners);
             {{ isEditing ? "Editar parceiro" : "Novo parceiro" }}
           </p>
           <h4>{{ canEdit ? "Cadastro operacional" : "Consulta somente leitura" }}</h4>
+          <span>{{ partnerGuidance.title }}</span>
+        </div>
+
+        <div class="detail-subsection">
+          <strong>Orientação de cadastro</strong>
+          <span>{{ partnerGuidance.body }}</span>
         </div>
 
         <form class="users-form" @submit.prevent="savePartner">
@@ -294,8 +368,13 @@ onMounted(loadPartners);
           </label>
 
           <label class="field">
-            <span>Contato</span>
-            <input v-model="draft.contact" type="text" :disabled="!canEdit" />
+            <span>Contato principal</span>
+            <input
+              v-model="draft.contact"
+              type="text"
+              :disabled="!canEdit"
+              placeholder="Nome, e-mail ou telefone"
+            />
           </label>
 
           <label class="field">
@@ -310,7 +389,21 @@ onMounted(loadPartners);
 
           <div class="users-form__actions">
             <button class="primary-button" type="submit" :disabled="isSubmitting || !canEdit">
-              {{ isSubmitting ? "Salvando..." : isEditing ? "Salvar alterações" : "Cadastrar parceiro" }}
+              {{
+                isSubmitting
+                  ? "Salvando..."
+                  : isEditing
+                    ? "Salvar alterações"
+                    : "Cadastrar parceiro"
+              }}
+            </button>
+            <button
+              v-if="isEditing"
+              class="ghost-button ghost-button--warning"
+              type="button"
+              @click="cancelEditing"
+            >
+              Cancelar edição
             </button>
             <button class="ghost-button" type="button" @click="resetForm">
               Limpar

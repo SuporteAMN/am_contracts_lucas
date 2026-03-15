@@ -252,6 +252,11 @@ function resetForm() {
   relationFilters.parentContractSearch = "";
 }
 
+function cancelEditing() {
+  resetForm();
+  feedbackMessage.value = "";
+}
+
 function editContract(contract: Contract) {
   selectedContractId.value = contract.id;
   draft.contractNumber = contract.contractNumber;
@@ -647,6 +652,14 @@ onMounted(loadContracts);
           <div class="users-form__actions">
             <button class="primary-button" type="submit" :disabled="isSubmitting || !canEdit">
               {{ isSubmitting ? "Salvando..." : isEditing ? "Salvar alterações" : "Cadastrar contrato" }}
+            </button>
+            <button
+              v-if="isEditing"
+              class="ghost-button ghost-button--warning"
+              type="button"
+              @click="cancelEditing"
+            >
+              Cancelar edição
             </button>
             <button class="ghost-button" type="button" @click="resetForm">
               Limpar

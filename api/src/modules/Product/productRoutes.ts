@@ -21,5 +21,6 @@ productRoutes.get(
   requireRole("ADMIN", "EDITOR", "VIEWER"),
   productController.findById,
 );
+productRoutes.put("/:id", requireRole("EDITOR"), productController.update);
 
 export default productRoutes;

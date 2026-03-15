@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, reactive, ref } from "vue";
+
 import AppShell from "../components/AppShell.vue";
 import { ApiError, apiRequest, type AuthUser } from "../services/api";
 import { useAuthStore } from "../stores/auth";
@@ -47,12 +48,13 @@ const isEditing = computed(() => Boolean(selectedUserId.value));
 const selectedUser = computed(
   () => users.value.find((user) => user.id === selectedUserId.value) ?? null,
 );
-const activeUsersCount = computed(
-  () => users.value.filter((user) => user.active).length,
-);
-const pendingPasswordChangeCount = computed(
-  () => users.value.filter((user) => user.mustChangePassword).length,
-);
+
+const summary = computed(() => ({
+  total: users.value.length,
+  active: users.value.filter((user) => user.active).length,
+  pendingPasswordChange: users.value.filter((user) => user.mustChangePassword).length,
+}));
+
 const filteredUsers = computed(() =>
   users.value.filter((user) => {
     const normalizedSearch = filters.search.trim().toLowerCase();
@@ -68,6 +70,20 @@ const filteredUsers = computed(() =>
     return matchesSearch && matchesRole && matchesStatus;
   }),
 );
+
+const userGuidance = computed(() => {
+  if (isEditing.value && selectedUser.value) {
+    return {
+      title: `Revise o acesso de ${selectedUser.value.name} com cuidado.`,
+      body: "Use esta área para ajustar papel, status e dados cadastrais. A redefinição de senha deve ser reservada a suporte administrativo ou contingência.",
+    };
+  }
+
+  return {
+    title: "Crie acessos com a menor permissão necessária para a operação.",
+    body: "Novos usuários recebem senha temporária e serão obrigados a trocá-la no primeiro acesso. Prefira perfis de visualização ou edição quando não houver necessidade administrativa.",
+  };
+});
 
 const roleOptions: UserRole[] = ["ADMIN", "EDITOR", "VIEWER"];
 
@@ -87,8 +103,15 @@ function clearForm() {
 
 async function openCreateForm() {
   clearForm();
+  temporaryPassword.value = "";
   await nextTick();
   formCardRef.value?.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function cancelEditing() {
+  clearForm();
+  temporaryPassword.value = "";
+  feedbackMessage.value = "";
 }
 
 function loadUserIntoForm(user: ManagedUser) {
@@ -227,7 +250,7 @@ async function submitPasswordReset() {
     );
     resetPassword.value = "";
     setFeedback(
-      "Senha redefinida. O usuário precisará trocar a senha no próximo acesso.",
+      "Senha redefinida. O usuário precisará trocá-la no próximo acesso.",
     );
   } catch (error) {
     setFeedback(
@@ -247,7 +270,7 @@ async function removeUser(user: ManagedUser) {
   }
 
   const confirmed = window.confirm(
-    `Excluir o usuário ${user.name}? Essa ação não pode ser desfeita.`,
+    `Excluir o usuário ${user.name}? Essa ação não poderá ser desfeita.`,
   );
 
   if (!confirmed) {
@@ -287,8 +310,8 @@ onMounted(loadUsers);
         <p class="users-section-label">Administração de usuários</p>
         <h4>Controle de acesso, papéis, status e política de senha</h4>
         <span>
-          Esta tela conversa com o backend real para criar usuários, editar
-          perfil, redefinir senha e excluir contas.
+          Gerencie os acessos do sistema com foco em governança, segurança e
+          continuidade operacional.
         </span>
       </div>
       <button class="ghost-button" type="button" @click="openCreateForm">
@@ -297,28 +320,28 @@ onMounted(loadUsers);
     </section>
 
     <section v-if="!isAdmin" class="panel-card users-locked">
-        <h4>Acesso restrito</h4>
-        <span>
-          Apenas administradores podem acessar a tela de usuários no estado atual
-          do sistema.
-        </span>
+      <h4>Acesso restrito</h4>
+      <span>
+        Apenas administradores podem acessar a gestão de usuários no estado atual
+        do sistema.
+      </span>
     </section>
 
     <template v-else>
       <section class="users-summary-grid">
         <article class="summary-card">
           <p>Usuários totais</p>
-          <h4>{{ users.length }}</h4>
+          <h4>{{ summary.total }}</h4>
           <span>Contas atualmente cadastradas no ambiente.</span>
         </article>
         <article class="summary-card">
           <p>Usuários ativos</p>
-          <h4>{{ activeUsersCount }}</h4>
+          <h4>{{ summary.active }}</h4>
           <span>Contas aptas a autenticar no sistema.</span>
         </article>
         <article class="summary-card">
           <p>Troca pendente</p>
-          <h4>{{ pendingPasswordChangeCount }}</h4>
+          <h4>{{ summary.pendingPasswordChange }}</h4>
           <span>Usuários que ainda precisam redefinir a senha.</span>
         </article>
       </section>
@@ -335,8 +358,8 @@ onMounted(loadUsers);
         <p class="users-section-label">Senha temporária gerada</p>
         <h4>{{ temporaryPassword }}</h4>
         <span>
-          Guarde essa senha com cuidado. O usuário será obrigado a trocá-la no
-          primeiro acesso.
+          Registre essa senha com cuidado e encaminhe-a por canal seguro. O
+          usuário será obrigado a trocá-la no primeiro acesso.
         </span>
       </div>
 
@@ -346,7 +369,11 @@ onMounted(loadUsers);
             <div>
               <p class="users-section-label">Usuários atuais</p>
               <h4>
-                {{ isLoading ? "Carregando..." : `${filteredUsers.length} registros visíveis` }}
+                {{
+                  isLoading
+                    ? "Carregando..."
+                    : `${filteredUsers.length} registros visíveis`
+                }}
               </h4>
             </div>
             <button class="ghost-button" type="button" @click="openCreateForm">
@@ -412,7 +439,9 @@ onMounted(loadUsers);
                     </span>
                   </td>
                   <td>
-                    {{ user.mustChangePassword ? "Troca pendente" : "Atualizada" }}
+                    {{
+                      user.mustChangePassword ? "Troca pendente" : "Atualizada"
+                    }}
                   </td>
                   <td>{{ formatDate(user.updatedAt) }}</td>
                   <td class="users-actions">
@@ -422,7 +451,7 @@ onMounted(loadUsers);
                       :title="`Editar ${user.name}`"
                       @click="loadUserIntoForm(user)"
                     >
-                      ✎
+                      Editar
                     </button>
                     <button
                       class="table-action table-action--danger"
@@ -437,7 +466,8 @@ onMounted(loadUsers);
             </table>
 
             <div v-if="!isLoading && filteredUsers.length === 0" class="users-empty-state">
-              Nenhum usuário encontrado com os filtros atuais.
+              Nenhum usuário encontrado com os filtros atuais. Ajuste a busca ou
+              crie um novo acesso para continuar.
             </div>
           </div>
         </article>
@@ -450,6 +480,12 @@ onMounted(loadUsers);
             <h4>
               {{ isEditing ? "Atualize dados e políticas" : "Cadastrar novo acesso" }}
             </h4>
+            <span>{{ userGuidance.title }}</span>
+          </div>
+
+          <div class="detail-subsection">
+            <strong>Orientação de cadastro</strong>
+            <span>{{ userGuidance.body }}</span>
           </div>
 
           <form class="users-form" @submit.prevent="saveUser">
@@ -478,8 +514,22 @@ onMounted(loadUsers);
             </label>
 
             <div class="users-form__actions">
-              <button class="primary-button" type="submit" :disabled="isSubmitting">
-                {{ isSubmitting ? "Salvando..." : isEditing ? "Salvar alterações" : "Criar usuário" }}
+            <button class="primary-button" type="submit" :disabled="isSubmitting">
+                {{
+                  isSubmitting
+                    ? "Salvando..."
+                    : isEditing
+                      ? "Salvar alterações"
+                      : "Criar usuário"
+                }}
+              </button>
+              <button
+                v-if="isEditing"
+                class="ghost-button ghost-button--warning"
+                type="button"
+                @click="cancelEditing"
+              >
+                Cancelar edição
               </button>
               <button class="ghost-button" type="button" @click="openCreateForm">
                 Limpar
@@ -489,8 +539,12 @@ onMounted(loadUsers);
 
           <section v-if="selectedUser" class="reset-card">
             <div class="panel-card__header">
-              <p class="users-section-label">Reset administrativo</p>
+              <p class="users-section-label">Redefinição administrativa</p>
               <h4>Definir nova senha para {{ selectedUser.name }}</h4>
+              <span>
+                Use esse recurso apenas quando o usuário estiver sem acesso ou
+                houver necessidade de contingência.
+              </span>
             </div>
 
             <form class="users-form" @submit.prevent="submitPasswordReset">

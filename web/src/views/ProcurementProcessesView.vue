@@ -94,6 +94,11 @@ function resetForm() {
   draft.notes = "";
 }
 
+function cancelEditing() {
+  resetForm();
+  feedbackMessage.value = "";
+}
+
 function editProcess(process: ProcurementProcess) {
   selectedProcessId.value = process.id;
   draft.number = process.number;
@@ -367,6 +372,14 @@ onMounted(loadProcesses);
           <div class="users-form__actions">
             <button class="primary-button" type="submit" :disabled="isSubmitting || !canEdit">
               {{ isSubmitting ? "Salvando..." : isEditing ? "Salvar alterações" : "Cadastrar certame" }}
+            </button>
+            <button
+              v-if="isEditing"
+              class="ghost-button ghost-button--warning"
+              type="button"
+              @click="cancelEditing"
+            >
+              Cancelar edição
             </button>
             <button class="ghost-button" type="button" @click="resetForm">
               Limpar
