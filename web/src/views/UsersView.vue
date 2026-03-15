@@ -1,0 +1,516 @@
+<script setup lang="ts">
+import { computed, nextTick, onMounted, reactive, ref } from "vue";
+import AppShell from "../components/AppShell.vue";
+import { ApiError, apiRequest, type AuthUser } from "../services/api";
+import { useAuthStore } from "../stores/auth";
+
+type UserRole = "ADMIN" | "EDITOR" | "VIEWER";
+
+type ManagedUser = AuthUser & {
+  mustChangePassword: boolean;
+  passwordChangedAt: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+type CreateUserResponse = {
+  user: ManagedUser;
+  temporaryPassword: string;
+};
+
+const auth = useAuthStore();
+const users = ref<ManagedUser[]>([]);
+const isLoading = ref(false);
+const isSubmitting = ref(false);
+const feedbackMessage = ref("");
+const feedbackTone = ref<"success" | "error">("success");
+const selectedUserId = ref<string | null>(null);
+const temporaryPassword = ref("");
+const resetPassword = ref("");
+const formCardRef = ref<HTMLElement | null>(null);
+
+const draft = reactive({
+  name: "",
+  email: "",
+  role: "VIEWER" as UserRole,
+  active: true,
+});
+
+const filters = reactive({
+  search: "",
+  role: "ALL" as UserRole | "ALL",
+  status: "ALL" as "ALL" | "ACTIVE" | "INACTIVE",
+});
+
+const isAdmin = computed(() => auth.role === "ADMIN");
+const isEditing = computed(() => Boolean(selectedUserId.value));
+const selectedUser = computed(
+  () => users.value.find((user) => user.id === selectedUserId.value) ?? null,
+);
+const activeUsersCount = computed(
+  () => users.value.filter((user) => user.active).length,
+);
+const pendingPasswordChangeCount = computed(
+  () => users.value.filter((user) => user.mustChangePassword).length,
+);
+const filteredUsers = computed(() =>
+  users.value.filter((user) => {
+    const normalizedSearch = filters.search.trim().toLowerCase();
+    const matchesSearch =
+      normalizedSearch.length === 0 ||
+      user.name.toLowerCase().includes(normalizedSearch) ||
+      user.email.toLowerCase().includes(normalizedSearch);
+    const matchesRole = filters.role === "ALL" || user.role === filters.role;
+    const matchesStatus =
+      filters.status === "ALL" ||
+      (filters.status === "ACTIVE" ? user.active : !user.active);
+
+    return matchesSearch && matchesRole && matchesStatus;
+  }),
+);
+
+const roleOptions: UserRole[] = ["ADMIN", "EDITOR", "VIEWER"];
+
+function setFeedback(message: string, tone: "success" | "error" = "success") {
+  feedbackMessage.value = message;
+  feedbackTone.value = tone;
+}
+
+function clearForm() {
+  selectedUserId.value = null;
+  draft.name = "";
+  draft.email = "";
+  draft.role = "VIEWER";
+  draft.active = true;
+  resetPassword.value = "";
+}
+
+async function openCreateForm() {
+  clearForm();
+  await nextTick();
+  formCardRef.value?.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function loadUserIntoForm(user: ManagedUser) {
+  selectedUserId.value = user.id;
+  draft.name = user.name;
+  draft.email = user.email;
+  draft.role = user.role;
+  draft.active = user.active;
+  resetPassword.value = "";
+  temporaryPassword.value = "";
+  feedbackMessage.value = "";
+
+  nextTick(() => {
+    formCardRef.value?.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+}
+
+function formatRole(role: UserRole) {
+  switch (role) {
+    case "ADMIN":
+      return "Administrador";
+    case "EDITOR":
+      return "Editor";
+    default:
+      return "Visualizador";
+  }
+}
+
+function formatDate(value: string) {
+  return new Intl.DateTimeFormat("pt-BR", {
+    dateStyle: "short",
+    timeStyle: "short",
+  }).format(new Date(value));
+}
+
+async function loadUsers() {
+  if (!auth.accessToken || !isAdmin.value) {
+    return;
+  }
+
+  isLoading.value = true;
+
+  try {
+    users.value = await apiRequest<ManagedUser[]>("/users", {
+      token: auth.accessToken,
+    });
+  } catch (error) {
+    setFeedback(
+      error instanceof ApiError
+        ? error.message
+        : "Nao foi possivel carregar os usuarios.",
+      "error",
+    );
+  } finally {
+    isLoading.value = false;
+  }
+}
+
+async function saveUser() {
+  if (!auth.accessToken) {
+    return;
+  }
+
+  isSubmitting.value = true;
+  temporaryPassword.value = "";
+
+  try {
+    if (isEditing.value && selectedUserId.value) {
+      const updatedUser = await apiRequest<ManagedUser>(
+        `/users/${selectedUserId.value}`,
+        {
+          method: "PATCH",
+          token: auth.accessToken,
+          body: {
+            name: draft.name,
+            email: draft.email,
+            role: draft.role,
+            active: draft.active,
+          },
+        },
+      );
+
+      users.value = users.value.map((user) =>
+        user.id === updatedUser.id ? updatedUser : user,
+      );
+      setFeedback("Usuario atualizado com sucesso.");
+    } else {
+      const created = await apiRequest<CreateUserResponse>("/users", {
+        method: "POST",
+        token: auth.accessToken,
+        body: {
+          name: draft.name,
+          email: draft.email,
+          role: draft.role,
+        },
+      });
+
+      users.value = [created.user, ...users.value];
+      temporaryPassword.value = created.temporaryPassword;
+      setFeedback("Usuario criado com senha temporaria.");
+      clearForm();
+    }
+  } catch (error) {
+    setFeedback(
+      error instanceof ApiError
+        ? error.message
+        : "Nao foi possivel salvar o usuario.",
+      "error",
+    );
+  } finally {
+    isSubmitting.value = false;
+  }
+}
+
+async function submitPasswordReset() {
+  if (!auth.accessToken || !selectedUserId.value || !resetPassword.value) {
+    return;
+  }
+
+  isSubmitting.value = true;
+
+  try {
+    const updatedUser = await apiRequest<ManagedUser>(
+      `/users/${selectedUserId.value}/password`,
+      {
+        method: "PATCH",
+        token: auth.accessToken,
+        body: {
+          newPassword: resetPassword.value,
+        },
+      },
+    );
+
+    users.value = users.value.map((user) =>
+      user.id === updatedUser.id ? updatedUser : user,
+    );
+    resetPassword.value = "";
+    setFeedback(
+      "Senha redefinida. O usuario precisara trocar a senha no proximo acesso.",
+    );
+  } catch (error) {
+    setFeedback(
+      error instanceof ApiError
+        ? error.message
+        : "Nao foi possivel redefinir a senha.",
+      "error",
+    );
+  } finally {
+    isSubmitting.value = false;
+  }
+}
+
+async function removeUser(user: ManagedUser) {
+  if (!auth.accessToken) {
+    return;
+  }
+
+  const confirmed = window.confirm(
+    `Excluir o usuario ${user.name}? Essa acao nao pode ser desfeita.`,
+  );
+
+  if (!confirmed) {
+    return;
+  }
+
+  try {
+    await apiRequest(`/users/${user.id}`, {
+      method: "DELETE",
+      token: auth.accessToken,
+    });
+
+    users.value = users.value.filter((current) => current.id !== user.id);
+
+    if (selectedUserId.value === user.id) {
+      clearForm();
+    }
+
+    setFeedback("Usuario excluido com sucesso.");
+  } catch (error) {
+    setFeedback(
+      error instanceof ApiError
+        ? error.message
+        : "Nao foi possivel excluir o usuario.",
+      "error",
+    );
+  }
+}
+
+onMounted(loadUsers);
+</script>
+
+<template>
+  <AppShell>
+    <section class="panel-card users-hero">
+      <div>
+        <p class="users-section-label">Administracao de usuarios</p>
+        <h4>Controle de acesso, papeis, status e politica de senha</h4>
+        <span>
+          Esta tela conversa com o backend real para criar usuarios, editar
+          perfil, redefinir senha e excluir contas.
+        </span>
+      </div>
+      <button class="ghost-button" type="button" @click="openCreateForm">
+        Novo usuario
+      </button>
+    </section>
+
+    <section v-if="!isAdmin" class="panel-card users-locked">
+      <h4>Acesso restrito</h4>
+      <span>
+        Apenas administradores podem acessar a tela de usuarios no estado atual
+        do sistema.
+      </span>
+    </section>
+
+    <template v-else>
+      <section class="users-summary-grid">
+        <article class="summary-card">
+          <p>Usuarios totais</p>
+          <h4>{{ users.length }}</h4>
+          <span>Contas atualmente cadastradas no ambiente.</span>
+        </article>
+        <article class="summary-card">
+          <p>Usuarios ativos</p>
+          <h4>{{ activeUsersCount }}</h4>
+          <span>Contas aptas a autenticar no sistema.</span>
+        </article>
+        <article class="summary-card">
+          <p>Troca pendente</p>
+          <h4>{{ pendingPasswordChangeCount }}</h4>
+          <span>Usuarios que ainda precisam redefinir a senha.</span>
+        </article>
+      </section>
+
+      <p
+        v-if="feedbackMessage"
+        class="feedback users-feedback"
+        :class="feedbackTone === 'error' ? 'feedback--error' : 'feedback--success'"
+      >
+        {{ feedbackMessage }}
+      </p>
+
+      <div v-if="temporaryPassword" class="panel-card temporary-password-card">
+        <p class="users-section-label">Senha temporaria gerada</p>
+        <h4>{{ temporaryPassword }}</h4>
+        <span>
+          Guarde essa senha com cuidado. O usuario sera obrigado a troca-la no
+          primeiro acesso.
+        </span>
+      </div>
+
+      <section class="users-layout">
+        <article class="panel-card users-table-card">
+          <div class="users-table-header">
+            <div>
+              <p class="users-section-label">Usuarios atuais</p>
+              <h4>
+                {{ isLoading ? "Carregando..." : `${filteredUsers.length} registros visiveis` }}
+              </h4>
+            </div>
+            <button class="ghost-button" type="button" @click="openCreateForm">
+              Criar usuario
+            </button>
+          </div>
+
+          <div class="users-toolbar">
+            <label class="field users-toolbar__field">
+              <span>Buscar</span>
+              <input
+                v-model="filters.search"
+                type="text"
+                placeholder="Nome ou e-mail"
+              />
+            </label>
+
+            <label class="field users-toolbar__field">
+              <span>Papel</span>
+              <select v-model="filters.role" class="select-field">
+                <option value="ALL">Todos</option>
+                <option v-for="role in roleOptions" :key="role" :value="role">
+                  {{ formatRole(role) }}
+                </option>
+              </select>
+            </label>
+
+            <label class="field users-toolbar__field">
+              <span>Status</span>
+              <select v-model="filters.status" class="select-field">
+                <option value="ALL">Todos</option>
+                <option value="ACTIVE">Ativos</option>
+                <option value="INACTIVE">Inativos</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="users-table-wrap">
+            <table class="users-table">
+              <thead>
+                <tr>
+                  <th>Usuario</th>
+                  <th>Papel</th>
+                  <th>Status</th>
+                  <th>Senha</th>
+                  <th>Atualizado</th>
+                  <th>Acoes</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="user in filteredUsers" :key="user.id">
+                  <td>
+                    <strong>{{ user.name }}</strong>
+                    <span>{{ user.email }}</span>
+                  </td>
+                  <td>{{ formatRole(user.role) }}</td>
+                  <td>
+                    <span
+                      class="status-pill"
+                      :class="user.active ? 'status-pill--active' : 'status-pill--inactive'"
+                    >
+                      {{ user.active ? "Ativo" : "Inativo" }}
+                    </span>
+                  </td>
+                  <td>
+                    {{ user.mustChangePassword ? "Troca pendente" : "Atualizada" }}
+                  </td>
+                  <td>{{ formatDate(user.updatedAt) }}</td>
+                  <td class="users-actions">
+                    <button
+                      class="table-action"
+                      type="button"
+                      :title="`Editar ${user.name}`"
+                      @click="loadUserIntoForm(user)"
+                    >
+                      ✎
+                    </button>
+                    <button
+                      class="table-action table-action--danger"
+                      type="button"
+                      @click="removeUser(user)"
+                    >
+                      Excluir
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div v-if="!isLoading && filteredUsers.length === 0" class="users-empty-state">
+              Nenhum usuario encontrado com os filtros atuais.
+            </div>
+          </div>
+        </article>
+
+        <aside ref="formCardRef" class="panel-card users-form-card">
+          <div class="panel-card__header">
+            <p class="users-section-label">
+              {{ isEditing ? "Editar usuario" : "Novo usuario" }}
+            </p>
+            <h4>
+              {{ isEditing ? "Atualize dados e politicas" : "Cadastrar novo acesso" }}
+            </h4>
+          </div>
+
+          <form class="users-form" @submit.prevent="saveUser">
+            <label class="field">
+              <span>Nome</span>
+              <input v-model="draft.name" type="text" required />
+            </label>
+
+            <label class="field">
+              <span>E-mail</span>
+              <input v-model="draft.email" type="email" required />
+            </label>
+
+            <label class="field">
+              <span>Papel</span>
+              <select v-model="draft.role" class="select-field">
+                <option v-for="role in roleOptions" :key="role" :value="role">
+                  {{ formatRole(role) }}
+                </option>
+              </select>
+            </label>
+
+            <label v-if="isEditing" class="toggle-field">
+              <input v-model="draft.active" type="checkbox" />
+              <span>Usuario ativo</span>
+            </label>
+
+            <div class="users-form__actions">
+              <button class="primary-button" type="submit" :disabled="isSubmitting">
+                {{ isSubmitting ? "Salvando..." : isEditing ? "Salvar alteracoes" : "Criar usuario" }}
+              </button>
+              <button class="ghost-button" type="button" @click="openCreateForm">
+                Limpar
+              </button>
+            </div>
+          </form>
+
+          <section v-if="selectedUser" class="reset-card">
+            <div class="panel-card__header">
+              <p class="users-section-label">Reset administrativo</p>
+              <h4>Definir nova senha para {{ selectedUser.name }}</h4>
+            </div>
+
+            <form class="users-form" @submit.prevent="submitPasswordReset">
+              <label class="field">
+                <span>Nova senha</span>
+                <input
+                  v-model="resetPassword"
+                  type="password"
+                  placeholder="NovaSenha@123"
+                  required
+                />
+              </label>
+
+              <button class="ghost-button" type="submit" :disabled="isSubmitting">
+                Redefinir senha
+              </button>
+            </form>
+          </section>
+        </aside>
+      </section>
+    </template>
+  </AppShell>
+</template>

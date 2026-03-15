@@ -24,7 +24,7 @@ async function submit() {
     await router.push(auth.mustUpdatePassword ? "/change-password" : "/");
   } catch (error) {
     errorMessage.value =
-      error instanceof ApiError ? error.message : "Não foi possível entrar.";
+      error instanceof ApiError ? error.message : "Nao foi possivel entrar.";
   } finally {
     isSubmitting.value = false;
   }
@@ -37,15 +37,19 @@ async function submit() {
       <div class="auth-hero__overlay" />
       <img class="auth-hero__logo" src="/logo-amn.png" alt="AMN" />
       <p class="auth-hero__eyebrow">Abrigo do Marinheiro</p>
+      <div class="auth-hero__signature">
+        <img src="/logo-admirabilis.png" alt="AdMirabilis" />
+        <span>AdMirabilis Contracts</span>
+      </div>
       <h1>Contratos, certames e documentos em um painel mais claro e mais fluido.</h1>
       <p class="auth-hero__text">
         O novo frontend preserva a identidade institucional da AMN, mas com uma
-        experiência mais leve, agradável e orientada à operação diária.
+        experiencia mais leve, agradavel e orientada a operacao diaria.
       </p>
       <div class="auth-hero__chips">
         <span>JWT + refresh token</span>
-        <span>Política de senhas</span>
-        <span>Governança contratual</span>
+        <span>Politica de senhas</span>
+        <span>Governanca contratual</span>
       </div>
     </section>
 
@@ -77,12 +81,15 @@ async function submit() {
         </p>
 
         <button class="primary-button" type="submit" :disabled="isSubmitting">
-          {{ isSubmitting ? "Entrando..." : "Entrar no Contracts Manager" }}
+          {{ isSubmitting ? "Entrando..." : "Entrar no AdMirabilis Contracts" }}
         </button>
 
         <p class="auth-card__footer">
-          Se sua senha estiver temporária ou expirada, o sistema solicitará a
+          Se sua senha estiver temporaria ou expirada, o sistema solicitara a
           troca no primeiro acesso.
+        </p>
+        <p class="auth-card__signature">
+          © Adriano Medeiros - AdMirabilis Software
         </p>
       </form>
     </section>

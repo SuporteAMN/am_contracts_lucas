@@ -50,6 +50,12 @@ export type AuthUser = {
   active: boolean;
 };
 
+export type AuthProfileResponse = {
+  message: string;
+  user: AuthUser;
+  passwordExpired: boolean;
+};
+
 export type LoginResponse = {
   token: string;
   accessToken: string;

@@ -4,34 +4,34 @@ import AppShell from "../components/AppShell.vue";
 const summaryCards = [
   {
     label: "Fluxo central",
-    title: "Contratos e documentos já integrados ao backend",
-    body: "O núcleo do domínio já cobre contratos, aditivos, partes, produtos e documentos com regras de negócio ativas.",
+    title: "Contratos e documentos ja integrados ao backend",
+    body: "O nucleo do dominio ja cobre contratos, aditivos, partes, produtos e documentos com regras de negocio ativas.",
   },
   {
-    label: "Segurança",
-    title: "Sessões e senhas com proteção operacional",
-    body: "JWT, refresh token, troca obrigatória de senha e endurecimento de autenticação já suportados pelo backend.",
+    label: "Seguranca",
+    title: "Sessoes e senhas com protecao operacional",
+    body: "JWT, refresh token, troca obrigatoria de senha e endurecimento de autenticacao ja suportados pelo backend.",
   },
   {
-    label: "Próxima tela-chave",
-    title: "Detalhe do contrato como centro da operação",
-    body: "O próximo passo do frontend é transformar o contrato em uma tela de trabalho com abas e ações integradas.",
+    label: "Proxima tela-chave",
+    title: "Detalhe do contrato como centro da operacao",
+    body: "O proximo passo do frontend e transformar o contrato em uma tela de trabalho com abas e acoes integradas.",
   },
 ];
 
 const roadmap = [
   "Login e shell autenticado",
-  "Administração de usuários",
+  "Administracao de usuarios",
   "Cadastro de parceiros e produtos",
   "Certames com ciclo de vida controlado",
-  "Contratos com visão operacional",
+  "Contratos com visao operacional",
   "Aditivos e documentos por contexto",
 ];
 
 const modules = [
   {
-    title: "Usuários",
-    description: "Administração de acesso, perfis e política de senha.",
+    title: "Usuarios",
+    description: "Administracao de acesso, perfis e politica de senha.",
     status: "Backend pronto",
   },
   {
@@ -41,13 +41,13 @@ const modules = [
   },
   {
     title: "Contratos",
-    description: "Núcleo contratual com vínculos, aditivos e documentos.",
+    description: "Nucleo contratual com vinculos, aditivos e documentos.",
     status: "Backend pronto",
   },
   {
     title: "Frontend detalhado",
-    description: "Próxima etapa para transformar a base em sistema demonstrável.",
-    status: "Em construção",
+    description: "Proxima etapa para transformar a base em sistema demonstravel.",
+    status: "Em construcao",
   },
 ];
 </script>
@@ -56,16 +56,17 @@ const modules = [
   <AppShell>
     <section class="dashboard-hero">
       <div>
-        <p class="dashboard-hero__eyebrow">Visão geral</p>
-        <h3>Um MVP interno com cara de produto, não de protótipo.</h3>
+        <p class="dashboard-hero__eyebrow">Visao geral</p>
+        <h3>Um MVP interno com cara de produto, nao de prototipo.</h3>
         <p class="dashboard-hero__text">
-          Este shell já prepara a navegação, a identidade visual e o fluxo de
-          autenticação para a próxima rodada de telas funcionais.
+          Este shell ja prepara a navegacao, a identidade visual e o fluxo de
+          autenticacao do AdMirabilis Contracts para a proxima rodada de telas
+          funcionais.
         </p>
       </div>
       <div class="dashboard-hero__panel">
         <span>Frontend em Vue 3 + Vite + Pinia + Router</span>
-        <strong>Identidade preservada. Experiência renovada.</strong>
+        <strong>AMN em primeiro plano. AdMirabilis como assinatura.</strong>
       </div>
     </section>
 
@@ -81,7 +82,7 @@ const modules = [
       <article class="panel-card">
         <div class="panel-card__header">
           <p>Roadmap visual imediato</p>
-          <h4>Telas que já fazem sentido construir agora</h4>
+          <h4>Telas que ja fazem sentido construir agora</h4>
         </div>
 
         <ol class="roadmap-list">
@@ -91,8 +92,8 @@ const modules = [
 
       <article class="panel-card panel-card--accent">
         <div class="panel-card__header">
-          <p>Estado dos módulos</p>
-          <h4>Base de backend pronta para receber a experiência de uso</h4>
+          <p>Estado dos modulos</p>
+          <h4>Base de backend pronta para receber a experiencia de uso</h4>
         </div>
 
         <div class="module-stack">

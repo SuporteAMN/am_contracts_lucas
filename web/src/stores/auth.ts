@@ -2,6 +2,7 @@ import { computed, ref } from "vue";
 import { defineStore } from "pinia";
 import {
   apiRequest,
+  type AuthProfileResponse,
   type AuthUser,
   type ChangePasswordResponse,
   type LoginResponse,
@@ -72,13 +73,15 @@ export const useAuthStore = defineStore("auth", () => {
       return null;
     }
 
-    const user = await apiRequest<AuthUser>("/auth/me", {
+    const profile = await apiRequest<AuthProfileResponse>("/auth/me", {
       token: accessToken.value,
     });
 
-    currentUser.value = user;
+    currentUser.value = profile.user;
+    mustChangePassword.value =
+      mustChangePassword.value || profile.passwordExpired;
     persist();
-    return user;
+    return profile.user;
   }
 
   async function initialize() {

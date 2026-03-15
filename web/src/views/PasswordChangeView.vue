@@ -22,7 +22,7 @@ async function submit() {
   successMessage.value = "";
 
   if (form.newPassword !== form.confirmPassword) {
-    errorMessage.value = "A confirmação da nova senha não confere.";
+    errorMessage.value = "A confirmacao da nova senha nao confere.";
     return;
   }
 
@@ -38,9 +38,7 @@ async function submit() {
     await router.push("/");
   } catch (error) {
     errorMessage.value =
-      error instanceof ApiError
-        ? error.message
-        : "Não foi possível atualizar a senha.";
+      error instanceof ApiError ? error.message : "Nao foi possivel atualizar a senha.";
   } finally {
     isSubmitting.value = false;
   }
@@ -50,11 +48,15 @@ async function submit() {
 <template>
   <div class="password-layout">
     <div class="password-card">
-      <p class="password-card__eyebrow">Segurança da conta</p>
+      <div class="password-card__brand">
+        <img src="/logo-admirabilis.png" alt="AdMirabilis" />
+        <span>AdMirabilis Contracts</span>
+      </div>
+      <p class="password-card__eyebrow">Seguranca da conta</p>
       <h1>Atualize sua senha para continuar</h1>
       <p class="password-card__text">
         O sistema exige troca no primeiro acesso e periodicamente para manter a
-        sessão protegida.
+        sessao protegida.
       </p>
 
       <form class="password-form" @submit.prevent="submit">
@@ -74,11 +76,11 @@ async function submit() {
         </label>
 
         <div class="rules-box">
-          <strong>Regras mínimas</strong>
+          <strong>Regras minimas</strong>
           <ul>
             <li>8 caracteres ou mais</li>
-            <li>1 letra maiúscula</li>
-            <li>1 número</li>
+            <li>1 letra maiuscula</li>
+            <li>1 numero</li>
             <li>1 caractere especial</li>
           </ul>
         </div>
@@ -91,6 +93,10 @@ async function submit() {
         <button class="primary-button" type="submit" :disabled="isSubmitting">
           {{ isSubmitting ? "Atualizando..." : "Atualizar senha" }}
         </button>
+
+        <p class="password-card__signature">
+          © Adriano Medeiros - AdMirabilis Software
+        </p>
       </form>
     </div>
   </div>

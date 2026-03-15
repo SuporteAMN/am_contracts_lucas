@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import { RouterLink, useRoute, useRouter } from "vue-router";
 import { useAuthStore } from "../stores/auth";
 
 const auth = useAuthStore();
+const route = useRoute();
+const router = useRouter();
 
 const userRoleLabel = computed(() => {
   switch (auth.role) {
@@ -13,17 +16,31 @@ const userRoleLabel = computed(() => {
     case "VIEWER":
       return "Visualizador";
     default:
-      return "Usuário";
+      return "Usuario";
   }
 });
 
 const modules = [
-  { label: "Dashboard", hint: "Visão geral", active: true },
-  { label: "Contratos", hint: "Núcleo do sistema" },
-  { label: "Certames", hint: "Fluxo licitatório" },
-  { label: "Usuários", hint: "Administração" },
+  { label: "Dashboard", hint: "Visao geral", routeName: "home" },
+  { label: "Contratos", hint: "Nucleo do sistema" },
+  { label: "Certames", hint: "Fluxo licitatorio" },
+  {
+    label: "Usuarios",
+    hint: "Administracao",
+    routeName: "users",
+    adminOnly: true,
+  },
   { label: "Documentos", hint: "Rastreabilidade" },
 ];
+
+const visibleModules = computed(() =>
+  modules.filter((item) => !item.adminOnly || auth.role === "ADMIN"),
+);
+
+async function handleLogout() {
+  await auth.logout();
+  await router.push("/login");
+}
 </script>
 
 <template>
@@ -32,29 +49,32 @@ const modules = [
       <div class="brand-block">
         <img class="brand-block__logo" src="/logo-amn.png" alt="AMN" />
         <div>
-          <p class="brand-block__eyebrow">Contracts Manager</p>
-          <h1 class="brand-block__title">Governança contratual</h1>
+          <p class="brand-block__eyebrow">AMN | AdMirabilis Contracts</p>
+          <h1 class="brand-block__title">Governanca contratual</h1>
+          <small class="brand-block__subtle">
+            Plataforma institucional com experiencia renovada
+          </small>
         </div>
       </div>
 
       <nav class="shell__nav">
-        <a
-          v-for="item in modules"
+        <RouterLink
+          v-for="item in visibleModules"
           :key="item.label"
           class="nav-link"
-          :class="{ 'nav-link--active': item.active }"
-          href="#"
+          :class="{ 'nav-link--active': item.routeName && route.name === item.routeName }"
+          :to="item.routeName ? { name: item.routeName } : { name: 'home' }"
         >
           <span>{{ item.label }}</span>
           <small>{{ item.hint }}</small>
-        </a>
+        </RouterLink>
       </nav>
 
       <section class="shell__spotlight">
-        <p class="shell__spotlight-label">Próxima evolução</p>
+        <p class="shell__spotlight-label">Proxima evolucao</p>
         <strong>Detalhe de contrato com abas operacionais</strong>
         <span>
-          Partes, produtos, aditivos e documentos em uma experiência única.
+          Partes, produtos, aditivos e documentos em uma experiencia unica.
         </span>
       </section>
     </aside>
@@ -63,7 +83,7 @@ const modules = [
       <header class="shell__header">
         <div>
           <p class="shell__eyebrow">Painel interno AMN</p>
-          <h2 class="shell__headline">MVP operacional do Contracts Manager</h2>
+          <h2 class="shell__headline">MVP operacional do AdMirabilis Contracts</h2>
         </div>
 
         <div class="shell__profile">
@@ -71,13 +91,28 @@ const modules = [
             <strong>{{ auth.displayName }}</strong>
             <small>{{ userRoleLabel }}</small>
           </div>
-          <button class="ghost-button" type="button" @click="auth.logout">
+          <button class="ghost-button" type="button" @click="handleLogout">
             Sair
           </button>
         </div>
       </header>
 
       <slot />
+
+      <footer class="shell__footer">
+        <div class="shell__signature">
+          <img
+            class="shell__signature-logo"
+            src="/logo-admirabilis.png"
+            alt="AdMirabilis"
+          />
+          <div>
+            <strong>AdMirabilis Contracts</strong>
+            <span>Software desenvolvido para a AMN</span>
+          </div>
+        </div>
+        <small>© Adriano Medeiros - AdMirabilis Software</small>
+      </footer>
     </main>
   </div>
 </template>

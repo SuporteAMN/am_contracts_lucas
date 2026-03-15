@@ -19,6 +19,8 @@
   --sky-300: #d6e6f7;
   --gold-500: #efc84a;
   --gold-400: #f5d968;
+  --admirabilis-blue: #1d5c85;
+  --admirabilis-orange: #ff6a00;
   --paper: rgba(255, 255, 255, 0.88);
   --paper-strong: rgba(255, 255, 255, 0.95);
   --line: rgba(18, 49, 87, 0.12);
@@ -140,6 +142,34 @@ a {
   gap: 0.75rem;
 }
 
+.auth-hero__signature,
+.password-card__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: fit-content;
+  padding: 0.5rem 0.8rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(10px);
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.auth-hero__signature img,
+.password-card__brand img {
+  height: 20px;
+  width: auto;
+}
+
+.auth-hero__signature span,
+.password-card__brand span {
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
 .auth-hero__chips span,
 .dashboard-hero__panel span {
   border: 1px solid rgba(255, 255, 255, 0.18);
@@ -188,6 +218,7 @@ a {
 
 .auth-card__header span,
 .auth-card__footer,
+.auth-card__signature,
 .feedback,
 .field span,
 .module-item span,
@@ -281,6 +312,20 @@ a {
   gap: 1rem;
 }
 
+.auth-card__signature,
+.password-card__signature {
+  margin: 0;
+  font-size: 0.82rem;
+  color: rgba(18, 49, 87, 0.58);
+  text-align: center;
+}
+
+.password-card__brand {
+  background: rgba(29, 92, 133, 0.08);
+  border-color: rgba(29, 92, 133, 0.16);
+  color: var(--admirabilis-blue);
+}
+
 .password-form {
   display: flex;
   flex-direction: column;
@@ -339,6 +384,12 @@ a {
   font-size: 1.3rem;
 }
 
+.brand-block__subtle {
+  display: block;
+  margin-top: 0.35rem;
+  color: rgba(255, 255, 255, 0.68);
+}
+
 .shell__nav {
   display: flex;
   flex-direction: column;
@@ -384,6 +435,8 @@ a {
 
 .shell__content {
   padding: 1.6rem;
+  display: flex;
+  flex-direction: column;
 }
 
 .shell__header {
@@ -420,6 +473,44 @@ a {
 .shell__profile small {
   display: block;
   color: rgba(18, 49, 87, 0.68);
+}
+
+.shell__footer {
+  margin-top: 1.5rem;
+  padding: 1rem 1.2rem;
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: center;
+  border-radius: 22px;
+  border: 1px solid rgba(18, 49, 87, 0.08);
+  background: rgba(255, 255, 255, 0.56);
+}
+
+.shell__signature {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.shell__signature-logo {
+  height: 26px;
+  width: auto;
+  opacity: 0.88;
+}
+
+.shell__signature strong,
+.shell__signature span {
+  display: block;
+}
+
+.shell__signature strong {
+  color: var(--admirabilis-blue);
+}
+
+.shell__signature span,
+.shell__footer small {
+  color: rgba(18, 49, 87, 0.62);
 }
 
 .dashboard-hero,
@@ -522,12 +613,198 @@ a {
   font-weight: 700;
 }
 
+.users-hero,
+.temporary-password-card,
+.users-locked {
+  margin-bottom: 1rem;
+}
+
+.users-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.users-section-label {
+  margin: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: rgba(18, 49, 87, 0.7);
+}
+
+.users-hero {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: start;
+}
+
+.users-layout {
+  display: grid;
+  grid-template-columns: 1.35fr 0.85fr;
+  gap: 1rem;
+}
+
+.users-feedback {
+  margin: 0 0 1rem;
+}
+
+.users-table-wrap {
+  margin-top: 1rem;
+  overflow: auto;
+}
+
+.users-table-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: start;
+}
+
+.users-toolbar {
+  margin-top: 1rem;
+  display: grid;
+  grid-template-columns: 1.4fr 0.8fr 0.8fr;
+  gap: 0.8rem;
+}
+
+.users-toolbar__field {
+  min-width: 0;
+}
+
+.users-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 720px;
+}
+
+.users-table th,
+.users-table td {
+  padding: 0.95rem 0.75rem;
+  border-bottom: 1px solid rgba(18, 49, 87, 0.08);
+  text-align: left;
+  vertical-align: top;
+}
+
+.users-table thead th {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: rgba(18, 49, 87, 0.64);
+}
+
+.users-table td strong,
+.users-table td span {
+  display: block;
+}
+
+.users-table td span {
+  color: rgba(18, 49, 87, 0.68);
+}
+
+.users-empty-state {
+  margin-top: 1rem;
+  padding: 1rem;
+  border-radius: 18px;
+  background: rgba(18, 49, 87, 0.05);
+  color: rgba(18, 49, 87, 0.7);
+}
+
+.users-actions {
+  display: flex;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+
+.table-action {
+  border: 0;
+  background: rgba(18, 49, 87, 0.08);
+  color: var(--navy-900);
+  border-radius: 999px;
+  padding: 0.55rem 0.85rem;
+  font-weight: 700;
+}
+
+.table-action--danger {
+  background: rgba(180, 35, 24, 0.1);
+  color: #b42318;
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 0.35rem 0.65rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.status-pill--active {
+  background: rgba(15, 118, 110, 0.12);
+  color: #0f766e;
+}
+
+.status-pill--inactive {
+  background: rgba(180, 35, 24, 0.1);
+  color: #b42318;
+}
+
+.users-form-card,
+.reset-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.users-form,
+.reset-card {
+  gap: 1rem;
+}
+
+.users-form {
+  margin-top: 1rem;
+  display: flex;
+  flex-direction: column;
+}
+
+.select-field {
+  width: 100%;
+  border: 1px solid rgba(18, 49, 87, 0.16);
+  background: rgba(255, 255, 255, 0.92);
+  border-radius: 16px;
+  padding: 0.95rem 1rem;
+  outline: none;
+}
+
+.toggle-field {
+  display: flex;
+  gap: 0.7rem;
+  align-items: center;
+  font-weight: 600;
+}
+
+.users-form__actions {
+  display: flex;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+}
+
+.reset-card {
+  margin-top: 1.2rem;
+  padding-top: 1.2rem;
+  border-top: 1px solid rgba(18, 49, 87, 0.08);
+}
+
 @media (max-width: 1100px) {
   .auth-layout,
   .shell,
   .dashboard-hero,
   .summary-grid,
-  .content-grid {
+  .users-summary-grid,
+  .content-grid,
+  .users-layout {
     grid-template-columns: 1fr;
   }
 
@@ -537,9 +814,16 @@ a {
   }
 
   .shell__header,
-  .module-item {
+  .module-item,
+  .users-hero,
+  .users-table-header,
+  .shell__footer {
     flex-direction: column;
     align-items: start;
+  }
+
+  .users-toolbar {
+    grid-template-columns: 1fr;
   }
 }
 

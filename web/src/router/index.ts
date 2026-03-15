@@ -3,6 +3,7 @@ import { useAuthStore } from "../stores/auth";
 import HomeView from "../views/HomeView.vue";
 import LoginView from "../views/LoginView.vue";
 import PasswordChangeView from "../views/PasswordChangeView.vue";
+import UsersView from "../views/UsersView.vue";
 
 const router = createRouter({
   history: createWebHistory(),
@@ -23,6 +24,12 @@ const router = createRouter({
       path: "/",
       name: "home",
       component: HomeView,
+      meta: { requiresAuth: true },
+    },
+    {
+      path: "/users",
+      name: "users",
+      component: UsersView,
       meta: { requiresAuth: true },
     },
   ],
