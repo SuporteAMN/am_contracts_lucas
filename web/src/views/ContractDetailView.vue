@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from "vue";
-import { useRoute } from "vue-router";
+import { computed, onMounted, reactive, ref, watch } from "vue";
+import { RouterLink, useRoute } from "vue-router";
 import AppShell from "../components/AppShell.vue";
 import { ApiError, apiRequest } from "../services/api";
 import { useAuthStore } from "../stores/auth";
@@ -86,9 +86,23 @@ const amendmentDocuments = ref<Record<string, DocumentItem[]>>({});
 const availablePartners = ref<Partner[]>([]);
 const availableProducts = ref<Product[]>([]);
 const isLoading = ref(false);
-const isSubmitting = ref(false);
+const isLoadingAmendmentDocuments = ref(false);
+const isLoadingPartnerCatalog = ref(false);
+const isLoadingProductCatalog = ref(false);
 const feedbackMessage = ref("");
 const feedbackTone = ref<"success" | "error">("success");
+
+const submitting = reactive({
+  party: false,
+  product: false,
+  amendment: false,
+  contractDocument: false,
+  amendmentDocumentId: "",
+});
+
+const hasLoadedPartnerCatalog = ref(false);
+const hasLoadedProductCatalog = ref(false);
+const hasLoadedAmendmentDocuments = ref(false);
 
 const partyDraft = reactive({
   partnerId: "",
@@ -125,6 +139,30 @@ const amendmentDocumentDrafts = reactive<Record<string, {
   description: string;
 }>>({});
 
+const totalAmendmentDocuments = computed(() =>
+  Object.values(amendmentDocuments.value).reduce((total, items) => total + items.length, 0),
+);
+
+const totalDocuments = computed(
+  () => documents.value.length + totalAmendmentDocuments.value,
+);
+
+const overviewNextStep = computed(() => {
+  if (parties.value.length === 0) {
+    return "Inclua as partes do contrato para registrar os participantes formais.";
+  }
+
+  if (productLinks.value.length === 0) {
+    return "Vincule os serviços do contrato para completar o escopo operacional.";
+  }
+
+  if (documents.value.length === 0) {
+    return "Cadastre ao menos o documento principal do contrato para compor o acervo.";
+  }
+
+  return "Acompanhe aditivos e documentos para manter o contrato atualizado.";
+});
+
 function setFeedback(message: string, tone: "success" | "error" = "success") {
   feedbackMessage.value = message;
   feedbackTone.value = tone;
@@ -146,15 +184,13 @@ async function loadDetail() {
   isLoading.value = true;
 
   try {
-    const [loadedContract, loadedParties, loadedProducts, loadedAmendments, loadedDocuments, partnersCatalog, productsCatalog] =
+    const [loadedContract, loadedParties, loadedProducts, loadedAmendments, loadedDocuments] =
       await Promise.all([
         apiRequest<Contract>(`/contracts/${contractId.value}`, { token: auth.accessToken }),
         apiRequest<ContractParty[]>(`/contracts/${contractId.value}/parties`, { token: auth.accessToken }),
         apiRequest<ContractProductLink[]>(`/contracts/${contractId.value}/products`, { token: auth.accessToken }),
         apiRequest<ContractAmendment[]>(`/contracts/${contractId.value}/amendments`, { token: auth.accessToken }),
         apiRequest<DocumentItem[]>(`/contracts/${contractId.value}/documents`, { token: auth.accessToken }),
-        apiRequest<Partner[]>("/partners", { token: auth.accessToken }),
-        apiRequest<Product[]>("/products", { token: auth.accessToken }),
       ]);
 
     contract.value = loadedContract;
@@ -162,25 +198,13 @@ async function loadDetail() {
     productLinks.value = loadedProducts;
     amendments.value = loadedAmendments;
     documents.value = loadedDocuments;
-    availablePartners.value = partnersCatalog.filter((item) => item.active);
-    availableProducts.value = productsCatalog.filter((item) => item.active);
-
-    const amendmentEntries = await Promise.all(
-      loadedAmendments.map(async (amendment) => {
-        ensureAmendmentDraft(amendment.id);
-        const docs = await apiRequest<DocumentItem[]>(
-          `/contracts/${contractId.value}/amendments/${amendment.id}/documents`,
-          { token: auth.accessToken },
-        );
-        return [amendment.id, docs] as const;
-      }),
-    );
-
-    amendmentDocuments.value = Object.fromEntries(amendmentEntries);
+    amendmentDocuments.value = {};
+    hasLoadedAmendmentDocuments.value = false;
     amendmentDraft.amendmentNumber =
       loadedAmendments.length > 0
         ? Math.max(...loadedAmendments.map((item) => item.amendmentNumber)) + 1
         : 1;
+    loadedAmendments.forEach((amendment) => ensureAmendmentDraft(amendment.id));
   } catch (error) {
     setFeedback(
       error instanceof ApiError ? error.message : "Não foi possível carregar o contrato.",
@@ -191,9 +215,110 @@ async function loadDetail() {
   }
 }
 
+async function loadPartnerCatalog() {
+  if (!auth.accessToken || !canEdit.value || hasLoadedPartnerCatalog.value || isLoadingPartnerCatalog.value) {
+    return;
+  }
+
+  isLoadingPartnerCatalog.value = true;
+
+  try {
+    const partnersCatalog = await apiRequest<Partner[]>("/partners", {
+      token: auth.accessToken,
+    });
+    availablePartners.value = partnersCatalog.filter((item) => item.active);
+    hasLoadedPartnerCatalog.value = true;
+  } catch (error) {
+    setFeedback(
+      error instanceof ApiError ? error.message : "Não foi possível carregar os parceiros.",
+      "error",
+    );
+  } finally {
+    isLoadingPartnerCatalog.value = false;
+  }
+}
+
+async function loadProductCatalog() {
+  if (!auth.accessToken || !canEdit.value || hasLoadedProductCatalog.value || isLoadingProductCatalog.value) {
+    return;
+  }
+
+  isLoadingProductCatalog.value = true;
+
+  try {
+    const productsCatalog = await apiRequest<Product[]>("/products", {
+      token: auth.accessToken,
+    });
+    availableProducts.value = productsCatalog.filter((item) => item.active);
+    hasLoadedProductCatalog.value = true;
+  } catch (error) {
+    setFeedback(
+      error instanceof ApiError ? error.message : "Não foi possível carregar os serviços.",
+      "error",
+    );
+  } finally {
+    isLoadingProductCatalog.value = false;
+  }
+}
+
+async function loadAmendmentDocuments() {
+  if (
+    !auth.accessToken ||
+    hasLoadedAmendmentDocuments.value ||
+    isLoadingAmendmentDocuments.value ||
+    amendments.value.length === 0
+  ) {
+    return;
+  }
+
+  isLoadingAmendmentDocuments.value = true;
+
+  try {
+    const amendmentEntries = await Promise.all(
+      amendments.value.map(async (amendment) => {
+        const docs = await apiRequest<DocumentItem[]>(
+          `/contracts/${contractId.value}/amendments/${amendment.id}/documents`,
+          { token: auth.accessToken },
+        );
+        return [amendment.id, docs] as const;
+      }),
+    );
+
+    amendmentDocuments.value = Object.fromEntries(amendmentEntries);
+    hasLoadedAmendmentDocuments.value = true;
+  } catch (error) {
+    setFeedback(
+      error instanceof ApiError
+        ? error.message
+        : "Não foi possível carregar os documentos dos aditivos.",
+      "error",
+    );
+  } finally {
+    isLoadingAmendmentDocuments.value = false;
+  }
+}
+
+watch(
+  activeTab,
+  async (tab) => {
+    if (tab === "parties") {
+      await loadPartnerCatalog();
+    }
+
+    if (tab === "products") {
+      await loadProductCatalog();
+    }
+
+    if (tab === "amendments") {
+      await Promise.all([loadAmendmentDocuments(), loadPartnerCatalog(), loadProductCatalog()]);
+    }
+  },
+  { immediate: false },
+);
+
 async function createParty() {
   if (!auth.accessToken || !canEdit.value) return;
-  isSubmitting.value = true;
+  submitting.party = true;
   try {
     const created = await apiRequest<ContractParty>(`/contracts/${contractId.value}/parties`, {
       method: "POST",
@@ -214,7 +339,7 @@ async function createParty() {
   } catch (error) {
     setFeedback(error instanceof ApiError ? error.message : "Não foi possível vincular a parte.", "error");
   } finally {
-    isSubmitting.value = false;
+    submitting.party = false;
   }
 }
 
@@ -235,7 +360,7 @@ async function removeParty(party: ContractParty) {
 
 async function createProductLink() {
   if (!auth.accessToken || !canEdit.value) return;
-  isSubmitting.value = true;
+  submitting.product = true;
   try {
     const created = await apiRequest<ContractProductLink>(`/contracts/${contractId.value}/products`, {
       method: "POST",
@@ -248,7 +373,7 @@ async function createProductLink() {
   } catch (error) {
     setFeedback(error instanceof ApiError ? error.message : "Não foi possível vincular o serviço.", "error");
   } finally {
-    isSubmitting.value = false;
+    submitting.product = false;
   }
 }
 
@@ -268,7 +393,7 @@ async function removeProduct(productId: string) {
 
 async function createAmendment() {
   if (!auth.accessToken || !canEdit.value) return;
-  isSubmitting.value = true;
+  submitting.amendment = true;
   try {
     const created = await apiRequest<ContractAmendment>(`/contracts/${contractId.value}/amendments`, {
       method: "POST",
@@ -297,13 +422,17 @@ async function createAmendment() {
   } catch (error) {
     setFeedback(error instanceof ApiError ? error.message : "Não foi possível cadastrar o aditivo.", "error");
   } finally {
-    isSubmitting.value = false;
+    submitting.amendment = false;
   }
 }
 
 async function createDocument(target: "contract" | "amendment", amendmentId?: string) {
   if (!auth.accessToken || !canEdit.value) return;
-  isSubmitting.value = true;
+  if (target === "contract") {
+    submitting.contractDocument = true;
+  } else if (amendmentId) {
+    submitting.amendmentDocumentId = amendmentId;
+  }
   try {
     const draft = target === "contract" ? documentDraft : amendmentDocumentDrafts[amendmentId!];
     const path =
@@ -346,7 +475,8 @@ async function createDocument(target: "contract" | "amendment", amendmentId?: st
   } catch (error) {
     setFeedback(error instanceof ApiError ? error.message : "Não foi possível cadastrar o documento.", "error");
   } finally {
-    isSubmitting.value = false;
+    submitting.contractDocument = false;
+    submitting.amendmentDocumentId = "";
   }
 }
 
@@ -382,6 +512,11 @@ onMounted(loadDetail);
 <template>
   <AppShell>
     <section v-if="contract" class="panel-card contract-detail-hero">
+      <div class="contract-detail-hero__actions">
+        <RouterLink class="ghost-button contract-detail-back" :to="{ name: 'contracts' }">
+          Voltar para contratos
+        </RouterLink>
+      </div>
       <div>
         <p class="users-section-label">Contrato</p>
         <h3>{{ contract.contractNumber }} - {{ contract.title }}</h3>
@@ -401,9 +536,9 @@ onMounted(loadDetail);
           <span>ate {{ formatDate(contract.endDate) }}</span>
         </article>
         <article class="summary-card">
-          <p>Atualizado</p>
-          <h4>{{ formatDateTime(contract.updatedAt) }}</h4>
-          <span>{{ contract.statusReason || "Sem observação adicional" }}</span>
+          <p>Próximo passo</p>
+          <h4>Organizar a operação</h4>
+          <span>{{ overviewNextStep }}</span>
         </article>
       </div>
     </section>
@@ -444,7 +579,7 @@ onMounted(loadDetail);
           <div class="module-item"><div><strong>Partes</strong><span>Entidades participantes.</span></div><em>{{ parties.length }}</em></div>
           <div class="module-item"><div><strong>Serviços</strong><span>Itens vinculados ao contrato.</span></div><em>{{ productLinks.length }}</em></div>
           <div class="module-item"><div><strong>Aditivos</strong><span>Alterações formais registradas.</span></div><em>{{ amendments.length }}</em></div>
-          <div class="module-item"><div><strong>Documentos</strong><span>PDFs e anexos ativos.</span></div><em>{{ documents.length }}</em></div>
+          <div class="module-item"><div><strong>Documentos</strong><span>Contrato e aditivos somados no acervo.</span></div><em>{{ totalDocuments }}</em></div>
         </div>
       </article>
     </section>
@@ -523,8 +658,8 @@ onMounted(loadDetail);
             </label>
           </div>
           <div class="users-form__actions">
-            <button class="primary-button" type="submit" :disabled="isSubmitting || !canEdit">
-              Vincular parte
+            <button class="primary-button" type="submit" :disabled="submitting.party || !canEdit">
+              {{ submitting.party ? "Vinculando..." : "Vincular parte" }}
             </button>
           </div>
         </form>
@@ -545,7 +680,7 @@ onMounted(loadDetail);
               <tr>
                 <th>Serviço</th>
                 <th>Categoria</th>
-                <th>Incluido em</th>
+                <th>Incluído em</th>
                 <th>Ações</th>
               </tr>
             </thead>
@@ -584,19 +719,129 @@ onMounted(loadDetail);
             </select>
           </label>
           <div class="users-form__actions">
-            <button class="primary-button" type="submit" :disabled="isSubmitting || !canEdit">
-              Vincular serviço
+            <button class="primary-button" type="submit" :disabled="submitting.product || !canEdit">
+              {{ submitting.product ? "Vinculando..." : "Vincular serviço" }}
             </button>
           </div>
         </form>
       </aside>
     </section>
 
-    <section v-if="activeTab === 'amendments'" class="stack-layout">
-      <article class="panel-card">
+    <section v-if="activeTab === 'amendments'" class="users-layout">
+      <article class="panel-card users-table-card">
+        <div class="users-table-header">
+          <div>
+            <p class="users-section-label">Aditivos do contrato</p>
+            <h4>{{ amendments.length }} registros</h4>
+          </div>
+        </div>
+
+        <div v-if="isLoadingAmendmentDocuments" class="users-empty-state">
+          Carregando documentos dos aditivos...
+        </div>
+
+        <div v-else-if="amendments.length === 0" class="users-empty-state">
+          Nenhum aditivo registrado até o momento.
+        </div>
+
+        <div v-else class="stack-layout nested-card">
+          <article v-for="amendment in amendments" :key="amendment.id" class="panel-card amendment-card">
+            <div class="users-table-header">
+              <div>
+                <p class="users-section-label">Aditivo {{ amendment.amendmentNumber }}</p>
+                <h4>{{ amendment.title }}</h4>
+                <span>
+                  {{ labelForAmendmentType(amendment.amendmentType) }} | Assinado em
+                  {{ formatDate(amendment.signedAt) }} | Vigência {{ formatDate(amendment.effectiveDate) }}
+                </span>
+              </div>
+            </div>
+
+            <div class="detail-subsection">
+              <strong>Descrição</strong>
+              <span>{{ amendment.description || "Sem descrição adicional." }}</span>
+            </div>
+
+            <div class="users-table-wrap">
+              <table class="users-table">
+                <thead>
+                  <tr>
+                    <th>Documento</th>
+                    <th>Tipo</th>
+                    <th>Status</th>
+                    <th>Upload</th>
+                    <th>Ações</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="document in amendmentDocuments[amendment.id] ?? []" :key="document.id">
+                    <td>
+                      <strong>{{ document.fileName }}</strong>
+                      <span>{{ document.description || document.fileUrl }}</span>
+                    </td>
+                    <td>{{ labelForDocumentType(document.type) }}</td>
+                    <td>{{ labelForDocumentStatus(document.status) }}</td>
+                    <td>
+                      <strong>{{ formatDateTime(document.uploadedAt) }}</strong>
+                      <span>{{ document.uploadedBy.name }}</span>
+                    </td>
+                    <td class="users-actions">
+                      <a class="table-action" :href="document.fileUrl" target="_blank" rel="noreferrer">Abrir</a>
+                      <button class="table-action" type="button" :disabled="!canEdit" @click="updateDocumentStatus(document.id, 'archive', amendment.id)">
+                        Arquivar
+                      </button>
+                      <button class="table-action table-action--danger" type="button" :disabled="!canEdit" @click="updateDocumentStatus(document.id, 'delete', amendment.id)">
+                        Excluir
+                      </button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <form class="users-form nested-form" @submit.prevent="createDocument('amendment', amendment.id)">
+              <div class="panel-card__header">
+                <p class="users-section-label">Novo documento</p>
+                <h4>PDF do aditivo</h4>
+              </div>
+              <label class="field">
+                <span>Arquivo (URL)</span>
+                <input v-model="amendmentDocumentDrafts[amendment.id].fileUrl" type="url" required :disabled="!canEdit" />
+              </label>
+              <label class="field">
+                <span>Nome do arquivo</span>
+                <input v-model="amendmentDocumentDrafts[amendment.id].fileName" type="text" placeholder="aditivo.pdf" required :disabled="!canEdit" />
+              </label>
+              <label class="field">
+                <span>Tipo documental</span>
+                <select v-model="amendmentDocumentDrafts[amendment.id].type" class="select-field" :disabled="!canEdit">
+                  <option value="CONTRACT_AMENDMENT">Termo aditivo</option>
+                  <option value="AMENDMENT_ATTACHMENT">Anexo de aditivo</option>
+                  <option value="OUTRO">Outro</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Descrição</span>
+                <textarea v-model="amendmentDocumentDrafts[amendment.id].description" rows="2" :disabled="!canEdit" />
+              </label>
+              <button class="ghost-button" type="submit" :disabled="submitting.amendmentDocumentId === amendment.id || !canEdit">
+                {{ submitting.amendmentDocumentId === amendment.id ? "Registrando..." : "Registrar documento do aditivo" }}
+              </button>
+            </form>
+          </article>
+        </div>
+      </article>
+
+      <aside class="panel-card users-form-card">
         <div class="panel-card__header">
           <p class="users-section-label">Novo aditivo</p>
           <h4>Registrar alteração formal do contrato</h4>
+        </div>
+        <div class="side-note-card">
+          <p class="users-section-label">Contexto</p>
+          <span>
+            Registre o aditivo primeiro e, na sequência, anexe o respectivo documento em PDF.
+          </span>
         </div>
         <form class="users-form" @submit.prevent="createAmendment">
           <div class="form-grid form-grid--triple">
@@ -636,97 +881,12 @@ onMounted(loadDetail);
             <textarea v-model="amendmentDraft.notes" rows="3" :disabled="!canEdit" />
           </label>
           <div class="users-form__actions">
-            <button class="primary-button" type="submit" :disabled="isSubmitting || !canEdit">
-              Registrar aditivo
+            <button class="primary-button" type="submit" :disabled="submitting.amendment || !canEdit">
+              {{ submitting.amendment ? "Registrando..." : "Registrar aditivo" }}
             </button>
           </div>
         </form>
-      </article>
-
-      <article v-for="amendment in amendments" :key="amendment.id" class="panel-card amendment-card">
-        <div class="users-table-header">
-          <div>
-            <p class="users-section-label">Aditivo {{ amendment.amendmentNumber }}</p>
-            <h4>{{ amendment.title }}</h4>
-            <span>
-              {{ labelForAmendmentType(amendment.amendmentType) }} | Assinado em
-              {{ formatDate(amendment.signedAt) }} | Vigência {{ formatDate(amendment.effectiveDate) }}
-            </span>
-          </div>
-        </div>
-
-        <div class="detail-subsection">
-          <strong>Descrição</strong>
-          <span>{{ amendment.description || "Sem descrição adicional." }}</span>
-        </div>
-
-        <div class="users-table-wrap">
-          <table class="users-table">
-            <thead>
-              <tr>
-                <th>Documento</th>
-                <th>Tipo</th>
-                <th>Status</th>
-                <th>Upload</th>
-                <th>Ações</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="document in amendmentDocuments[amendment.id] ?? []" :key="document.id">
-                <td>
-                  <strong>{{ document.fileName }}</strong>
-                  <span>{{ document.description || document.fileUrl }}</span>
-                </td>
-                <td>{{ labelForDocumentType(document.type) }}</td>
-                <td>{{ labelForDocumentStatus(document.status) }}</td>
-                <td>
-                  <strong>{{ formatDateTime(document.uploadedAt) }}</strong>
-                  <span>{{ document.uploadedBy.name }}</span>
-                </td>
-                <td class="users-actions">
-                  <a class="table-action" :href="document.fileUrl" target="_blank" rel="noreferrer">Abrir</a>
-                  <button class="table-action" type="button" :disabled="!canEdit" @click="updateDocumentStatus(document.id, 'archive', amendment.id)">
-                    Arquivar
-                  </button>
-                  <button class="table-action table-action--danger" type="button" :disabled="!canEdit" @click="updateDocumentStatus(document.id, 'delete', amendment.id)">
-                    Excluir
-                  </button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <form class="users-form nested-form" @submit.prevent="createDocument('amendment', amendment.id)">
-          <div class="panel-card__header">
-            <p class="users-section-label">Novo documento</p>
-            <h4>PDF do aditivo</h4>
-          </div>
-          <label class="field">
-            <span>Arquivo (URL)</span>
-            <input v-model="amendmentDocumentDrafts[amendment.id].fileUrl" type="url" required :disabled="!canEdit" />
-          </label>
-          <label class="field">
-            <span>Nome do arquivo</span>
-            <input v-model="amendmentDocumentDrafts[amendment.id].fileName" type="text" placeholder="aditivo.pdf" required :disabled="!canEdit" />
-          </label>
-          <label class="field">
-            <span>Tipo documental</span>
-            <select v-model="amendmentDocumentDrafts[amendment.id].type" class="select-field" :disabled="!canEdit">
-              <option value="CONTRACT_AMENDMENT">Termo aditivo</option>
-              <option value="AMENDMENT_ATTACHMENT">Anexo de aditivo</option>
-              <option value="OUTRO">Outro</option>
-            </select>
-          </label>
-          <label class="field">
-            <span>Descrição</span>
-            <textarea v-model="amendmentDocumentDrafts[amendment.id].description" rows="2" :disabled="!canEdit" />
-          </label>
-          <button class="ghost-button" type="submit" :disabled="isSubmitting || !canEdit">
-            Registrar documento do aditivo
-          </button>
-        </form>
-      </article>
+      </aside>
     </section>
 
     <section v-if="activeTab === 'documents'" class="users-layout">
@@ -780,6 +940,15 @@ onMounted(loadDetail);
           <p class="users-section-label">Novo documento</p>
           <h4>PDF principal ou anexo do contrato</h4>
         </div>
+        <div class="side-note-card">
+          <p class="users-section-label">Contexto</p>
+          <span>
+            Use esta área para o documento principal do contrato e seus anexos diretos.
+          </span>
+          <span>
+            Documentos de aditivos devem ser cadastrados dentro da aba de aditivos.
+          </span>
+        </div>
         <form class="users-form" @submit.prevent="createDocument('contract')">
           <label class="field">
             <span>Arquivo (URL)</span>
@@ -801,8 +970,8 @@ onMounted(loadDetail);
             <span>Descrição</span>
             <textarea v-model="documentDraft.description" rows="2" :disabled="!canEdit" />
           </label>
-          <button class="primary-button" type="submit" :disabled="isSubmitting || !canEdit">
-            Registrar documento
+          <button class="primary-button" type="submit" :disabled="submitting.contractDocument || !canEdit">
+            {{ submitting.contractDocument ? "Registrando..." : "Registrar documento" }}
           </button>
         </form>
       </aside>

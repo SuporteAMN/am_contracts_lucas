@@ -890,6 +890,18 @@ a {
   color: var(--navy-950);
 }
 
+.contract-detail-hero__actions {
+  display: flex;
+  justify-content: flex-start;
+  margin-bottom: 1rem;
+}
+
+.contract-detail-back {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+}
+
 .contract-detail-text {
   color: rgba(18, 49, 87, 0.78);
 }

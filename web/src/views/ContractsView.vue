@@ -43,6 +43,36 @@ type Contract = {
   updatedAt: string;
 };
 
+const statusReasonRequired = new Set<ContractStatus>(["RESCINDIDO", "ANULADO"]);
+const statusesWithTerminationDate = new Set<ContractStatus>([
+  "ENCERRADO",
+  "RESCINDIDO",
+  "ANULADO",
+]);
+
+const contractGuidance: Record<
+  ContractType,
+  {
+    title: string;
+    summary: string;
+    parentRule: string;
+    selectionTip: string;
+  }
+> = {
+  PRINCIPAL: {
+    title: "Cadastro de contrato principal",
+    summary: "Use esta opção para contratos independentes na base contratual.",
+    parentRule: "Não deve receber contrato pai.",
+    selectionTip: "Vincule um certame apenas se o contrato tiver origem em um processo de seleção registrado.",
+  },
+  VINCULADO: {
+    title: "Cadastro de contrato vinculado",
+    summary: "Use esta opção para contratos derivados de um contrato principal já existente.",
+    parentRule: "Exige a seleção de um contrato pai válido.",
+    selectionTip: "Confirme o certame e o contrato pai antes de concluir o cadastro para evitar vínculos incorretos.",
+  },
+};
+
 const auth = useAuthStore();
 const contracts = ref<Contract[]>([]);
 const procurementProcesses = ref<ProcurementProcessSummary[]>([]);
@@ -73,8 +103,86 @@ const filters = reactive({
   contractType: "ALL" as ContractType | "ALL",
 });
 
+const relationFilters = reactive({
+  procurementSearch: "",
+  parentContractSearch: "",
+});
+
 const canEdit = computed(() => auth.role === "ADMIN" || auth.role === "EDITOR");
 const isEditing = computed(() => Boolean(selectedContractId.value));
+const selectedContract = computed(
+  () => contracts.value.find((item) => item.id === selectedContractId.value) ?? null,
+);
+const parentContractRequired = computed(() => draft.contractType === "VINCULADO");
+const shouldShowStatusReason = computed(() => statusReasonRequired.has(draft.status));
+const shouldShowTerminationDate = computed(() =>
+  statusesWithTerminationDate.has(draft.status),
+);
+const activeGuidance = computed(() => contractGuidance[draft.contractType]);
+
+const availableParentContracts = computed(() => {
+  const search = relationFilters.parentContractSearch.trim().toLowerCase();
+
+  return contracts.value
+    .filter((item) => item.id !== selectedContractId.value)
+    .filter((item) => {
+      if (!search) {
+        return true;
+      }
+
+      return (
+        item.contractNumber.toLowerCase().includes(search) ||
+        item.title.toLowerCase().includes(search)
+      );
+    });
+});
+
+const availableProcurementProcesses = computed(() => {
+  const search = relationFilters.procurementSearch.trim().toLowerCase();
+
+  return procurementProcesses.value
+    .filter((item) => item.status !== "CANCELLED")
+    .filter((item) => {
+      if (!search) {
+        return true;
+      }
+
+      return (
+        item.number.toLowerCase().includes(search) ||
+        item.title.toLowerCase().includes(search)
+      );
+    });
+});
+
+const selectedProcurementLabel = computed(() => {
+  if (!draft.procurementProcessId) {
+    return "Nenhum certame vinculado.";
+  }
+
+  const process = procurementProcesses.value.find(
+    (item) => item.id === draft.procurementProcessId,
+  );
+
+  if (!process) {
+    return "Certame selecionado não está disponível na lista carregada.";
+  }
+
+  return `${process.number} - ${process.title} (${labelForProcurementStatus(process.status)})`;
+});
+
+const selectedParentContractLabel = computed(() => {
+  if (!draft.parentContractId) {
+    return "Nenhum contrato pai selecionado.";
+  }
+
+  const contract = contracts.value.find((item) => item.id === draft.parentContractId);
+
+  if (!contract) {
+    return "Contrato pai selecionado não está disponível na lista carregada.";
+  }
+
+  return `${contract.contractNumber} - ${contract.title}`;
+});
 
 const filteredContracts = computed(() =>
   contracts.value.filter((contract) => {
@@ -111,6 +219,21 @@ function procurementLabel(id?: string | null) {
   return `${process.number} - ${process.title}`;
 }
 
+function syncConditionalFields() {
+  if (!parentContractRequired.value) {
+    draft.parentContractId = "";
+    relationFilters.parentContractSearch = "";
+  }
+
+  if (!shouldShowStatusReason.value) {
+    draft.statusReason = "";
+  }
+
+  if (!shouldShowTerminationDate.value) {
+    draft.terminatedAt = "";
+  }
+}
+
 function resetForm() {
   selectedContractId.value = null;
   draft.contractNumber = "";
@@ -125,6 +248,8 @@ function resetForm() {
   draft.procurementProcessId = "";
   draft.parentContractId = "";
   draft.notes = "";
+  relationFilters.procurementSearch = "";
+  relationFilters.parentContractSearch = "";
 }
 
 function editContract(contract: Contract) {
@@ -141,6 +266,9 @@ function editContract(contract: Contract) {
   draft.procurementProcessId = contract.procurementProcessId ?? "";
   draft.parentContractId = contract.parentContractId ?? "";
   draft.notes = contract.notes ?? "";
+  relationFilters.procurementSearch = "";
+  relationFilters.parentContractSearch = "";
+  syncConditionalFields();
   feedbackMessage.value = "";
 }
 
@@ -178,6 +306,7 @@ async function saveContract() {
     return;
   }
 
+  syncConditionalFields();
   isSubmitting.value = true;
 
   const payload = {
@@ -197,11 +326,14 @@ async function saveContract() {
 
   try {
     if (isEditing.value && selectedContractId.value) {
-      const updated = await apiRequest<Contract>(`/contracts/${selectedContractId.value}`, {
-        method: "PUT",
-        token: auth.accessToken,
-        body: payload,
-      });
+      const updated = await apiRequest<Contract>(
+        `/contracts/${selectedContractId.value}`,
+        {
+          method: "PUT",
+          token: auth.accessToken,
+          body: payload,
+        },
+      );
 
       contracts.value = contracts.value.map((contract) =>
         contract.id === updated.id ? updated : contract,
@@ -346,7 +478,24 @@ onMounted(loadContracts);
           <p class="users-section-label">
             {{ isEditing ? "Editar contrato" : "Novo contrato" }}
           </p>
-          <h4>{{ canEdit ? "Cadastro contratual" : "Consulta somente leitura" }}</h4>
+          <h4>{{ canEdit ? activeGuidance.title : "Consulta somente leitura" }}</h4>
+        </div>
+
+        <div class="side-note-card">
+          <p class="users-section-label">Orientação de cadastro</p>
+          <strong>{{ labelForContractType(draft.contractType) }}</strong>
+          <span>{{ activeGuidance.summary }}</span>
+          <span><strong>Regra do vínculo:</strong> {{ activeGuidance.parentRule }}</span>
+          <span><strong>Certame:</strong> {{ activeGuidance.selectionTip }}</span>
+          <span v-if="shouldShowStatusReason">
+            <strong>Motivo do status:</strong> obrigatório para contratos rescindidos ou anulados.
+          </span>
+          <span v-if="shouldShowTerminationDate">
+            <strong>Data de encerramento:</strong> informe quando o contrato já tiver sido encerrado, rescindido ou anulado.
+          </span>
+          <span v-if="isEditing">
+            <strong>Próximo passo:</strong> após salvar, abra o detalhe do contrato para incluir partes, serviços, aditivos e documentos.
+          </span>
         </div>
 
         <form class="users-form" @submit.prevent="saveContract">
@@ -363,7 +512,12 @@ onMounted(loadContracts);
           <div class="form-grid">
             <label class="field">
               <span>Tipo</span>
-              <select v-model="draft.contractType" class="select-field" :disabled="!canEdit">
+              <select
+                v-model="draft.contractType"
+                class="select-field"
+                :disabled="!canEdit"
+                @change="syncConditionalFields"
+              >
                 <option v-for="type in contractTypeOptions" :key="type" :value="type">
                   {{ labelForContractType(type) }}
                 </option>
@@ -372,7 +526,12 @@ onMounted(loadContracts);
 
             <label class="field">
               <span>Status</span>
-              <select v-model="draft.status" class="select-field" :disabled="!canEdit">
+              <select
+                v-model="draft.status"
+                class="select-field"
+                :disabled="!canEdit"
+                @change="syncConditionalFields"
+              >
                 <option v-for="status in contractStatusOptions" :key="status" :value="status">
                   {{ labelForContractStatus(status) }}
                 </option>
@@ -403,21 +562,50 @@ onMounted(loadContracts);
           </div>
 
           <label class="field">
+            <span>Buscar certame</span>
+            <input
+              v-model="relationFilters.procurementSearch"
+              type="text"
+              placeholder="Digite número ou título do certame"
+              :disabled="!canEdit"
+            />
+          </label>
+
+          <label class="field">
             <span>Certame</span>
             <select v-model="draft.procurementProcessId" class="select-field" :disabled="!canEdit">
               <option value="">Sem vínculo</option>
-              <option v-for="process in procurementProcesses" :key="process.id" :value="process.id">
+              <option
+                v-for="process in availableProcurementProcesses"
+                :key="process.id"
+                :value="process.id"
+              >
                 {{ process.number }} - {{ process.title }} ({{ labelForProcurementStatus(process.status) }})
               </option>
             </select>
           </label>
 
-          <label class="field">
+          <div class="field field--readonly">
+            <span>Certame selecionado</span>
+            <div class="readonly-field">{{ selectedProcurementLabel }}</div>
+          </div>
+
+          <label v-if="parentContractRequired" class="field">
+            <span>Buscar contrato pai</span>
+            <input
+              v-model="relationFilters.parentContractSearch"
+              type="text"
+              placeholder="Digite número ou título do contrato principal"
+              :disabled="!canEdit"
+            />
+          </label>
+
+          <label v-if="parentContractRequired" class="field">
             <span>Contrato pai</span>
             <select v-model="draft.parentContractId" class="select-field" :disabled="!canEdit">
-              <option value="">Sem contrato pai</option>
+              <option value="">Selecione o contrato principal</option>
               <option
-                v-for="contract in contracts.filter((item) => item.id !== selectedContractId)"
+                v-for="contract in availableParentContracts"
                 :key="contract.id"
                 :value="contract.id"
               >
@@ -426,12 +614,22 @@ onMounted(loadContracts);
             </select>
           </label>
 
-          <label class="field">
+          <div v-if="parentContractRequired" class="field field--readonly">
+            <span>Contrato pai selecionado</span>
+            <div class="readonly-field">{{ selectedParentContractLabel }}</div>
+          </div>
+
+          <div v-else class="field field--readonly">
+            <span>Contrato pai</span>
+            <div class="readonly-field">Não se aplica a contratos principais.</div>
+          </div>
+
+          <label v-if="shouldShowStatusReason" class="field">
             <span>Motivo do status</span>
             <input v-model="draft.statusReason" type="text" :disabled="!canEdit" />
           </label>
 
-          <label class="field">
+          <label v-if="shouldShowTerminationDate" class="field">
             <span>Data de encerramento</span>
             <input v-model="draft.terminatedAt" type="datetime-local" :disabled="!canEdit" />
           </label>
@@ -461,6 +659,9 @@ onMounted(loadContracts);
           <span>
             A gestão de partes, serviços, aditivos e documentos fica centralizada
             no detalhe do contrato.
+          </span>
+          <span v-if="selectedContract">
+            <strong>Próximo passo:</strong> abra o detalhe do contrato para completar a operação.
           </span>
         </div>
       </aside>
