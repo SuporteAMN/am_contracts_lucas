@@ -14,21 +14,28 @@ async function main() {
   const adminEmail = process.env.SEED_ADMIN_EMAIL ?? "admin@contracts.local";
   const adminPassword = process.env.SEED_ADMIN_PASSWORD ?? "Admin@123456";
 
+  const existingAdmin = await prisma.user.findUnique({
+    where: { email: adminEmail },
+  });
+
+  if (existingAdmin) {
+    console.log("Admin seed mantido sem alterar credenciais existentes:");
+    console.log({
+      id: existingAdmin.id,
+      name: existingAdmin.name,
+      email: existingAdmin.email,
+      role: existingAdmin.role,
+      active: existingAdmin.active,
+    });
+    return;
+  }
+
   validatePasswordComplexity(adminPassword);
 
   const passwordHash = await bcrypt.hash(adminPassword, 10);
 
-  const admin = await prisma.user.upsert({
-    where: { email: adminEmail },
-    update: {
-      name: adminName,
-      role: Role.ADMIN,
-      active: true,
-      passwordHash,
-      mustChangePassword: true,
-      passwordChangedAt: new Date(),
-    },
-    create: {
+  const admin = await prisma.user.create({
+    data: {
       name: adminName,
       email: adminEmail,
       passwordHash,
