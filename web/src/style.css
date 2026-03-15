@@ -967,6 +967,14 @@ a {
   margin-bottom: 1rem;
 }
 
+.contract-guidance-card {
+  margin-bottom: 1.2rem;
+}
+
+.contract-guidance-card .users-section-label {
+  margin-bottom: 0.25rem;
+}
+
 .detail-dual-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

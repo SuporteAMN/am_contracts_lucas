@@ -234,14 +234,6 @@ onMounted(loadPartners);
       </article>
     </section>
 
-    <p
-      v-if="feedbackMessage"
-      class="feedback users-feedback"
-      :class="feedbackTone === 'error' ? 'feedback--error' : 'feedback--success'"
-    >
-      {{ feedbackMessage }}
-    </p>
-
     <section class="users-layout">
       <article class="panel-card users-table-card">
         <div class="users-table-header">
@@ -386,6 +378,14 @@ onMounted(loadPartners);
             <input v-model="draft.active" type="checkbox" :disabled="!canEdit" />
             <span>Parceiro ativo</span>
           </label>
+
+          <p
+            v-if="feedbackMessage"
+            class="feedback users-feedback"
+            :class="feedbackTone === 'error' ? 'feedback--error' : 'feedback--success'"
+          >
+            {{ feedbackMessage }}
+          </p>
 
           <div class="users-form__actions">
             <button class="primary-button" type="submit" :disabled="isSubmitting || !canEdit">

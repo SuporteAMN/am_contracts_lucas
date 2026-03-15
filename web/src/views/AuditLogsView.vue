@@ -239,14 +239,6 @@ onMounted(loadAuditLogs);
         </article>
       </section>
 
-      <p
-        v-if="feedbackMessage"
-        class="feedback users-feedback"
-        :class="feedbackTone === 'error' ? 'feedback--error' : 'feedback--success'"
-      >
-        {{ feedbackMessage }}
-      </p>
-
       <section class="users-layout">
         <article class="panel-card users-table-card">
           <div class="users-table-header">
@@ -365,6 +357,14 @@ onMounted(loadAuditLogs);
               }}
             </span>
           </div>
+
+          <p
+            v-if="feedbackMessage"
+            class="feedback users-feedback"
+            :class="feedbackTone === 'error' ? 'feedback--error' : 'feedback--success'"
+          >
+            {{ feedbackMessage }}
+          </p>
 
           <div v-if="selectedLog" class="detail-list">
             <div>

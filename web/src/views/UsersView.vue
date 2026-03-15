@@ -346,14 +346,6 @@ onMounted(loadUsers);
         </article>
       </section>
 
-      <p
-        v-if="feedbackMessage"
-        class="feedback users-feedback"
-        :class="feedbackTone === 'error' ? 'feedback--error' : 'feedback--success'"
-      >
-        {{ feedbackMessage }}
-      </p>
-
       <div v-if="temporaryPassword" class="panel-card temporary-password-card">
         <p class="users-section-label">Senha temporária gerada</p>
         <h4>{{ temporaryPassword }}</h4>
@@ -483,12 +475,12 @@ onMounted(loadUsers);
             <span>{{ userGuidance.title }}</span>
           </div>
 
-          <div class="detail-subsection">
-            <strong>Orientação de cadastro</strong>
-            <span>{{ userGuidance.body }}</span>
-          </div>
+        <div class="detail-subsection">
+          <strong>Orientação de cadastro</strong>
+          <span>{{ userGuidance.body }}</span>
+        </div>
 
-          <form class="users-form" @submit.prevent="saveUser">
+        <form class="users-form" @submit.prevent="saveUser">
             <label class="field">
               <span>Nome</span>
               <input v-model="draft.name" type="text" required />
@@ -512,6 +504,14 @@ onMounted(loadUsers);
               <input v-model="draft.active" type="checkbox" />
               <span>Usuário ativo</span>
             </label>
+
+            <p
+              v-if="feedbackMessage"
+              class="feedback users-feedback"
+              :class="feedbackTone === 'error' ? 'feedback--error' : 'feedback--success'"
+            >
+              {{ feedbackMessage }}
+            </p>
 
             <div class="users-form__actions">
             <button class="primary-button" type="submit" :disabled="isSubmitting">

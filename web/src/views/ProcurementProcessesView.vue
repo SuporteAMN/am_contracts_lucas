@@ -209,14 +209,6 @@ onMounted(loadProcesses);
       </div>
     </section>
 
-    <p
-      v-if="feedbackMessage"
-      class="feedback users-feedback"
-      :class="feedbackTone === 'error' ? 'feedback--error' : 'feedback--success'"
-    >
-      {{ feedbackMessage }}
-    </p>
-
     <section class="users-layout">
       <article class="panel-card users-table-card">
         <div class="users-table-header">
@@ -368,6 +360,14 @@ onMounted(loadProcesses);
             <span>Observações</span>
             <textarea v-model="draft.notes" rows="3" :disabled="!canEdit" />
           </label>
+
+          <p
+            v-if="feedbackMessage"
+            class="feedback users-feedback"
+            :class="feedbackTone === 'error' ? 'feedback--error' : 'feedback--success'"
+          >
+            {{ feedbackMessage }}
+          </p>
 
           <div class="users-form__actions">
             <button class="primary-button" type="submit" :disabled="isSubmitting || !canEdit">

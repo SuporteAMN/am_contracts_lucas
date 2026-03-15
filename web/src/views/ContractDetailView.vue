@@ -543,10 +543,6 @@ onMounted(loadDetail);
       </div>
     </section>
 
-    <p v-if="feedbackMessage" class="feedback users-feedback" :class="feedbackTone === 'error' ? 'feedback--error' : 'feedback--success'">
-      {{ feedbackMessage }}
-    </p>
-
     <nav class="detail-tabs">
       <button type="button" class="detail-tab" :class="{ 'detail-tab--active': activeTab === 'overview' }" @click="activeTab = 'overview'">Visão geral</button>
       <button type="button" class="detail-tab" :class="{ 'detail-tab--active': activeTab === 'parties' }" @click="activeTab = 'parties'">Partes</button>
@@ -554,6 +550,10 @@ onMounted(loadDetail);
       <button type="button" class="detail-tab" :class="{ 'detail-tab--active': activeTab === 'amendments' }" @click="activeTab = 'amendments'">Aditivos</button>
       <button type="button" class="detail-tab" :class="{ 'detail-tab--active': activeTab === 'documents' }" @click="activeTab = 'documents'">Documentos</button>
     </nav>
+
+    <p v-if="feedbackMessage" class="feedback users-feedback" :class="feedbackTone === 'error' ? 'feedback--error' : 'feedback--success'">
+      {{ feedbackMessage }}
+    </p>
 
     <section v-if="activeTab === 'overview'" class="content-grid">
       <article class="panel-card">
