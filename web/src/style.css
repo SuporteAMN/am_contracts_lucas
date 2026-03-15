@@ -250,6 +250,10 @@ a {
   gap: 0.45rem;
 }
 
+.field--readonly {
+  gap: 0.5rem;
+}
+
 .field span {
   font-size: 0.9rem;
   font-weight: 600;
@@ -279,6 +283,16 @@ a {
   transition:
     border-color 0.2s ease,
     box-shadow 0.2s ease;
+}
+
+.readonly-field {
+  width: 100%;
+  border: 1px solid rgba(18, 49, 87, 0.12);
+  background: rgba(18, 49, 87, 0.05);
+  border-radius: 16px;
+  padding: 0.95rem 1rem;
+  color: var(--navy-900);
+  font-weight: 700;
 }
 
 .field input:focus {

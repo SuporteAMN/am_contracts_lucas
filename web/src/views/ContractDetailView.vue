@@ -370,7 +370,7 @@ async function updateDocumentStatus(documentId: string, action: "archive" | "del
     } else {
       documents.value = documents.value.map((item) => (item.id === updated.id ? updated : item));
     }
-    setFeedback(action === "archive" ? "Documento arquivado." : "Documento marcado como excluido.");
+    setFeedback(action === "archive" ? "Documento arquivado." : "Documento marcado como excluído.");
   } catch (error) {
     setFeedback(error instanceof ApiError ? error.message : "Não foi possível atualizar o documento.", "error");
   }
@@ -429,7 +429,7 @@ onMounted(loadDetail);
         <div class="detail-list">
           <div><strong>Tipo:</strong> {{ contract ? labelForContractType(contract.contractType) : "-" }}</div>
           <div><strong>Status:</strong> {{ contract ? labelForContractStatus(contract.status) : "-" }}</div>
-          <div><strong>Inicio:</strong> {{ contract ? formatDate(contract.startDate) : "-" }}</div>
+          <div><strong>Início:</strong> {{ contract ? formatDate(contract.startDate) : "-" }}</div>
           <div><strong>Fim:</strong> {{ contract ? formatDate(contract.endDate) : "-" }}</div>
           <div><strong>Encerramento:</strong> {{ contract ? formatDate(contract.terminatedAt) : "-" }}</div>
           <div><strong>Observações:</strong> {{ contract?.notes || "-" }}</div>
@@ -475,7 +475,7 @@ onMounted(loadDetail);
                 </td>
                 <td>{{ labelForContractPartyRole(party.role) }}</td>
                 <td>
-                  <strong>{{ party.isPrimary ? "Principal" : "Secundaria" }}</strong>
+                  <strong>{{ party.isPrimary ? "Principal" : "Secundária" }}</strong>
                   <span>Ordem: {{ party.signOrder ?? "-" }}</span>
                 </td>
                 <td class="users-actions">
@@ -570,7 +570,7 @@ onMounted(loadDetail);
 
       <aside class="panel-card users-form-card">
         <div class="panel-card__header">
-          <p class="users-section-label">Novo vinculo</p>
+          <p class="users-section-label">Novo vínculo</p>
           <h4>Associar serviço ao contrato</h4>
         </div>
         <form class="users-form" @submit.prevent="createProductLink">
@@ -613,7 +613,7 @@ onMounted(loadDetail);
               </select>
             </label>
             <label class="field">
-              <span>Titulo</span>
+              <span>Título</span>
               <input v-model="amendmentDraft.title" type="text" required :disabled="!canEdit" />
             </label>
           </div>

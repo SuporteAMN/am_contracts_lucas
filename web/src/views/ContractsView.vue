@@ -297,9 +297,9 @@ onMounted(loadContracts);
                 <th>Contrato</th>
                 <th>Tipo</th>
                 <th>Status</th>
-                  <th>Vigência</th>
+                <th>Vigência</th>
                 <th>Certame</th>
-                  <th>Ações</th>
+                <th>Ações</th>
               </tr>
             </thead>
             <tbody>
@@ -312,11 +312,14 @@ onMounted(loadContracts);
                 <td>{{ labelForContractStatus(contract.status) }}</td>
                 <td>
                   <strong>{{ formatDate(contract.startDate) }}</strong>
-                  <span>ate {{ formatDate(contract.endDate) }}</span>
+                  <span>até {{ formatDate(contract.endDate) }}</span>
                 </td>
                 <td>{{ procurementLabel(contract.procurementProcessId) }}</td>
                 <td class="users-actions">
-                  <RouterLink class="table-action" :to="{ name: 'contract-detail', params: { id: contract.id } }">
+                  <RouterLink
+                    class="table-action"
+                    :to="{ name: 'contract-detail', params: { id: contract.id } }"
+                  >
                     Abrir
                   </RouterLink>
                   <button
@@ -353,7 +356,7 @@ onMounted(loadContracts);
           </label>
 
           <label class="field">
-            <span>Titulo</span>
+            <span>Título</span>
             <input v-model="draft.title" type="text" required :disabled="!canEdit" />
           </label>
 
@@ -379,20 +382,30 @@ onMounted(loadContracts);
 
           <div class="form-grid">
             <label class="field">
-              <span>Inicio</span>
-              <input v-model="draft.startDate" type="datetime-local" required :disabled="!canEdit" />
+              <span>Início</span>
+              <input
+                v-model="draft.startDate"
+                type="datetime-local"
+                required
+                :disabled="!canEdit"
+              />
             </label>
 
             <label class="field">
               <span>Fim</span>
-              <input v-model="draft.endDate" type="datetime-local" required :disabled="!canEdit" />
+              <input
+                v-model="draft.endDate"
+                type="datetime-local"
+                required
+                :disabled="!canEdit"
+              />
             </label>
           </div>
 
           <label class="field">
             <span>Certame</span>
             <select v-model="draft.procurementProcessId" class="select-field" :disabled="!canEdit">
-              <option value="">Sem vinculo</option>
+              <option value="">Sem vínculo</option>
               <option v-for="process in procurementProcesses" :key="process.id" :value="process.id">
                 {{ process.number }} - {{ process.title }} ({{ labelForProcurementStatus(process.status) }})
               </option>
@@ -435,7 +448,7 @@ onMounted(loadContracts);
 
           <div class="users-form__actions">
             <button class="primary-button" type="submit" :disabled="isSubmitting || !canEdit">
-                {{ isSubmitting ? "Salvando..." : isEditing ? "Salvar alterações" : "Cadastrar contrato" }}
+              {{ isSubmitting ? "Salvando..." : isEditing ? "Salvar alterações" : "Cadastrar contrato" }}
             </button>
             <button class="ghost-button" type="button" @click="resetForm">
               Limpar
