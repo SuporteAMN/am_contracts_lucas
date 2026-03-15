@@ -23,6 +23,7 @@
   - contract parties
   - contract products
   - contract amendments
+  - documents
 
 ### Security and Access
 
@@ -53,7 +54,6 @@ implemented modules, the schema already anticipates:
 
 ### Business Expansion
 
-- full document management module
 - audit trail as an enforced application concern
 - renewal and amendment workflows
 - financial tracking features

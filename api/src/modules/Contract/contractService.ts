@@ -1,5 +1,9 @@
 import { contractRepository } from "./contractRepository.js";
-import { ContractStatus, ContractType } from "../../generated/prisma/enums.js";
+import {
+  ContractStatus,
+  ContractType,
+  ProcurementStatus,
+} from "../../generated/prisma/enums.js";
 
 type CreateContractInput = {
   contractNumber: string;
@@ -70,6 +74,10 @@ async function validateContractRelations(data: {
 
     if (!procurementProcess) {
       throw new Error("Procurement process not found");
+    }
+
+    if (procurementProcess.status === ProcurementStatus.CANCELLED) {
+      throw new Error("Contracts cannot be linked to cancelled procurement processes");
     }
   }
 }

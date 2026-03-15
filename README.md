@@ -59,14 +59,23 @@ Ja implementado no backend:
 - modulo de partes do contrato
 - modulo de produtos do contrato
 - modulo de aditivos contratuais
+- modulo de documentos contratuais
 
 Ainda em evolucao:
 
 - frontend
-- documentos e upload de arquivos
 - auditoria funcional completa
 - integracoes externas
 - dashboards e visoes gerenciais
+
+No modulo de documentos, a validacao de PDF e atualmente metadata-first:
+o backend valida `mimeType` e extensao do `fileName`, mas a verificacao real do
+conteudo do arquivo dependera da futura integracao de upload/storage.
+
+Nos processos licitatorios, o ciclo de vida atual contempla:
+`PLANNED -> PUBLISHED -> OPEN -> EVALUATION -> AWARDED -> APPROVED -> CLOSED`,
+com possibilidade de cancelamento controlado. Contratos podem ser vinculados a
+processos fechados, mas nao a processos cancelados.
 
 ## Arquitetura
 

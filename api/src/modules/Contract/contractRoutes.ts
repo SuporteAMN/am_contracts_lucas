@@ -6,6 +6,7 @@ import { requireUpToDatePassword } from "../../middlewares/requireUpToDatePasswo
 import contractPartyRoutes from "../ContractParty/contractPartyRoutes.js";
 import contractProductRoutes from "../ContractProduct/contractProductRoutes.js";
 import contractAmendmentRoutes from "../ContractAmendment/contractAmendmentRoutes.js";
+import documentRoutes from "../Document/documentRoutes.js";
 
 const contractRoutes = Router();
 
@@ -33,6 +34,9 @@ contractRoutes.use("/:id/parties", contractPartyRoutes);
 
 // Rotas para ContractProduct, aninhadas dentro de Contract
 contractRoutes.use("/:id/products", contractProductRoutes);
+
+// Rotas para Document, aninhadas dentro de Contract
+contractRoutes.use("/:id/documents", documentRoutes);
 
 // Rotas para ContractAmendment, aninhadas dentro de Contract
 contractRoutes.use("/:id/amendments", contractAmendmentRoutes);

@@ -14,13 +14,23 @@ const procurementProcessErrorMap = {
   "Procurement process number already exists": 409,
   "openedAt cannot be earlier than publishedAt": 400,
   "homologatedAt cannot be earlier than openedAt": 400,
+  "Invalid procurement process status transition": 400,
+  "publishedAt is required for the current status": 400,
+  "openedAt is required for the current status": 400,
+  "homologatedAt is required for the current status": 400,
+  "number cannot be changed after status OPEN": 400,
+  "modality cannot be changed after status OPEN": 400,
+  "publishedAt cannot be changed after status OPEN": 400,
+  "openedAt cannot be changed after status EVALUATION": 400,
+  "homologatedAt can only be changed in status APPROVED": 400,
 };
 
 export const procurementProcessController = {
   async create(req: Request, res: Response) {
     try {
+      const actorUserId = (req as Request & { user: { id: string } }).user.id;
       const data = createProcurementProcessSchema.parse(req.body);
-      const process = await procurementProcessService.create(data);
+      const process = await procurementProcessService.create(data, actorUserId);
 
       return res.status(201).json(process);
     } catch (error) {
@@ -79,9 +89,14 @@ export const procurementProcessController = {
 
   async update(req: Request, res: Response) {
     try {
+      const actorUserId = (req as Request & { user: { id: string } }).user.id;
       const { id } = procurementProcessIdParamSchema.parse(req.params);
       const data = updateProcurementProcessSchema.parse(req.body);
-      const process = await procurementProcessService.update(id, data);
+      const process = await procurementProcessService.update(
+        id,
+        data,
+        actorUserId,
+      );
 
       return res.status(200).json(process);
     } catch (error) {

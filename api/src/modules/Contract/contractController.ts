@@ -15,6 +15,7 @@ const contractErrorMap = {
   "Contract number already exists": 409,
   "Parent contract not found": 404,
   "Procurement process not found": 404,
+  "Contracts cannot be linked to cancelled procurement processes": 400,
   "startDate cannot be greater than endDate": 400,
   "Linked contracts must have a parentContractId": 400,
   "Principal contracts cannot have a parentContractId": 400,

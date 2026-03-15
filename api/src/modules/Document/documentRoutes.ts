@@ -1,0 +1,64 @@
+import { Router } from "express";
+import { authMiddleware } from "../../middlewares/authMiddleware.js";
+import { requireRole } from "../../middlewares/requireRole.js";
+import { requireUpToDatePassword } from "../../middlewares/requireUpToDatePassword.js";
+import { documentController } from "./documentController.js";
+
+const documentRoutes = Router({ mergeParams: true });
+
+documentRoutes.use(authMiddleware);
+documentRoutes.use(requireUpToDatePassword);
+
+documentRoutes.post("/", requireRole("EDITOR"), (req, res) => {
+  if ("amendmentId" in req.params) {
+    return documentController.createForAmendment(req, res);
+  }
+
+  return documentController.createForContract(req, res);
+});
+
+documentRoutes.get("/", requireRole("ADMIN", "EDITOR", "VIEWER"), (req, res) => {
+  if ("amendmentId" in req.params) {
+    return documentController.findAllByAmendment(req, res);
+  }
+
+  return documentController.findAllByContract(req, res);
+});
+
+documentRoutes.get(
+  "/:documentId",
+  requireRole("ADMIN", "EDITOR", "VIEWER"),
+  (req, res) => {
+    if ("amendmentId" in req.params) {
+      return documentController.findByIdForAmendment(req, res);
+    }
+
+    return documentController.findByIdForContract(req, res);
+  },
+);
+
+documentRoutes.patch("/:documentId/archive", requireRole("EDITOR"), (req, res) => {
+  if ("amendmentId" in req.params) {
+    return documentController.archiveForAmendment(req, res);
+  }
+
+  return documentController.archiveForContract(req, res);
+});
+
+documentRoutes.patch("/:documentId/delete", requireRole("EDITOR"), (req, res) => {
+  if ("amendmentId" in req.params) {
+    return documentController.deleteForAmendment(req, res);
+  }
+
+  return documentController.deleteForContract(req, res);
+});
+
+documentRoutes.post("/:documentId/replace", requireRole("EDITOR"), (req, res) => {
+  if ("amendmentId" in req.params) {
+    return documentController.replaceForAmendment(req, res);
+  }
+
+  return documentController.replaceForContract(req, res);
+});
+
+export default documentRoutes;

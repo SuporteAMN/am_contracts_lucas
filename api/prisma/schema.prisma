@@ -57,6 +57,7 @@ enum ProcurementStatus {
   OPEN
   EVALUATION
   AWARDED
+  APPROVED
   CANCELLED
   CLOSED
 }
@@ -99,14 +100,18 @@ enum ContractAmendmentType {
 }
 
 enum DocumentType {
-  CONTRATO
-  ADITIVO
-  REAJUSTE
-  COMUNICADO
-  EDITAL
-  ATA
-  PARECER
+  CONTRACT
+  CONTRACT_ATTACHMENT
+  CONTRACT_AMENDMENT
+  AMENDMENT_ATTACHMENT
   OUTRO
+}
+
+enum DocumentStatus {
+  ACTIVE
+  REPLACED
+  ARCHIVED
+  DELETED
 }
 
 enum AuditAction {
@@ -300,7 +305,8 @@ model ContractAmendment {
   createdAt       DateTime              @default(now())
   updatedAt       DateTime              @updatedAt
 
-  contract Contract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  contract  Contract   @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  documents Document[]
 
   @@unique([contractId, amendmentNumber])
   @@index([contractId])
@@ -309,23 +315,32 @@ model ContractAmendment {
 }
 
 model Document {
-  id               String       @id @default(cuid())
-  contractId       String
-  fileUrl          String
-  fileName         String?
-  type             DocumentType
-  uploadedByUserId String
-  uploadedAt       DateTime     @default(now())
-  description      String?
-  createdAt        DateTime     @default(now())
-  updatedAt        DateTime     @updatedAt
+  id                   String         @id @default(cuid())
+  contractId           String
+  contractAmendmentId  String?
+  replacedByDocumentId String?
+  fileUrl              String
+  fileName             String
+  mimeType             String
+  type                 DocumentType
+  status               DocumentStatus @default(ACTIVE)
+  uploadedByUserId     String
+  uploadedAt           DateTime       @default(now())
+  description          String?
+  createdAt            DateTime       @default(now())
+  updatedAt            DateTime       @updatedAt
 
-  contract   Contract @relation(fields: [contractId], references: [id], onDelete: Cascade)
-  uploadedBy User     @relation(fields: [uploadedByUserId], references: [id], onDelete: Restrict)
+  contract          Contract           @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  contractAmendment ContractAmendment? @relation(fields: [contractAmendmentId], references: [id], onDelete: SetNull)
+  uploadedBy        User               @relation(fields: [uploadedByUserId], references: [id], onDelete: Restrict)
+  replacedBy        Document?          @relation("DocumentReplacement", fields: [replacedByDocumentId], references: [id], onDelete: SetNull)
+  previousVersions  Document[]         @relation("DocumentReplacement")
 
   @@index([contractId])
+  @@index([contractAmendmentId])
   @@index([uploadedByUserId])
   @@index([type])
+  @@index([status])
   @@map("documents")
 }
 

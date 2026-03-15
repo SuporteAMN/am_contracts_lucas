@@ -32,6 +32,7 @@ The backend is organized by domain module inside
 - `Contract`
 - `ContractParty`
 - `ContractProduct`
+- `Document`
 
 Recently implemented and now part of the architecture:
 
@@ -112,7 +113,6 @@ Expected future capabilities include:
 ## Main Gaps
 
 - frontend container is still missing
-- documents exist in the model but not yet as a dedicated implemented module
 - audit logging exists in the model but is not yet enforced as a cross-cutting concern
 - no automated test suite yet
 - no observability stack, background processing, or external storage integration

@@ -3,6 +3,7 @@ import { contractAmendmentController } from "./contractAmendmentController.js";
 import { authMiddleware } from "../../middlewares/authMiddleware.js";
 import { requireRole } from "../../middlewares/requireRole.js";
 import { requireUpToDatePassword } from "../../middlewares/requireUpToDatePassword.js";
+import documentRoutes from "../Document/documentRoutes.js";
 
 const contractAmendmentRoutes = Router({ mergeParams: true });
 
@@ -32,5 +33,7 @@ contractAmendmentRoutes.put(
   requireRole("EDITOR"),
   contractAmendmentController.update,
 );
+
+contractAmendmentRoutes.use("/:amendmentId/documents", documentRoutes);
 
 export default contractAmendmentRoutes;
