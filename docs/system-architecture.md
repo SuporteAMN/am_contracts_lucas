@@ -9,14 +9,19 @@ relationships, term control, change traceability, and document management.
 The repository currently contains:
 
 - a backend API implemented in Node.js, Express, TypeScript, and Prisma
+- a Vue 3 frontend MVP implemented in `web/`
 - a PostgreSQL local infrastructure setup via Docker Compose
 - architectural guidance and planning documents
-- an empty `web/` workspace reserved for the frontend application
 
 ## Current Architecture
 
-The system follows a monolithic modular architecture with layered backend
-responsibilities:
+The system follows a monorepo architecture with:
+
+- a modular backend API
+- a Vue 3 frontend container
+- shared project documentation and planning assets
+
+The backend responsibilities are layered as:
 
 `HTTP Routes -> Controllers -> Services -> Repositories -> Prisma -> PostgreSQL`
 
@@ -68,12 +73,13 @@ Local infrastructure is intentionally simple:
 
 - PostgreSQL 16 via Docker Compose
 - API process started independently in `api/`
-- frontend not yet implemented
+- frontend process started independently in `web/`
 
 ## Architectural Decisions Already Visible
 
 - Monorepo structure with `api/`, `web/`, `docs/`, and `_project/`
 - Monolithic application with modular domain boundaries
+- Vue 3 + Vite + Pinia + Vue Router for the frontend MVP
 - Prisma isolated to repositories
 - JWT authentication with role-based authorization
 - enforced password lifecycle policy with mandatory change and expiration checks
@@ -81,6 +87,21 @@ Local infrastructure is intentionally simple:
 - audit logging for sensitive authentication and user-management events
 - Zod as the standard input validation layer
 - Stable service error messages mapped to HTTP at controller level
+- automated integration tests covering authentication, documents, and procurement workflows
+
+## Frontend Snapshot
+
+The frontend already implements:
+
+- login
+- mandatory password change flow
+- protected shell
+- dashboard home
+- user management screen
+- AMN-centered branding with AdMirabilis product signature
+
+The current frontend strategy is iterative delivery, with additional business
+screens being added on top of the backend modules already available.
 
 ## Planned Architecture
 
@@ -112,15 +133,14 @@ Expected future capabilities include:
 
 ## Main Gaps
 
-- frontend container is still missing
-- audit logging exists in the model but is not yet enforced as a cross-cutting concern
-- no automated test suite yet
+- frontend still covers only part of the available backend surface
+- audit logging is present but not yet enforced as a full cross-cutting concern across all modules
 - no observability stack, background processing, or external storage integration
 
 ## Recommended Next Architectural Moves
 
-- implement the frontend shell and authentication flow in `web/`
-- add automated tests for service and controller behavior
-- introduce a first-class `Document` module with storage abstraction
-- introduce audit logging on create/update/delete flows
+- expand the frontend around procurement processes, contracts, and contract detail workflows
+- extend automated tests for remaining contract-centered business flows
+- introduce document storage abstraction for real file handling
+- broaden audit logging on create/update/delete flows across more modules
 - define a deployment architecture for non-local environments

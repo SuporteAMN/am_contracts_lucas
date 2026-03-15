@@ -4,10 +4,10 @@
 
 ### Repository and Runtime
 
-- Single repository containing backend, documentation, and reserved frontend space
+- Single repository containing backend, frontend, and documentation
 - Backend implemented in `api/`
+- Frontend MVP implemented in `web/`
 - Local PostgreSQL container in `docker-compose.yml`
-- No implemented frontend yet
 
 ### Backend Shape
 
@@ -35,6 +35,21 @@
 - basic rate limiting on authentication endpoints
 - audit logging for sensitive user and session actions
 
+### Frontend Shape
+
+- Vue 3 + Vite + Pinia + Vue Router
+- login and mandatory password change flow
+- protected shell
+- dashboard home
+- user management screen
+- AMN branding with AdMirabilis product signature
+
+### Quality and Verification
+
+- automated integration tests for authentication flows
+- automated integration tests for document workflows
+- automated integration tests for procurement lifecycle rules
+
 ### Domain Coverage
 
 The database model already covers more than the HTTP surface. In addition to the
@@ -47,10 +62,10 @@ implemented modules, the schema already anticipates:
 
 ### Frontend
 
-- Vue 3 application in `web/`
-- router-based protected areas
-- auth store with session persistence
-- dashboards and operational screens for contract governance
+- expand the existing Vue 3 application in `web/`
+- add procurement, contracts, and contract detail screens
+- widen the current protected areas into a full MVP operational panel
+- deepen dashboard and navigation coverage for contract governance
 
 ### Business Expansion
 
@@ -78,8 +93,8 @@ transition is not architectural replacement, but architectural completion:
 
 ## Suggested Delivery Sequence
 
-1. Implement the frontend shell and login flow.
-2. Implement remaining planned backend modules tied to existing schema entities.
-3. Add automated tests around business rules and permissions.
-4. Add document storage abstraction and audit logging.
+1. Expand the frontend with procurement, contracts, and contract detail flows.
+2. Complete remaining business screens tied to existing backend modules.
+3. Extend automated tests around contract-centered business rules and permissions.
+4. Add document storage abstraction and richer audit logging.
 5. Define deployment, monitoring, and integration boundaries for production use.

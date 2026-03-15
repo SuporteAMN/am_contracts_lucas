@@ -22,16 +22,29 @@ const userRoleLabel = computed(() => {
 
 const modules = [
   { label: "Dashboard", hint: "Visao geral", routeName: "home" },
-  { label: "Contratos", hint: "Nucleo do sistema" },
-  { label: "Certames", hint: "Fluxo licitatorio" },
+  { label: "Contratos", hint: "Base contratual", routeName: "contracts" },
+  {
+    label: "Certames",
+    hint: "Fluxo licitatorio",
+    routeName: "procurement-processes",
+  },
+  { label: "Parceiros", hint: "Partes e entidades", routeName: "partners" },
+  { label: "Produtos", hint: "Catalogo operacional", routeName: "products" },
   {
     label: "Usuarios",
     hint: "Administracao",
     routeName: "users",
     adminOnly: true,
   },
-  { label: "Documentos", hint: "Rastreabilidade" },
 ];
+
+const activeRouteNames = computed(() => {
+  if (route.name === "contract-detail") {
+    return ["contracts"];
+  }
+
+  return route.name ? [String(route.name)] : [];
+});
 
 const visibleModules = computed(() =>
   modules.filter((item) => !item.adminOnly || auth.role === "ADMIN"),
@@ -62,7 +75,7 @@ async function handleLogout() {
           v-for="item in visibleModules"
           :key="item.label"
           class="nav-link"
-          :class="{ 'nav-link--active': item.routeName && route.name === item.routeName }"
+          :class="{ 'nav-link--active': item.routeName && activeRouteNames.includes(item.routeName) }"
           :to="item.routeName ? { name: item.routeName } : { name: 'home' }"
         >
           <span>{{ item.label }}</span>
@@ -71,10 +84,10 @@ async function handleLogout() {
       </nav>
 
       <section class="shell__spotlight">
-        <p class="shell__spotlight-label">Proxima evolucao</p>
-        <strong>Detalhe de contrato com abas operacionais</strong>
+        <p class="shell__spotlight-label">Momento do produto</p>
+        <strong>MVP operacional em consolidacao</strong>
         <span>
-          Partes, produtos, aditivos e documentos em uma experiencia unica.
+          Contratos, certames, usuarios e catalogos ja convivem no mesmo shell.
         </span>
       </section>
     </aside>
@@ -83,7 +96,7 @@ async function handleLogout() {
       <header class="shell__header">
         <div>
           <p class="shell__eyebrow">Painel interno AMN</p>
-          <h2 class="shell__headline">MVP operacional do AdMirabilis Contracts</h2>
+          <h2 class="shell__headline">AdMirabilis Contracts em operacao assistida</h2>
         </div>
 
         <div class="shell__profile">

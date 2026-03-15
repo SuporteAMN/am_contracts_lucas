@@ -6,8 +6,11 @@ flowchart LR
     Editor["Editor"]
     Viewer["Visualizador"]
 
-    subgraph Frontend["Frontend Container (planned)"]
+    subgraph Frontend["Frontend Container"]
         Web["Vue 3 Web App"]
+        Login["Login + Password Change"]
+        Shell["Protected Shell"]
+        Users["Users Screen"]
     end
 
     subgraph Backend["Backend Container"]
@@ -23,6 +26,7 @@ flowchart LR
             ContractParty["ContractParty"]
             ContractProduct["ContractProduct"]
             Amendment["ContractAmendment"]
+            Document["Document"]
         end
 
         subgraph Layers["Internal Layers"]
@@ -42,6 +46,9 @@ flowchart LR
     Editor --> Web
     Viewer --> Web
 
+    Web --> Login
+    Web --> Shell
+    Shell --> Users
     Web --> API
 
     API --> Routes
@@ -60,6 +67,7 @@ flowchart LR
     API --> ContractParty
     API --> ContractProduct
     API --> Amendment
+    API --> Document
 
     API -. documents .-> Storage
     API -. future integration .-> Legacy

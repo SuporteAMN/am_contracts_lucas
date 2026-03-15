@@ -248,7 +248,25 @@ a {
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
+.field textarea {
+  width: 100%;
+  border: 1px solid rgba(18, 49, 87, 0.16);
+  background: rgba(255, 255, 255, 0.92);
+  border-radius: 16px;
+  padding: 0.95rem 1rem;
+  outline: none;
+  resize: vertical;
+  min-height: 92px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
 .field input:focus {
+  border-color: var(--sky-500);
+  box-shadow: 0 0 0 4px rgba(95, 147, 203, 0.16);
+}
+
+.field textarea:focus,
+.select-field:focus {
   border-color: var(--sky-500);
   box-shadow: 0 0 0 4px rgba(95, 147, 203, 0.16);
 }
@@ -615,7 +633,9 @@ a {
 
 .users-hero,
 .temporary-password-card,
-.users-locked {
+.users-locked,
+.module-hero,
+.contract-detail-hero {
   margin-bottom: 1rem;
 }
 
@@ -791,6 +811,96 @@ a {
   flex-wrap: wrap;
 }
 
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem;
+}
+
+.form-grid--triple {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.stack-layout {
+  display: grid;
+  gap: 1rem;
+}
+
+.contract-detail-hero h3 {
+  margin: 0;
+  font-size: clamp(1.7rem, 2.4vw, 2.6rem);
+  color: var(--navy-950);
+}
+
+.contract-detail-text {
+  color: rgba(18, 49, 87, 0.78);
+}
+
+.contract-hero-grid {
+  margin-top: 1rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.detail-tabs {
+  margin-bottom: 1rem;
+  display: flex;
+  gap: 0.7rem;
+  flex-wrap: wrap;
+}
+
+.detail-tab {
+  border: 1px solid rgba(18, 49, 87, 0.1);
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--navy-900);
+  padding: 0.7rem 1rem;
+  border-radius: 999px;
+  font-weight: 700;
+}
+
+.detail-tab--active {
+  background: linear-gradient(135deg, rgba(239, 200, 74, 0.22), rgba(95, 147, 203, 0.18));
+  border-color: rgba(239, 200, 74, 0.32);
+}
+
+.detail-list {
+  display: grid;
+  gap: 0.8rem;
+}
+
+.detail-list div,
+.detail-subsection {
+  padding: 0.9rem 1rem;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(18, 49, 87, 0.08);
+}
+
+.detail-subsection {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-bottom: 1rem;
+}
+
+.detail-dual-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.nested-card,
+.nested-form {
+  margin-top: 1rem;
+}
+
+.side-note-card {
+  margin-top: 1.2rem;
+  padding-top: 1.2rem;
+  border-top: 1px solid rgba(18, 49, 87, 0.08);
+}
+
 .reset-card {
   margin-top: 1.2rem;
   padding-top: 1.2rem;
@@ -802,9 +912,13 @@ a {
   .shell,
   .dashboard-hero,
   .summary-grid,
+  .contract-hero-grid,
   .users-summary-grid,
   .content-grid,
-  .users-layout {
+  .users-layout,
+  .form-grid,
+  .form-grid--triple,
+  .detail-dual-grid {
     grid-template-columns: 1fr;
   }
 

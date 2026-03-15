@@ -3,51 +3,51 @@ import AppShell from "../components/AppShell.vue";
 
 const summaryCards = [
   {
-    label: "Fluxo central",
-    title: "Contratos e documentos ja integrados ao backend",
-    body: "O nucleo do dominio ja cobre contratos, aditivos, partes, produtos e documentos com regras de negocio ativas.",
+    label: "Operacao contratual",
+    title: "Contratos, aditivos e documentos em uma base unificada",
+    body: "O nucleo do dominio ja cobre vigencia, partes, produtos, aditivos e acervo documental com regras de negocio ativas.",
   },
   {
     label: "Seguranca",
-    title: "Sessoes e senhas com protecao operacional",
-    body: "JWT, refresh token, troca obrigatoria de senha e endurecimento de autenticacao ja suportados pelo backend.",
+    title: "Sessoes e credenciais protegidas para uso interno",
+    body: "JWT, refresh token, troca obrigatoria de senha e endurecimento de autenticacao ja suportam o painel atual.",
   },
   {
-    label: "Proxima tela-chave",
-    title: "Detalhe do contrato como centro da operacao",
-    body: "O proximo passo do frontend e transformar o contrato em uma tela de trabalho com abas e acoes integradas.",
+    label: "Experiencia",
+    title: "Frontend evoluindo de shell para produto operacional",
+    body: "A proxima camada de valor esta em transformar as telas em fluxos de trabalho claros para a rotina administrativa.",
   },
 ];
 
 const roadmap = [
-  "Login e shell autenticado",
+  "Login, shell autenticado e troca obrigatoria de senha",
   "Administracao de usuarios",
   "Cadastro de parceiros e produtos",
   "Certames com ciclo de vida controlado",
-  "Contratos com visao operacional",
+  "Contratos com visao operacional e detalhe dedicado",
   "Aditivos e documentos por contexto",
 ];
 
 const modules = [
   {
     title: "Usuarios",
-    description: "Administracao de acesso, perfis e politica de senha.",
-    status: "Backend pronto",
+    description: "Administracao de acesso, perfis, status e politica de senha.",
+    status: "Frontend e backend ativos",
   },
   {
     title: "Certames",
     description: "Fluxo com status, auditoria e bloqueio para cancelados.",
-    status: "Backend pronto",
+    status: "Frontend em consolidacao",
   },
   {
     title: "Contratos",
-    description: "Nucleo contratual com vinculos, aditivos e documentos.",
-    status: "Backend pronto",
+    description: "Nucleo contratual com vinculos, aditivos, partes, produtos e documentos.",
+    status: "Frontend em consolidacao",
   },
   {
-    title: "Frontend detalhado",
-    description: "Proxima etapa para transformar a base em sistema demonstravel.",
-    status: "Em construcao",
+    title: "Base documental",
+    description: "Acervo contratual preparado para evoluir para storage e assinatura digital.",
+    status: "MVP operacional",
   },
 ];
 </script>
@@ -57,16 +57,16 @@ const modules = [
     <section class="dashboard-hero">
       <div>
         <p class="dashboard-hero__eyebrow">Visao geral</p>
-        <h3>Um MVP interno com cara de produto, nao de prototipo.</h3>
+        <h3>Painel institucional para governanca contratual e acompanhamento operacional.</h3>
         <p class="dashboard-hero__text">
-          Este shell ja prepara a navegacao, a identidade visual e o fluxo de
-          autenticacao do AdMirabilis Contracts para a proxima rodada de telas
-          funcionais.
+          O sistema ja oferece uma base navegavel para usuarios, certames,
+          contratos e acervo documental, com backend validando as principais
+          regras do dominio.
         </p>
       </div>
       <div class="dashboard-hero__panel">
         <span>Frontend em Vue 3 + Vite + Pinia + Router</span>
-        <strong>AMN em primeiro plano. AdMirabilis como assinatura.</strong>
+        <strong>Produto interno orientado a operacao, rastreabilidade e seguranca.</strong>
       </div>
     </section>
 
@@ -82,7 +82,7 @@ const modules = [
       <article class="panel-card">
         <div class="panel-card__header">
           <p>Roadmap visual imediato</p>
-          <h4>Telas que ja fazem sentido construir agora</h4>
+          <h4>Frentes atuais de consolidacao do MVP</h4>
         </div>
 
         <ol class="roadmap-list">
@@ -93,7 +93,7 @@ const modules = [
       <article class="panel-card panel-card--accent">
         <div class="panel-card__header">
           <p>Estado dos modulos</p>
-          <h4>Base de backend pronta para receber a experiencia de uso</h4>
+          <h4>Entrega em espiral sobre uma base tecnica ja funcional</h4>
         </div>
 
         <div class="module-stack">

@@ -3,6 +3,11 @@ import { useAuthStore } from "../stores/auth";
 import HomeView from "../views/HomeView.vue";
 import LoginView from "../views/LoginView.vue";
 import PasswordChangeView from "../views/PasswordChangeView.vue";
+import PartnersView from "../views/PartnersView.vue";
+import ProcurementProcessesView from "../views/ProcurementProcessesView.vue";
+import ProductsView from "../views/ProductsView.vue";
+import ContractsView from "../views/ContractsView.vue";
+import ContractDetailView from "../views/ContractDetailView.vue";
 import UsersView from "../views/UsersView.vue";
 
 const router = createRouter({
@@ -30,6 +35,36 @@ const router = createRouter({
       path: "/users",
       name: "users",
       component: UsersView,
+      meta: { requiresAuth: true },
+    },
+    {
+      path: "/partners",
+      name: "partners",
+      component: PartnersView,
+      meta: { requiresAuth: true },
+    },
+    {
+      path: "/products",
+      name: "products",
+      component: ProductsView,
+      meta: { requiresAuth: true },
+    },
+    {
+      path: "/procurement-processes",
+      name: "procurement-processes",
+      component: ProcurementProcessesView,
+      meta: { requiresAuth: true },
+    },
+    {
+      path: "/contracts",
+      name: "contracts",
+      component: ContractsView,
+      meta: { requiresAuth: true },
+    },
+    {
+      path: "/contracts/:id",
+      name: "contract-detail",
+      component: ContractDetailView,
       meta: { requiresAuth: true },
     },
   ],

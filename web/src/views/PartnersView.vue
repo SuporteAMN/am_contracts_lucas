@@ -1,0 +1,323 @@
+<script setup lang="ts">
+import { computed, onMounted, reactive, ref } from "vue";
+import AppShell from "../components/AppShell.vue";
+import { ApiError, apiRequest } from "../services/api";
+import { useAuthStore } from "../stores/auth";
+import {
+  formatDateTime,
+  labelForPartnerType,
+  partnerTypeOptions,
+} from "../utils/domain";
+
+type PartnerType = (typeof partnerTypeOptions)[number];
+
+type Partner = {
+  id: string;
+  name: string;
+  type: PartnerType;
+  contact?: string | null;
+  notes?: string | null;
+  active: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+const auth = useAuthStore();
+const partners = ref<Partner[]>([]);
+const isLoading = ref(false);
+const isSubmitting = ref(false);
+const feedbackMessage = ref("");
+const feedbackTone = ref<"success" | "error">("success");
+const selectedPartnerId = ref<string | null>(null);
+
+const filters = reactive({
+  search: "",
+  status: "ALL" as "ALL" | "ACTIVE" | "INACTIVE",
+  type: "ALL" as PartnerType | "ALL",
+});
+
+const draft = reactive({
+  name: "",
+  type: "OPERADORA" as PartnerType,
+  contact: "",
+  notes: "",
+  active: true,
+});
+
+const canEdit = computed(() => auth.role === "ADMIN" || auth.role === "EDITOR");
+const isEditing = computed(() => Boolean(selectedPartnerId.value));
+
+const filteredPartners = computed(() =>
+  partners.value.filter((partner) => {
+    const search = filters.search.trim().toLowerCase();
+    const matchesSearch =
+      search.length === 0 ||
+      partner.name.toLowerCase().includes(search) ||
+      partner.contact?.toLowerCase().includes(search);
+    const matchesStatus =
+      filters.status === "ALL" ||
+      (filters.status === "ACTIVE" ? partner.active : !partner.active);
+    const matchesType = filters.type === "ALL" || partner.type === filters.type;
+
+    return matchesSearch && matchesStatus && matchesType;
+  }),
+);
+
+function setFeedback(message: string, tone: "success" | "error" = "success") {
+  feedbackMessage.value = message;
+  feedbackTone.value = tone;
+}
+
+function resetForm() {
+  selectedPartnerId.value = null;
+  draft.name = "";
+  draft.type = "OPERADORA";
+  draft.contact = "";
+  draft.notes = "";
+  draft.active = true;
+}
+
+function editPartner(partner: Partner) {
+  selectedPartnerId.value = partner.id;
+  draft.name = partner.name;
+  draft.type = partner.type;
+  draft.contact = partner.contact ?? "";
+  draft.notes = partner.notes ?? "";
+  draft.active = partner.active;
+  feedbackMessage.value = "";
+}
+
+async function loadPartners() {
+  if (!auth.accessToken) {
+    return;
+  }
+
+  isLoading.value = true;
+
+  try {
+    partners.value = await apiRequest<Partner[]>("/partners", {
+      token: auth.accessToken,
+    });
+  } catch (error) {
+    setFeedback(
+      error instanceof ApiError
+        ? error.message
+        : "Nao foi possivel carregar os parceiros.",
+      "error",
+    );
+  } finally {
+    isLoading.value = false;
+  }
+}
+
+async function savePartner() {
+  if (!auth.accessToken || !canEdit.value) {
+    return;
+  }
+
+  isSubmitting.value = true;
+
+  try {
+    if (isEditing.value && selectedPartnerId.value) {
+      const updated = await apiRequest<Partner>(`/partners/${selectedPartnerId.value}`, {
+        method: "PUT",
+        token: auth.accessToken,
+        body: {
+          name: draft.name,
+          type: draft.type,
+          contact: draft.contact || undefined,
+          notes: draft.notes || undefined,
+          active: draft.active,
+        },
+      });
+
+      partners.value = partners.value.map((partner) =>
+        partner.id === updated.id ? updated : partner,
+      );
+      setFeedback("Parceiro atualizado com sucesso.");
+    } else {
+      const created = await apiRequest<Partner>("/partners", {
+        method: "POST",
+        token: auth.accessToken,
+        body: {
+          name: draft.name,
+          type: draft.type,
+          contact: draft.contact || undefined,
+          notes: draft.notes || undefined,
+          active: draft.active,
+        },
+      });
+
+      partners.value = [created, ...partners.value];
+      setFeedback("Parceiro cadastrado com sucesso.");
+      resetForm();
+    }
+  } catch (error) {
+    setFeedback(
+      error instanceof ApiError
+        ? error.message
+        : "Nao foi possivel salvar o parceiro.",
+      "error",
+    );
+  } finally {
+    isSubmitting.value = false;
+  }
+}
+
+onMounted(loadPartners);
+</script>
+
+<template>
+  <AppShell>
+    <section class="panel-card module-hero">
+      <div>
+        <p class="users-section-label">Parceiros</p>
+        <h4>Cadastro institucional de partes e entidades relacionadas</h4>
+        <span>
+          Mantenha operadoras, seguradoras, administradoras, entidades e demais
+          parceiros prontos para vinculacao contratual.
+        </span>
+      </div>
+    </section>
+
+    <p
+      v-if="feedbackMessage"
+      class="feedback users-feedback"
+      :class="feedbackTone === 'error' ? 'feedback--error' : 'feedback--success'"
+    >
+      {{ feedbackMessage }}
+    </p>
+
+    <section class="users-layout">
+      <article class="panel-card users-table-card">
+        <div class="users-table-header">
+          <div>
+            <p class="users-section-label">Base de parceiros</p>
+            <h4>{{ isLoading ? "Carregando..." : `${filteredPartners.length} registros` }}</h4>
+          </div>
+        </div>
+
+        <div class="users-toolbar">
+          <label class="field users-toolbar__field">
+            <span>Buscar</span>
+            <input v-model="filters.search" type="text" placeholder="Nome ou contato" />
+          </label>
+
+          <label class="field users-toolbar__field">
+            <span>Tipo</span>
+            <select v-model="filters.type" class="select-field">
+              <option value="ALL">Todos</option>
+              <option v-for="type in partnerTypeOptions" :key="type" :value="type">
+                {{ labelForPartnerType(type) }}
+              </option>
+            </select>
+          </label>
+
+          <label class="field users-toolbar__field">
+            <span>Status</span>
+            <select v-model="filters.status" class="select-field">
+              <option value="ALL">Todos</option>
+              <option value="ACTIVE">Ativos</option>
+              <option value="INACTIVE">Inativos</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="users-table-wrap">
+          <table class="users-table">
+            <thead>
+              <tr>
+                <th>Parceiro</th>
+                <th>Tipo</th>
+                <th>Status</th>
+                <th>Atualizado</th>
+                <th>Acoes</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="partner in filteredPartners" :key="partner.id">
+                <td>
+                  <strong>{{ partner.name }}</strong>
+                  <span>{{ partner.contact || "Sem contato informado" }}</span>
+                </td>
+                <td>{{ labelForPartnerType(partner.type) }}</td>
+                <td>
+                  <span
+                    class="status-pill"
+                    :class="partner.active ? 'status-pill--active' : 'status-pill--inactive'"
+                  >
+                    {{ partner.active ? "Ativo" : "Inativo" }}
+                  </span>
+                </td>
+                <td>{{ formatDateTime(partner.updatedAt) }}</td>
+                <td class="users-actions">
+                  <button
+                    class="table-action"
+                    type="button"
+                    :disabled="!canEdit"
+                    @click="editPartner(partner)"
+                  >
+                    Editar
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div v-if="!isLoading && filteredPartners.length === 0" class="users-empty-state">
+            Nenhum parceiro encontrado com os filtros atuais.
+          </div>
+        </div>
+      </article>
+
+      <aside class="panel-card users-form-card">
+        <div class="panel-card__header">
+          <p class="users-section-label">
+            {{ isEditing ? "Editar parceiro" : "Novo parceiro" }}
+          </p>
+          <h4>{{ canEdit ? "Cadastro operacional" : "Consulta somente leitura" }}</h4>
+        </div>
+
+        <form class="users-form" @submit.prevent="savePartner">
+          <label class="field">
+            <span>Nome</span>
+            <input v-model="draft.name" type="text" required :disabled="!canEdit" />
+          </label>
+
+          <label class="field">
+            <span>Tipo</span>
+            <select v-model="draft.type" class="select-field" :disabled="!canEdit">
+              <option v-for="type in partnerTypeOptions" :key="type" :value="type">
+                {{ labelForPartnerType(type) }}
+              </option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Contato</span>
+            <input v-model="draft.contact" type="text" :disabled="!canEdit" />
+          </label>
+
+          <label class="field">
+            <span>Observacoes</span>
+            <textarea v-model="draft.notes" rows="4" :disabled="!canEdit" />
+          </label>
+
+          <label v-if="isEditing" class="toggle-field">
+            <input v-model="draft.active" type="checkbox" :disabled="!canEdit" />
+            <span>Parceiro ativo</span>
+          </label>
+
+          <div class="users-form__actions">
+            <button class="primary-button" type="submit" :disabled="isSubmitting || !canEdit">
+              {{ isSubmitting ? "Salvando..." : isEditing ? "Salvar alteracoes" : "Cadastrar parceiro" }}
+            </button>
+            <button class="ghost-button" type="button" @click="resetForm">
+              Limpar
+            </button>
+          </div>
+        </form>
+      </aside>
+    </section>
+  </AppShell>
+</template>

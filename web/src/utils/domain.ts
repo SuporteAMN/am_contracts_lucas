@@ -1,0 +1,243 @@
+export const partnerTypeOptions = [
+  "ADMINISTRADORA",
+  "OPERADORA",
+  "SEGURADORA",
+  "CORRETORA",
+  "ENTIDADE",
+  "FORNECEDOR",
+  "OUTRO",
+] as const;
+
+export const productCategoryOptions = [
+  "SAUDE",
+  "ODONTO",
+  "SEGURO",
+  "BENEFICIO",
+  "SERVICO",
+  "OUTRO",
+] as const;
+
+export const procurementModalityOptions = [
+  "TENDER",
+  "QUOTATION",
+  "CALL_FOR_PROPOSALS",
+  "ACCREDITATION",
+  "DIRECT_AWARD",
+  "OTHER",
+] as const;
+
+export const procurementStatusOptions = [
+  "PLANNED",
+  "PUBLISHED",
+  "OPEN",
+  "EVALUATION",
+  "AWARDED",
+  "APPROVED",
+  "CANCELLED",
+  "CLOSED",
+] as const;
+
+export const contractTypeOptions = ["PRINCIPAL", "VINCULADO"] as const;
+
+export const contractStatusOptions = [
+  "ATIVO",
+  "SUSPENSO",
+  "ENCERRADO",
+  "RESCINDIDO",
+  "ANULADO",
+] as const;
+
+export const contractPartyRoleOptions = [
+  "CONTRATANTE",
+  "CONTRATADO",
+  "ANUENTE",
+  "ESTIPULANTE",
+  "ADMINISTRADORA",
+  "OPERADORA",
+  "SEGURADORA",
+  "CORRETORA",
+  "INTERVENIENTE",
+  "GESTORA",
+  "FORNECEDOR",
+  "OUTRO",
+] as const;
+
+export const contractAmendmentTypeOptions = [
+  "PRAZO",
+  "VALOR",
+  "REAJUSTE",
+  "ESCOPO",
+  "PARTES",
+  "OUTRO",
+] as const;
+
+export const documentTypeOptions = [
+  "CONTRACT",
+  "CONTRACT_ATTACHMENT",
+  "CONTRACT_AMENDMENT",
+  "AMENDMENT_ATTACHMENT",
+  "OUTRO",
+] as const;
+
+export function labelForPartnerType(value: string) {
+  const labels: Record<string, string> = {
+    ADMINISTRADORA: "Administradora",
+    OPERADORA: "Operadora",
+    SEGURADORA: "Seguradora",
+    CORRETORA: "Corretora",
+    ENTIDADE: "Entidade",
+    FORNECEDOR: "Fornecedor",
+    OUTRO: "Outro",
+  };
+
+  return labels[value] ?? value;
+}
+
+export function labelForProductCategory(value: string) {
+  const labels: Record<string, string> = {
+    SAUDE: "Saude",
+    ODONTO: "Odonto",
+    SEGURO: "Seguro",
+    BENEFICIO: "Beneficio",
+    SERVICO: "Servico",
+    OUTRO: "Outro",
+  };
+
+  return labels[value] ?? value;
+}
+
+export function labelForProcurementModality(value: string) {
+  const labels: Record<string, string> = {
+    TENDER: "Concorrencia",
+    QUOTATION: "Cotacao",
+    CALL_FOR_PROPOSALS: "Chamamento",
+    ACCREDITATION: "Credenciamento",
+    DIRECT_AWARD: "Contratacao direta",
+    OTHER: "Outro",
+  };
+
+  return labels[value] ?? value;
+}
+
+export function labelForProcurementStatus(value: string) {
+  const labels: Record<string, string> = {
+    PLANNED: "Planejado",
+    PUBLISHED: "Publicado",
+    OPEN: "Aberto",
+    EVALUATION: "Em avaliacao",
+    AWARDED: "Adjudicado",
+    APPROVED: "Aprovado",
+    CANCELLED: "Cancelado",
+    CLOSED: "Encerrado",
+  };
+
+  return labels[value] ?? value;
+}
+
+export function labelForContractType(value: string) {
+  return value === "PRINCIPAL" ? "Principal" : value === "VINCULADO" ? "Vinculado" : value;
+}
+
+export function labelForContractStatus(value: string) {
+  const labels: Record<string, string> = {
+    ATIVO: "Ativo",
+    SUSPENSO: "Suspenso",
+    ENCERRADO: "Encerrado",
+    RESCINDIDO: "Rescindido",
+    ANULADO: "Anulado",
+  };
+
+  return labels[value] ?? value;
+}
+
+export function labelForContractPartyRole(value: string) {
+  const labels: Record<string, string> = {
+    CONTRATANTE: "Contratante",
+    CONTRATADO: "Contratado",
+    ANUENTE: "Anuente",
+    ESTIPULANTE: "Estipulante",
+    ADMINISTRADORA: "Administradora",
+    OPERADORA: "Operadora",
+    SEGURADORA: "Seguradora",
+    CORRETORA: "Corretora",
+    INTERVENIENTE: "Interveniente",
+    GESTORA: "Gestora",
+    FORNECEDOR: "Fornecedor",
+    OUTRO: "Outro",
+  };
+
+  return labels[value] ?? value;
+}
+
+export function labelForAmendmentType(value: string) {
+  const labels: Record<string, string> = {
+    PRAZO: "Prazo",
+    VALOR: "Valor",
+    REAJUSTE: "Reajuste",
+    ESCOPO: "Escopo",
+    PARTES: "Partes",
+    OUTRO: "Outro",
+  };
+
+  return labels[value] ?? value;
+}
+
+export function labelForDocumentType(value: string) {
+  const labels: Record<string, string> = {
+    CONTRACT: "Contrato principal",
+    CONTRACT_ATTACHMENT: "Anexo de contrato",
+    CONTRACT_AMENDMENT: "Termo aditivo",
+    AMENDMENT_ATTACHMENT: "Anexo de aditivo",
+    OUTRO: "Outro",
+  };
+
+  return labels[value] ?? value;
+}
+
+export function labelForDocumentStatus(value: string) {
+  const labels: Record<string, string> = {
+    ACTIVE: "Ativo",
+    REPLACED: "Substituido",
+    ARCHIVED: "Arquivado",
+    DELETED: "Excluido",
+  };
+
+  return labels[value] ?? value;
+}
+
+export function formatDate(value?: string | null) {
+  if (!value) {
+    return "-";
+  }
+
+  return new Intl.DateTimeFormat("pt-BR", {
+    dateStyle: "short",
+  }).format(new Date(value));
+}
+
+export function formatDateTime(value?: string | null) {
+  if (!value) {
+    return "-";
+  }
+
+  return new Intl.DateTimeFormat("pt-BR", {
+    dateStyle: "short",
+    timeStyle: "short",
+  }).format(new Date(value));
+}
+
+export function toDateTimeLocalInput(value?: string | null) {
+  if (!value) {
+    return "";
+  }
+
+  return new Date(value).toISOString().slice(0, 16);
+}
+
+export function toIsoDateTime(value?: string | null) {
+  if (!value) {
+    return undefined;
+  }
+
+  return new Date(value).toISOString();
+}
