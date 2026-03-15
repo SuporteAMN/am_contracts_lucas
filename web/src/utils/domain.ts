@@ -240,10 +240,32 @@ export function toDateTimeLocalInput(value?: string | null) {
   return new Date(value).toISOString().slice(0, 16);
 }
 
+export function toDateInput(value?: string | null) {
+  if (!value) {
+    return "";
+  }
+
+  const date = new Date(value);
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+}
+
 export function toIsoDateTime(value?: string | null) {
   if (!value) {
     return undefined;
   }
 
   return new Date(value).toISOString();
+}
+
+export function toIsoDateStartOfDay(value?: string | null) {
+  if (!value) {
+    return undefined;
+  }
+
+  const [year, month, day] = value.split("-").map(Number);
+  return new Date(year, month - 1, day, 0, 0, 0, 0).toISOString();
 }

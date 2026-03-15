@@ -354,15 +354,6 @@ onMounted(loadUsers);
         </article>
       </section>
 
-      <div v-if="temporaryPassword" class="panel-card temporary-password-card">
-        <p class="users-section-label">Senha temporária gerada</p>
-        <h4>{{ temporaryPassword }}</h4>
-        <span>
-          Registre essa senha com cuidado e encaminhe-a por canal seguro. O
-          usuário será obrigado a trocá-la no primeiro acesso.
-        </span>
-      </div>
-
       <section class="users-layout">
         <article class="panel-card users-table-card">
           <div class="users-table-header">
@@ -495,12 +486,22 @@ onMounted(loadUsers);
         <form class="users-form" @submit.prevent="saveUser">
             <label class="field">
               <span>Nome</span>
-              <input v-model="draft.name" type="text" required />
+              <input
+                v-model="draft.name"
+                type="text"
+                placeholder="Ex.: Adriano Medeiros"
+                required
+              />
             </label>
 
             <label class="field">
               <span>E-mail</span>
-              <input v-model="draft.email" type="email" required />
+              <input
+                v-model="draft.email"
+                type="email"
+                placeholder="usuario@amn.org.br"
+                required
+              />
             </label>
 
             <label class="field">
@@ -546,6 +547,15 @@ onMounted(loadUsers);
               <button class="ghost-button" type="button" @click="openCreateForm">
                 Limpar
               </button>
+            </div>
+
+            <div v-if="temporaryPassword" class="panel-card temporary-password-card">
+              <p class="users-section-label">Senha temporária gerada</p>
+              <h4>{{ temporaryPassword }}</h4>
+              <span>
+                Registre essa senha com cuidado e encaminhe-a por canal seguro. O
+                usuário será obrigado a trocá-la no primeiro acesso.
+              </span>
             </div>
           </form>
 

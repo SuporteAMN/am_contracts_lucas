@@ -17,6 +17,8 @@ import {
   labelForDocumentType,
   labelForPartnerType,
   labelForProductCategory,
+  partnerTypeOptions,
+  productCategoryOptions,
   toIsoDateTime,
 } from "../utils/domain";
 
@@ -91,6 +93,12 @@ const isLoadingPartnerCatalog = ref(false);
 const isLoadingProductCatalog = ref(false);
 const feedbackMessage = ref("");
 const feedbackTone = ref<"success" | "error">("success");
+const isQuickCreatePartnerOpen = ref(false);
+const isQuickCreateProductOpen = ref(false);
+const quickPartnerFeedback = ref("");
+const quickPartnerTone = ref<"success" | "error">("success");
+const quickProductFeedback = ref("");
+const quickProductTone = ref<"success" | "error">("success");
 
 const submitting = reactive({
   party: false,
@@ -98,6 +106,8 @@ const submitting = reactive({
   amendment: false,
   contractDocument: false,
   amendmentDocumentId: "",
+  quickPartner: false,
+  quickProduct: false,
 });
 
 const hasLoadedPartnerCatalog = ref(false);
@@ -113,6 +123,19 @@ const partyDraft = reactive({
 
 const productDraft = reactive({
   productId: "",
+});
+
+const quickPartnerDraft = reactive({
+  name: "",
+  type: "OPERADORA",
+  contact: "",
+  notes: "",
+});
+
+const quickProductDraft = reactive({
+  name: "",
+  category: "SAUDE",
+  notes: "",
 });
 
 const amendmentDraft = reactive({
@@ -166,6 +189,53 @@ const overviewNextStep = computed(() => {
 function setFeedback(message: string, tone: "success" | "error" = "success") {
   feedbackMessage.value = message;
   feedbackTone.value = tone;
+}
+
+function setQuickPartnerFeedback(
+  message: string,
+  tone: "success" | "error" = "success",
+) {
+  quickPartnerFeedback.value = message;
+  quickPartnerTone.value = tone;
+}
+
+function setQuickProductFeedback(
+  message: string,
+  tone: "success" | "error" = "success",
+) {
+  quickProductFeedback.value = message;
+  quickProductTone.value = tone;
+}
+
+function resetQuickPartnerDraft() {
+  quickPartnerDraft.name = "";
+  quickPartnerDraft.type = "OPERADORA";
+  quickPartnerDraft.contact = "";
+  quickPartnerDraft.notes = "";
+}
+
+function resetQuickProductDraft() {
+  quickProductDraft.name = "";
+  quickProductDraft.category = "SAUDE";
+  quickProductDraft.notes = "";
+}
+
+function toggleQuickPartnerCreate() {
+  isQuickCreatePartnerOpen.value = !isQuickCreatePartnerOpen.value;
+  quickPartnerFeedback.value = "";
+
+  if (!isQuickCreatePartnerOpen.value) {
+    resetQuickPartnerDraft();
+  }
+}
+
+function toggleQuickProductCreate() {
+  isQuickCreateProductOpen.value = !isQuickCreateProductOpen.value;
+  quickProductFeedback.value = "";
+
+  if (!isQuickCreateProductOpen.value) {
+    resetQuickProductDraft();
+  }
 }
 
 function ensureAmendmentDraft(amendmentId: string) {
@@ -374,6 +444,77 @@ async function createProductLink() {
     setFeedback(error instanceof ApiError ? error.message : "Não foi possível vincular o serviço.", "error");
   } finally {
     submitting.product = false;
+  }
+}
+
+async function createPartnerInline() {
+  if (!auth.accessToken || !canEdit.value) return;
+
+  submitting.quickPartner = true;
+  quickPartnerFeedback.value = "";
+
+  try {
+    const created = await apiRequest<Partner>("/partners", {
+      method: "POST",
+      token: auth.accessToken,
+      body: {
+        name: quickPartnerDraft.name,
+        type: quickPartnerDraft.type,
+        contact: quickPartnerDraft.contact || undefined,
+        notes: quickPartnerDraft.notes || undefined,
+        active: true,
+      },
+    });
+
+    availablePartners.value = [created, ...availablePartners.value];
+    partyDraft.partnerId = created.id;
+    setQuickPartnerFeedback("Parceiro cadastrado e selecionado.");
+    setFeedback("Parceiro criado no fluxo do contrato.");
+    toggleQuickPartnerCreate();
+  } catch (error) {
+    setQuickPartnerFeedback(
+      error instanceof ApiError
+        ? error.message
+        : "Não foi possível cadastrar o parceiro neste fluxo.",
+      "error",
+    );
+  } finally {
+    submitting.quickPartner = false;
+  }
+}
+
+async function createProductInline() {
+  if (!auth.accessToken || !canEdit.value) return;
+
+  submitting.quickProduct = true;
+  quickProductFeedback.value = "";
+
+  try {
+    const created = await apiRequest<Product>("/products", {
+      method: "POST",
+      token: auth.accessToken,
+      body: {
+        name: quickProductDraft.name,
+        category: quickProductDraft.category,
+        notes: quickProductDraft.notes || undefined,
+        active: true,
+      },
+    });
+
+    availableProducts.value = [created, ...availableProducts.value];
+    productDraft.productId = created.id;
+    setQuickProductFeedback("Serviço cadastrado e selecionado.");
+    setFeedback("Serviço criado no fluxo do contrato.");
+    toggleQuickProductCreate();
+  } catch (error) {
+    setQuickProductFeedback(
+      error instanceof ApiError
+        ? error.message
+        : "Não foi possível cadastrar o serviço neste fluxo.",
+      "error",
+    );
+  } finally {
+    submitting.quickProduct = false;
   }
 }
 
@@ -639,6 +780,88 @@ onMounted(loadDetail);
               </option>
             </select>
           </label>
+          <div v-if="canEdit" class="inline-action-bar">
+            <button class="ghost-button" type="button" @click="toggleQuickPartnerCreate">
+              {{ isQuickCreatePartnerOpen ? "Fechar cadastro rápido" : "Novo parceiro" }}
+            </button>
+            <span>Cadastre um parceiro sem sair da inclusão de partes.</span>
+          </div>
+          <div v-if="isQuickCreatePartnerOpen" class="detail-subsection inline-create-card">
+            <strong>Cadastro rápido de parceiro</strong>
+            <span>
+              Use este bloco para registrar uma nova entidade e já selecioná-la como parte do contrato.
+            </span>
+            <div class="form-grid">
+              <label class="field">
+                <span>Nome</span>
+                <input
+                  v-model="quickPartnerDraft.name"
+                  type="text"
+                  placeholder="Ex.: Operadora Alfa"
+                  :disabled="submitting.quickPartner"
+                />
+              </label>
+              <label class="field">
+                <span>Tipo</span>
+                <select
+                  v-model="quickPartnerDraft.type"
+                  class="select-field"
+                  :disabled="submitting.quickPartner"
+                >
+                  <option v-for="type in partnerTypeOptions" :key="type" :value="type">
+                    {{ labelForPartnerType(type) }}
+                  </option>
+                </select>
+              </label>
+            </div>
+            <label class="field">
+              <span>Contato</span>
+              <input
+                v-model="quickPartnerDraft.contact"
+                type="text"
+                placeholder="Nome, telefone ou e-mail de referência"
+                :disabled="submitting.quickPartner"
+              />
+            </label>
+            <label class="field">
+              <span>Observações</span>
+              <textarea
+                v-model="quickPartnerDraft.notes"
+                rows="2"
+                placeholder="Informações úteis para o uso contratual."
+                :disabled="submitting.quickPartner"
+              />
+            </label>
+            <p
+              v-if="quickPartnerFeedback"
+              class="feedback"
+              :class="
+                quickPartnerTone === 'error'
+                  ? 'feedback--error'
+                  : 'feedback--success'
+              "
+            >
+              {{ quickPartnerFeedback }}
+            </p>
+            <div class="users-form__actions">
+              <button
+                class="primary-button"
+                type="button"
+                :disabled="submitting.quickPartner || !quickPartnerDraft.name.trim()"
+                @click="createPartnerInline"
+              >
+                {{ submitting.quickPartner ? "Cadastrando..." : "Cadastrar e selecionar" }}
+              </button>
+              <button
+                class="ghost-button ghost-button--warning"
+                type="button"
+                :disabled="submitting.quickPartner"
+                @click="toggleQuickPartnerCreate"
+              >
+                Cancelar
+              </button>
+            </div>
+          </div>
           <label class="field">
             <span>Papel</span>
             <select v-model="partyDraft.role" class="select-field" :disabled="!canEdit">
@@ -718,6 +941,83 @@ onMounted(loadDetail);
               </option>
             </select>
           </label>
+          <div v-if="canEdit" class="inline-action-bar">
+            <button class="ghost-button" type="button" @click="toggleQuickProductCreate">
+              {{ isQuickCreateProductOpen ? "Fechar cadastro rápido" : "Novo serviço" }}
+            </button>
+            <span>Cadastre um serviço sem interromper o vínculo atual.</span>
+          </div>
+          <div v-if="isQuickCreateProductOpen" class="detail-subsection inline-create-card">
+            <strong>Cadastro rápido de serviço</strong>
+            <span>
+              Use este bloco para registrar um novo item do catálogo e já vinculá-lo ao contrato.
+            </span>
+            <div class="form-grid">
+              <label class="field">
+                <span>Nome</span>
+                <input
+                  v-model="quickProductDraft.name"
+                  type="text"
+                  placeholder="Ex.: Assistência médica integral"
+                  :disabled="submitting.quickProduct"
+                />
+              </label>
+              <label class="field">
+                <span>Categoria</span>
+                <select
+                  v-model="quickProductDraft.category"
+                  class="select-field"
+                  :disabled="submitting.quickProduct"
+                >
+                  <option
+                    v-for="category in productCategoryOptions"
+                    :key="category"
+                    :value="category"
+                  >
+                    {{ labelForProductCategory(category) }}
+                  </option>
+                </select>
+              </label>
+            </div>
+            <label class="field">
+              <span>Observações</span>
+              <textarea
+                v-model="quickProductDraft.notes"
+                rows="2"
+                placeholder="Complementos operacionais ou limitações do serviço."
+                :disabled="submitting.quickProduct"
+              />
+            </label>
+            <p
+              v-if="quickProductFeedback"
+              class="feedback"
+              :class="
+                quickProductTone === 'error'
+                  ? 'feedback--error'
+                  : 'feedback--success'
+              "
+            >
+              {{ quickProductFeedback }}
+            </p>
+            <div class="users-form__actions">
+              <button
+                class="primary-button"
+                type="button"
+                :disabled="submitting.quickProduct || !quickProductDraft.name.trim()"
+                @click="createProductInline"
+              >
+                {{ submitting.quickProduct ? "Cadastrando..." : "Cadastrar e selecionar" }}
+              </button>
+              <button
+                class="ghost-button ghost-button--warning"
+                type="button"
+                :disabled="submitting.quickProduct"
+                @click="toggleQuickProductCreate"
+              >
+                Cancelar
+              </button>
+            </div>
+          </div>
           <div class="users-form__actions">
             <button class="primary-button" type="submit" :disabled="submitting.product || !canEdit">
               {{ submitting.product ? "Vinculando..." : "Vincular serviço" }}

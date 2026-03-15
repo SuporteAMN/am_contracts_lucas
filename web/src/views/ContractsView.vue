@@ -10,9 +10,11 @@ import {
   formatDate,
   labelForContractStatus,
   labelForContractType,
+  labelForProcurementModality,
   labelForProcurementStatus,
-  toDateTimeLocalInput,
-  toIsoDateTime,
+  procurementModalityOptions,
+  toDateInput,
+  toIsoDateStartOfDay,
 } from "../utils/domain";
 
 type ContractType = (typeof contractTypeOptions)[number];
@@ -23,6 +25,7 @@ type ProcurementProcessSummary = {
   number: string;
   title: string;
   status: string;
+  modality: string;
 };
 
 type Contract = {
@@ -81,6 +84,10 @@ const isSubmitting = ref(false);
 const feedbackMessage = ref("");
 const feedbackTone = ref<"success" | "error">("success");
 const selectedContractId = ref<string | null>(null);
+const isQuickCreateProcurementOpen = ref(false);
+const isCreatingProcurement = ref(false);
+const quickProcurementFeedback = ref("");
+const quickProcurementTone = ref<"success" | "error">("success");
 
 const draft = reactive({
   contractNumber: "",
@@ -95,6 +102,14 @@ const draft = reactive({
   procurementProcessId: "",
   parentContractId: "",
   notes: "",
+});
+
+const quickProcurementDraft = reactive({
+  number: "",
+  title: "",
+  modality: "PRICE_RESEARCH",
+  publishedAt: "",
+  description: "",
 });
 
 const filters = reactive({
@@ -221,6 +236,14 @@ function setFeedback(message: string, tone: "success" | "error" = "success") {
   feedbackTone.value = tone;
 }
 
+function setQuickProcurementFeedback(
+  message: string,
+  tone: "success" | "error" = "success",
+) {
+  quickProcurementFeedback.value = message;
+  quickProcurementTone.value = tone;
+}
+
 function procurementLabel(id?: string | null) {
   if (!id) {
     return "Sem certame vinculado";
@@ -268,6 +291,25 @@ function resetForm() {
   relationFilters.parentContractSearch = "";
 }
 
+function resetQuickProcurementForm() {
+  quickProcurementDraft.number = "";
+  quickProcurementDraft.title = "";
+  quickProcurementDraft.modality = "PRICE_RESEARCH";
+  quickProcurementDraft.publishedAt = "";
+  quickProcurementDraft.description = "";
+}
+
+function openQuickCreateProcurement() {
+  isQuickCreateProcurementOpen.value = true;
+  quickProcurementFeedback.value = "";
+}
+
+function closeQuickCreateProcurement() {
+  isQuickCreateProcurementOpen.value = false;
+  quickProcurementFeedback.value = "";
+  resetQuickProcurementForm();
+}
+
 function cancelEditing() {
   resetForm();
   feedbackMessage.value = "";
@@ -279,11 +321,11 @@ function editContract(contract: Contract) {
   draft.title = contract.title;
   draft.description = contract.description ?? "";
   draft.contractType = contract.contractType;
-  draft.startDate = toDateTimeLocalInput(contract.startDate);
-  draft.endDate = toDateTimeLocalInput(contract.endDate);
+  draft.startDate = toDateInput(contract.startDate);
+  draft.endDate = toDateInput(contract.endDate);
   draft.status = contract.status;
   draft.statusReason = contract.statusReason ?? "";
-  draft.terminatedAt = toDateTimeLocalInput(contract.terminatedAt);
+  draft.terminatedAt = toDateInput(contract.terminatedAt);
   draft.procurementProcessId = contract.procurementProcessId ?? "";
   draft.parentContractId = contract.parentContractId ?? "";
   draft.notes = contract.notes ?? "";
@@ -334,11 +376,11 @@ async function saveContract() {
     title: draft.title,
     description: draft.description || undefined,
     contractType: draft.contractType,
-    startDate: toIsoDateTime(draft.startDate),
-    endDate: toIsoDateTime(draft.endDate),
+    startDate: toIsoDateStartOfDay(draft.startDate),
+    endDate: toIsoDateStartOfDay(draft.endDate),
     status: draft.status,
     statusReason: draft.statusReason || undefined,
-    terminatedAt: toIsoDateTime(draft.terminatedAt),
+    terminatedAt: toIsoDateStartOfDay(draft.terminatedAt),
     procurementProcessId: draft.procurementProcessId || undefined,
     parentContractId: draft.parentContractId || undefined,
     notes: draft.notes || undefined,
@@ -382,6 +424,49 @@ async function saveContract() {
     );
   } finally {
     isSubmitting.value = false;
+  }
+}
+
+async function createProcurementInline() {
+  if (!auth.accessToken || !canEdit.value) {
+    return;
+  }
+
+  isCreatingProcurement.value = true;
+  quickProcurementFeedback.value = "";
+
+  try {
+    const created = await apiRequest<ProcurementProcessSummary>(
+      "/procurement-processes",
+      {
+        method: "POST",
+        token: auth.accessToken,
+        body: {
+          number: quickProcurementDraft.number,
+          title: quickProcurementDraft.title,
+          modality: quickProcurementDraft.modality,
+          status: quickProcurementDraft.publishedAt ? "PUBLISHED" : "PLANNED",
+          publishedAt: toIsoDateStartOfDay(quickProcurementDraft.publishedAt),
+          description: quickProcurementDraft.description || undefined,
+        },
+      },
+    );
+
+    procurementProcesses.value = [created, ...procurementProcesses.value];
+    draft.procurementProcessId = created.id;
+    relationFilters.procurementSearch = created.number;
+    setQuickProcurementFeedback("Certame cadastrado e selecionado no contrato.");
+    setFeedback("Certame criado no fluxo do contrato.");
+    closeQuickCreateProcurement();
+  } catch (error) {
+    setQuickProcurementFeedback(
+      error instanceof ApiError
+        ? error.message
+        : "Não foi possível cadastrar o certame neste fluxo.",
+      "error",
+    );
+  } finally {
+    isCreatingProcurement.value = false;
   }
 }
 
@@ -525,6 +610,7 @@ onMounted(loadContracts);
             <input
               v-model="draft.contractNumber"
               type="text"
+              placeholder="Ex.: CT-2026-014"
               required
               :disabled="!canEdit || isEditing"
             />
@@ -532,7 +618,13 @@ onMounted(loadContracts);
 
           <label class="field">
             <span>Título</span>
-            <input v-model="draft.title" type="text" required :disabled="!canEdit" />
+            <input
+              v-model="draft.title"
+              type="text"
+              placeholder="Ex.: Contrato de assistência médica dos colaboradores"
+              required
+              :disabled="!canEdit"
+            />
           </label>
 
           <div class="form-grid">
@@ -570,7 +662,7 @@ onMounted(loadContracts);
               <span>Início</span>
               <input
                 v-model="draft.startDate"
-                type="datetime-local"
+                type="date"
                 required
                 :disabled="!canEdit"
               />
@@ -580,7 +672,7 @@ onMounted(loadContracts);
               <span>Fim</span>
               <input
                 v-model="draft.endDate"
-                type="datetime-local"
+                type="date"
                 required
                 :disabled="!canEdit"
               />
@@ -610,6 +702,124 @@ onMounted(loadContracts);
               </option>
             </select>
           </label>
+
+          <div v-if="canEdit" class="inline-action-bar">
+            <button
+              class="ghost-button"
+              type="button"
+              @click="
+                isQuickCreateProcurementOpen
+                  ? closeQuickCreateProcurement()
+                  : openQuickCreateProcurement()
+              "
+            >
+              {{ isQuickCreateProcurementOpen ? "Fechar cadastro rápido" : "Novo certame" }}
+            </button>
+            <span>Cadastre um certame sem sair do fluxo do contrato.</span>
+          </div>
+
+          <div
+            v-if="isQuickCreateProcurementOpen"
+            class="detail-subsection inline-create-card"
+          >
+            <strong>Cadastro rápido de certame</strong>
+            <span>
+              Use este bloco para registrar um novo certame e já vinculá-lo ao contrato em andamento.
+            </span>
+
+            <div class="form-grid">
+              <label class="field">
+                <span>Número</span>
+                <input
+                  v-model="quickProcurementDraft.number"
+                  type="text"
+                  placeholder="Ex.: PP-2026-014"
+                  :disabled="isCreatingProcurement"
+                />
+              </label>
+
+              <label class="field">
+                <span>Modalidade</span>
+                <select
+                  v-model="quickProcurementDraft.modality"
+                  class="select-field"
+                  :disabled="isCreatingProcurement"
+                >
+                  <option
+                    v-for="modality in procurementModalityOptions"
+                    :key="modality"
+                    :value="modality"
+                  >
+                    {{ labelForProcurementModality(modality) }}
+                  </option>
+                </select>
+              </label>
+            </div>
+
+            <label class="field">
+              <span>Título</span>
+              <input
+                v-model="quickProcurementDraft.title"
+                type="text"
+                placeholder="Ex.: Pesquisa de preços para assistência médica"
+                :disabled="isCreatingProcurement"
+              />
+            </label>
+
+            <label class="field">
+              <span>Data de publicação</span>
+              <input
+                v-model="quickProcurementDraft.publishedAt"
+                type="date"
+                :disabled="isCreatingProcurement"
+              />
+            </label>
+
+            <label class="field">
+              <span>Descrição</span>
+              <textarea
+                v-model="quickProcurementDraft.description"
+                rows="2"
+                placeholder="Contexto resumido do processo de seleção."
+                :disabled="isCreatingProcurement"
+              />
+            </label>
+
+            <p
+              v-if="quickProcurementFeedback"
+              class="feedback"
+              :class="
+                quickProcurementTone === 'error'
+                  ? 'feedback--error'
+                  : 'feedback--success'
+              "
+            >
+              {{ quickProcurementFeedback }}
+            </p>
+
+            <div class="users-form__actions">
+              <button
+                class="primary-button"
+                type="button"
+                :disabled="
+                  isCreatingProcurement ||
+                  !quickProcurementDraft.number.trim() ||
+                  !quickProcurementDraft.title.trim()
+                "
+                @click="createProcurementInline"
+              >
+                {{ isCreatingProcurement ? "Cadastrando..." : "Cadastrar e selecionar" }}
+              </button>
+              <button
+                class="ghost-button ghost-button--warning"
+                type="button"
+                :disabled="isCreatingProcurement"
+                @click="closeQuickCreateProcurement"
+              >
+                Cancelar
+              </button>
+            </div>
+          </div>
 
           <div class="field field--readonly">
             <span>Certame selecionado</span>
@@ -652,22 +862,37 @@ onMounted(loadContracts);
 
           <label v-if="shouldShowStatusReason" class="field">
             <span>Motivo do status</span>
-            <input v-model="draft.statusReason" type="text" :disabled="!canEdit" />
+            <input
+              v-model="draft.statusReason"
+              type="text"
+              placeholder="Explique resumidamente o motivo da rescisão ou anulação"
+              :disabled="!canEdit"
+            />
           </label>
 
           <label v-if="shouldShowTerminationDate" class="field">
             <span>Data de encerramento</span>
-            <input v-model="draft.terminatedAt" type="datetime-local" :disabled="!canEdit" />
+            <input v-model="draft.terminatedAt" type="date" :disabled="!canEdit" />
           </label>
 
           <label class="field">
             <span>Descrição</span>
-            <textarea v-model="draft.description" rows="3" :disabled="!canEdit" />
+            <textarea
+              v-model="draft.description"
+              rows="3"
+              placeholder="Resumo executivo do objeto contratual."
+              :disabled="!canEdit"
+            />
           </label>
 
           <label class="field">
             <span>Observações</span>
-            <textarea v-model="draft.notes" rows="3" :disabled="!canEdit" />
+            <textarea
+              v-model="draft.notes"
+              rows="3"
+              placeholder="Informações adicionais para a operação e acompanhamento."
+              :disabled="!canEdit"
+            />
           </label>
 
           <p

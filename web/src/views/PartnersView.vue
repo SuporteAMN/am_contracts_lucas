@@ -370,6 +370,7 @@ onMounted(loadPartners);
             <input
               v-model="draft.name"
               type="text"
+              placeholder="Ex.: Operadora Alfa"
               required
               :disabled="!canEdit || identityLocked"
             />
@@ -409,7 +410,12 @@ onMounted(loadPartners);
 
           <label class="field">
             <span>Observações</span>
-            <textarea v-model="draft.notes" rows="4" :disabled="!canEdit" />
+            <textarea
+              v-model="draft.notes"
+              rows="4"
+              placeholder="Informações úteis para o relacionamento contratual."
+              :disabled="!canEdit"
+            />
           </label>
 
           <label v-if="isEditing" class="toggle-field">

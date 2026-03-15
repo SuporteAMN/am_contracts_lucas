@@ -9,8 +9,8 @@ import {
   labelForProcurementStatus,
   procurementModalityOptions,
   procurementStatusOptions,
-  toDateTimeLocalInput,
-  toIsoDateTime,
+  toDateInput,
+  toIsoDateStartOfDay,
 } from "../utils/domain";
 
 type ProcurementModality = (typeof procurementModalityOptions)[number];
@@ -129,6 +129,8 @@ const statusGuidance = computed(() => {
 
   return `Fase atual: ${labelForProcurementStatus(selectedProcess.value.status)}. Se necessário, avance apenas para: ${transitions.map((status) => labelForProcurementStatus(status)).join(", ")}.`;
 });
+const nextWorkflowStatus = (status: ProcurementStatus) =>
+  allowedTransitions[status].find((item) => item !== "CANCELLED");
 
 const filteredProcesses = computed(() =>
   processes.value.filter((process) => {
@@ -188,9 +190,9 @@ function editProcess(process: ProcurementProcess) {
   draft.description = process.description ?? "";
   draft.modality = process.modality;
   draft.status = process.status;
-  draft.publishedAt = toDateTimeLocalInput(process.publishedAt);
-  draft.openedAt = toDateTimeLocalInput(process.openedAt);
-  draft.homologatedAt = toDateTimeLocalInput(process.homologatedAt);
+  draft.publishedAt = toDateInput(process.publishedAt);
+  draft.openedAt = toDateInput(process.openedAt);
+  draft.homologatedAt = toDateInput(process.homologatedAt);
   draft.notes = process.notes ?? "";
   feedbackMessage.value = "";
 }
@@ -229,9 +231,9 @@ async function saveProcess() {
     title: draft.title,
     description: draft.description || undefined,
     status: draft.status,
-    publishedAt: toIsoDateTime(draft.publishedAt),
-    openedAt: toIsoDateTime(draft.openedAt),
-    homologatedAt: toIsoDateTime(draft.homologatedAt),
+    publishedAt: toIsoDateStartOfDay(draft.publishedAt),
+    openedAt: toIsoDateStartOfDay(draft.openedAt),
+    homologatedAt: toIsoDateStartOfDay(draft.homologatedAt),
     notes: draft.notes || undefined,
   };
 
@@ -274,6 +276,160 @@ async function saveProcess() {
       error instanceof ApiError
         ? error.message
         : "Não foi possível salvar o certame.",
+      "error",
+    );
+  } finally {
+    isSubmitting.value = false;
+  }
+}
+
+function promptDateForStatus(status: ProcurementStatus, currentValue?: string | null) {
+  const labels: Partial<Record<ProcurementStatus, string>> = {
+    PUBLISHED: "Informe a data de publicação (AAAA-MM-DD):",
+    OPEN: "Informe a data de abertura (AAAA-MM-DD):",
+    APPROVED: "Informe a data de aprovação (AAAA-MM-DD):",
+  };
+
+  const promptLabel = labels[status];
+
+  if (!promptLabel) {
+    return "";
+  }
+
+  const today = new Date();
+  const fallback = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+  const suggested = currentValue ? toDateInput(currentValue) : fallback;
+  const value = window.prompt(promptLabel, suggested);
+
+  if (!value) {
+    return null;
+  }
+
+  const isValidDate = /^\d{4}-\d{2}-\d{2}$/.test(value);
+  if (!isValidDate) {
+    setFeedback("Use o formato AAAA-MM-DD para informar a data.", "error");
+    return null;
+  }
+
+  return value;
+}
+
+function applyUpdatedProcess(updated: ProcurementProcess) {
+  processes.value = processes.value.map((process) =>
+    process.id === updated.id ? updated : process,
+  );
+
+  if (selectedProcessId.value === updated.id) {
+    editProcess(updated);
+  }
+}
+
+async function advanceProcess(process: ProcurementProcess) {
+  if (!auth.accessToken || !canEdit.value) {
+    return;
+  }
+
+  const nextStatus = nextWorkflowStatus(process.status);
+
+  if (!nextStatus) {
+    return;
+  }
+
+  isSubmitting.value = true;
+
+  const payload: Record<string, string> = {
+    status: nextStatus,
+  };
+
+  const promptedDate = promptDateForStatus(
+    nextStatus,
+    nextStatus === "PUBLISHED"
+      ? process.publishedAt
+      : nextStatus === "OPEN"
+        ? process.openedAt
+        : process.homologatedAt,
+  );
+
+  if (
+    (nextStatus === "PUBLISHED" ||
+      nextStatus === "OPEN" ||
+      nextStatus === "APPROVED") &&
+    !promptedDate
+  ) {
+    isSubmitting.value = false;
+    return;
+  }
+
+  if (nextStatus === "PUBLISHED" && promptedDate) {
+    payload.publishedAt = toIsoDateStartOfDay(promptedDate)!;
+  }
+
+  if (nextStatus === "OPEN" && promptedDate) {
+    payload.openedAt = toIsoDateStartOfDay(promptedDate)!;
+  }
+
+  if (nextStatus === "APPROVED" && promptedDate) {
+    payload.homologatedAt = toIsoDateStartOfDay(promptedDate)!;
+  }
+
+  try {
+    const updated = await apiRequest<ProcurementProcess>(
+      `/procurement-processes/${process.id}`,
+      {
+        method: "PUT",
+        token: auth.accessToken,
+        body: payload,
+      },
+    );
+
+    applyUpdatedProcess(updated);
+    setFeedback(
+      `Certame ${process.number} avançado para ${labelForProcurementStatus(updated.status)}.`,
+    );
+  } catch (error) {
+    setFeedback(
+      error instanceof ApiError
+        ? error.message
+        : "Não foi possível avançar o certame.",
+      "error",
+    );
+  } finally {
+    isSubmitting.value = false;
+  }
+}
+
+async function cancelProcess(process: ProcurementProcess) {
+  if (!auth.accessToken || !canEdit.value) {
+    return;
+  }
+
+  const confirmed = window.confirm(
+    `Cancelar o certame ${process.number}? Esta ação encerra o fluxo de seleção.`,
+  );
+
+  if (!confirmed) {
+    return;
+  }
+
+  isSubmitting.value = true;
+
+  try {
+    const updated = await apiRequest<ProcurementProcess>(
+      `/procurement-processes/${process.id}`,
+      {
+        method: "PUT",
+        token: auth.accessToken,
+        body: { status: "CANCELLED" },
+      },
+    );
+
+    applyUpdatedProcess(updated);
+    setFeedback(`Certame ${process.number} cancelado com sucesso.`);
+  } catch (error) {
+    setFeedback(
+      error instanceof ApiError
+        ? error.message
+        : "Não foi possível cancelar o certame.",
       "error",
     );
   } finally {
@@ -363,9 +519,27 @@ onMounted(loadProcesses);
                 </td>
                 <td class="users-actions">
                   <button
+                    v-if="nextWorkflowStatus(process.status)"
                     class="table-action"
                     type="button"
-                    :disabled="!canEdit"
+                    :disabled="!canEdit || isSubmitting"
+                    @click="advanceProcess(process)"
+                  >
+                    Avançar
+                  </button>
+                  <button
+                    v-if="process.status !== 'CANCELLED' && process.status !== 'CLOSED'"
+                    class="table-action table-action--danger"
+                    type="button"
+                    :disabled="!canEdit || isSubmitting"
+                    @click="cancelProcess(process)"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    class="table-action"
+                    type="button"
+                    :disabled="!canEdit || isSubmitting"
                     @click="editProcess(process)"
                   >
                     Editar
@@ -409,6 +583,7 @@ onMounted(loadProcesses);
             <input
               v-model="draft.number"
               type="text"
+              placeholder="Ex.: PP-2026-014"
               required
               :disabled="!canEdit || !canEditNumberAndModality"
             />
@@ -416,7 +591,13 @@ onMounted(loadProcesses);
 
           <label class="field">
             <span>Título</span>
-            <input v-model="draft.title" type="text" required :disabled="!canEdit" />
+            <input
+              v-model="draft.title"
+              type="text"
+              placeholder="Ex.: Pesquisa de preços para assistência médica"
+              required
+              :disabled="!canEdit"
+            />
           </label>
 
           <label class="field">
@@ -450,7 +631,7 @@ onMounted(loadProcesses);
               <span>Publicado em</span>
               <input
                 v-model="draft.publishedAt"
-                type="datetime-local"
+                type="date"
                 :disabled="!canEdit || !canEditPublishedAt"
               />
             </label>
@@ -459,7 +640,7 @@ onMounted(loadProcesses);
               <span>Abertura</span>
               <input
                 v-model="draft.openedAt"
-                type="datetime-local"
+                type="date"
                 :disabled="!canEdit || !canEditOpenedAt"
               />
             </label>
@@ -469,19 +650,29 @@ onMounted(loadProcesses);
             <span>Aprovação</span>
             <input
               v-model="draft.homologatedAt"
-              type="datetime-local"
+              type="date"
               :disabled="!canEdit || !canEditHomologatedAt"
             />
           </label>
 
           <label class="field">
             <span>Descrição</span>
-            <textarea v-model="draft.description" rows="3" :disabled="!canEdit" />
+            <textarea
+              v-model="draft.description"
+              rows="3"
+              placeholder="Contexto resumido do processo de seleção."
+              :disabled="!canEdit"
+            />
           </label>
 
           <label class="field">
             <span>Observações</span>
-            <textarea v-model="draft.notes" rows="3" :disabled="!canEdit" />
+            <textarea
+              v-model="draft.notes"
+              rows="3"
+              placeholder="Anotações internas para acompanhamento do certame."
+              :disabled="!canEdit"
+            />
           </label>
 
           <p

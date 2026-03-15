@@ -366,6 +366,7 @@ onMounted(loadProducts);
             <input
               v-model="draft.name"
               type="text"
+              placeholder="Ex.: Assistência médica integral"
               required
               :disabled="!canEdit || identityLocked"
             />
@@ -399,7 +400,12 @@ onMounted(loadProducts);
 
           <label class="field">
             <span>Observações</span>
-            <textarea v-model="draft.notes" rows="4" :disabled="!canEdit" />
+            <textarea
+              v-model="draft.notes"
+              rows="4"
+              placeholder="Complementos operacionais, limites ou observações úteis."
+              :disabled="!canEdit"
+            />
           </label>
 
           <label v-if="isEditing" class="toggle-field">

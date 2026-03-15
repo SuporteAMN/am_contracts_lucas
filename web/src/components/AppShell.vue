@@ -94,9 +94,9 @@ async function handleLogout() {
 
       <section class="shell__spotlight">
         <p class="shell__spotlight-label">Momento do produto</p>
-        <strong>MVP operacional em consolidação</strong>
+        <strong>MVP operacional em evolução guiada pelo uso</strong>
         <span>
-          Contratos, certames, usuários e catálogos já convivem no mesmo shell.
+          Contratos, certames, usuários, catálogos e auditoria já convivem no mesmo shell.
         </span>
       </section>
     </aside>
