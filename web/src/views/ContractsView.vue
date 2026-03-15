@@ -105,7 +105,7 @@ function procurementLabel(id?: string | null) {
   const process = procurementProcesses.value.find((item) => item.id === id);
 
   if (!process) {
-    return "Certame nao carregado";
+    return "Certame não carregado";
   }
 
   return `${process.number} - ${process.title}`;
@@ -165,7 +165,7 @@ async function loadContracts() {
     setFeedback(
       error instanceof ApiError
         ? error.message
-        : "Nao foi possivel carregar os contratos.",
+        : "Não foi possível carregar os contratos.",
       "error",
     );
   } finally {
@@ -222,7 +222,7 @@ async function saveContract() {
     setFeedback(
       error instanceof ApiError
         ? error.message
-        : "Nao foi possivel salvar o contrato.",
+        : "Não foi possível salvar o contrato.",
       "error",
     );
   } finally {
@@ -238,10 +238,10 @@ onMounted(loadContracts);
     <section class="panel-card module-hero">
       <div>
         <p class="users-section-label">Contratos</p>
-        <h4>Base contratual com vigencia, status e vinculo com certames</h4>
+        <h4>Base contratual com vigência, status e vínculo com certames</h4>
         <span>
           Cadastre contratos principais ou vinculados e avance para o detalhe
-          operacional com partes, produtos, aditivos e documentos.
+          operacional com partes, serviços, aditivos e documentos.
         </span>
       </div>
     </section>
@@ -266,7 +266,7 @@ onMounted(loadContracts);
         <div class="users-toolbar">
           <label class="field users-toolbar__field">
             <span>Buscar</span>
-            <input v-model="filters.search" type="text" placeholder="Numero ou titulo" />
+            <input v-model="filters.search" type="text" placeholder="Número ou título" />
           </label>
 
           <label class="field users-toolbar__field">
@@ -297,9 +297,9 @@ onMounted(loadContracts);
                 <th>Contrato</th>
                 <th>Tipo</th>
                 <th>Status</th>
-                <th>Vigencia</th>
+                  <th>Vigência</th>
                 <th>Certame</th>
-                <th>Acoes</th>
+                  <th>Ações</th>
               </tr>
             </thead>
             <tbody>
@@ -348,7 +348,7 @@ onMounted(loadContracts);
 
         <form class="users-form" @submit.prevent="saveContract">
           <label class="field">
-            <span>Numero</span>
+            <span>Número</span>
             <input v-model="draft.contractNumber" type="text" required :disabled="!canEdit" />
           </label>
 
@@ -424,18 +424,18 @@ onMounted(loadContracts);
           </label>
 
           <label class="field">
-            <span>Descricao</span>
+            <span>Descrição</span>
             <textarea v-model="draft.description" rows="3" :disabled="!canEdit" />
           </label>
 
           <label class="field">
-            <span>Observacoes</span>
+            <span>Observações</span>
             <textarea v-model="draft.notes" rows="3" :disabled="!canEdit" />
           </label>
 
           <div class="users-form__actions">
             <button class="primary-button" type="submit" :disabled="isSubmitting || !canEdit">
-              {{ isSubmitting ? "Salvando..." : isEditing ? "Salvar alteracoes" : "Cadastrar contrato" }}
+                {{ isSubmitting ? "Salvando..." : isEditing ? "Salvar alterações" : "Cadastrar contrato" }}
             </button>
             <button class="ghost-button" type="button" @click="resetForm">
               Limpar
@@ -446,7 +446,7 @@ onMounted(loadContracts);
         <div class="side-note-card">
           <p class="users-section-label">Fluxo operacional</p>
           <span>
-            A gestao de partes, produtos, aditivos e documentos fica centralizada
+            A gestão de partes, serviços, aditivos e documentos fica centralizada
             no detalhe do contrato.
           </span>
         </div>

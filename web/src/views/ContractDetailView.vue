@@ -183,7 +183,7 @@ async function loadDetail() {
         : 1;
   } catch (error) {
     setFeedback(
-      error instanceof ApiError ? error.message : "Nao foi possivel carregar o contrato.",
+      error instanceof ApiError ? error.message : "Não foi possível carregar o contrato.",
       "error",
     );
   } finally {
@@ -212,7 +212,7 @@ async function createParty() {
     partyDraft.signOrder = "";
     setFeedback("Parte vinculada com sucesso.");
   } catch (error) {
-    setFeedback(error instanceof ApiError ? error.message : "Nao foi possivel vincular a parte.", "error");
+    setFeedback(error instanceof ApiError ? error.message : "Não foi possível vincular a parte.", "error");
   } finally {
     isSubmitting.value = false;
   }
@@ -229,7 +229,7 @@ async function removeParty(party: ContractParty) {
     parties.value = parties.value.filter((item) => item.id !== party.id);
     setFeedback("Parte removida do contrato.");
   } catch (error) {
-    setFeedback(error instanceof ApiError ? error.message : "Nao foi possivel remover a parte.", "error");
+    setFeedback(error instanceof ApiError ? error.message : "Não foi possível remover a parte.", "error");
   }
 }
 
@@ -244,9 +244,9 @@ async function createProductLink() {
     });
     productLinks.value = [created, ...productLinks.value];
     productDraft.productId = "";
-    setFeedback("Produto vinculado ao contrato.");
+    setFeedback("Serviço vinculado ao contrato.");
   } catch (error) {
-    setFeedback(error instanceof ApiError ? error.message : "Nao foi possivel vincular o produto.", "error");
+    setFeedback(error instanceof ApiError ? error.message : "Não foi possível vincular o serviço.", "error");
   } finally {
     isSubmitting.value = false;
   }
@@ -260,9 +260,9 @@ async function removeProduct(productId: string) {
       token: auth.accessToken,
     });
     productLinks.value = productLinks.value.filter((item) => item.productId !== productId);
-    setFeedback("Produto desvinculado do contrato.");
+    setFeedback("Serviço desvinculado do contrato.");
   } catch (error) {
-    setFeedback(error instanceof ApiError ? error.message : "Nao foi possivel remover o produto.", "error");
+    setFeedback(error instanceof ApiError ? error.message : "Não foi possível remover o serviço.", "error");
   }
 }
 
@@ -295,7 +295,7 @@ async function createAmendment() {
     amendmentDraft.notes = "";
     setFeedback("Aditivo cadastrado com sucesso.");
   } catch (error) {
-    setFeedback(error instanceof ApiError ? error.message : "Nao foi possivel cadastrar o aditivo.", "error");
+    setFeedback(error instanceof ApiError ? error.message : "Não foi possível cadastrar o aditivo.", "error");
   } finally {
     isSubmitting.value = false;
   }
@@ -344,7 +344,7 @@ async function createDocument(target: "contract" | "amendment", amendmentId?: st
       setFeedback("Documento do aditivo cadastrado.");
     }
   } catch (error) {
-    setFeedback(error instanceof ApiError ? error.message : "Nao foi possivel cadastrar o documento.", "error");
+    setFeedback(error instanceof ApiError ? error.message : "Não foi possível cadastrar o documento.", "error");
   } finally {
     isSubmitting.value = false;
   }
@@ -372,7 +372,7 @@ async function updateDocumentStatus(documentId: string, action: "archive" | "del
     }
     setFeedback(action === "archive" ? "Documento arquivado." : "Documento marcado como excluido.");
   } catch (error) {
-    setFeedback(error instanceof ApiError ? error.message : "Nao foi possivel atualizar o documento.", "error");
+    setFeedback(error instanceof ApiError ? error.message : "Não foi possível atualizar o documento.", "error");
   }
 }
 
@@ -386,7 +386,7 @@ onMounted(loadDetail);
         <p class="users-section-label">Contrato</p>
         <h3>{{ contract.contractNumber }} - {{ contract.title }}</h3>
         <p class="dashboard-hero__text contract-detail-text">
-          {{ contract.description || "Centro operacional para acompanhar vigencia, partes, produtos, aditivos e documentos do contrato." }}
+          {{ contract.description || "Centro operacional para acompanhar vigência, partes, serviços, aditivos e documentos do contrato." }}
         </p>
       </div>
       <div class="contract-hero-grid">
@@ -396,14 +396,14 @@ onMounted(loadDetail);
           <span>{{ labelForContractType(contract.contractType) }}</span>
         </article>
         <article class="summary-card">
-          <p>Vigencia</p>
+          <p>Vigência</p>
           <h4>{{ formatDate(contract.startDate) }}</h4>
           <span>ate {{ formatDate(contract.endDate) }}</span>
         </article>
         <article class="summary-card">
           <p>Atualizado</p>
           <h4>{{ formatDateTime(contract.updatedAt) }}</h4>
-          <span>{{ contract.statusReason || "Sem observacao adicional" }}</span>
+          <span>{{ contract.statusReason || "Sem observação adicional" }}</span>
         </article>
       </div>
     </section>
@@ -413,9 +413,9 @@ onMounted(loadDetail);
     </p>
 
     <nav class="detail-tabs">
-      <button type="button" class="detail-tab" :class="{ 'detail-tab--active': activeTab === 'overview' }" @click="activeTab = 'overview'">Visao geral</button>
+      <button type="button" class="detail-tab" :class="{ 'detail-tab--active': activeTab === 'overview' }" @click="activeTab = 'overview'">Visão geral</button>
       <button type="button" class="detail-tab" :class="{ 'detail-tab--active': activeTab === 'parties' }" @click="activeTab = 'parties'">Partes</button>
-      <button type="button" class="detail-tab" :class="{ 'detail-tab--active': activeTab === 'products' }" @click="activeTab = 'products'">Produtos</button>
+      <button type="button" class="detail-tab" :class="{ 'detail-tab--active': activeTab === 'products' }" @click="activeTab = 'products'">Serviços</button>
       <button type="button" class="detail-tab" :class="{ 'detail-tab--active': activeTab === 'amendments' }" @click="activeTab = 'amendments'">Aditivos</button>
       <button type="button" class="detail-tab" :class="{ 'detail-tab--active': activeTab === 'documents' }" @click="activeTab = 'documents'">Documentos</button>
     </nav>
@@ -432,7 +432,7 @@ onMounted(loadDetail);
           <div><strong>Inicio:</strong> {{ contract ? formatDate(contract.startDate) : "-" }}</div>
           <div><strong>Fim:</strong> {{ contract ? formatDate(contract.endDate) : "-" }}</div>
           <div><strong>Encerramento:</strong> {{ contract ? formatDate(contract.terminatedAt) : "-" }}</div>
-          <div><strong>Observacoes:</strong> {{ contract?.notes || "-" }}</div>
+          <div><strong>Observações:</strong> {{ contract?.notes || "-" }}</div>
         </div>
       </article>
       <article class="panel-card panel-card--accent">
@@ -442,8 +442,8 @@ onMounted(loadDetail);
         </div>
         <div class="module-stack">
           <div class="module-item"><div><strong>Partes</strong><span>Entidades participantes.</span></div><em>{{ parties.length }}</em></div>
-          <div class="module-item"><div><strong>Produtos</strong><span>Itens vinculados ao contrato.</span></div><em>{{ productLinks.length }}</em></div>
-          <div class="module-item"><div><strong>Aditivos</strong><span>Alteracoes formais registradas.</span></div><em>{{ amendments.length }}</em></div>
+          <div class="module-item"><div><strong>Serviços</strong><span>Itens vinculados ao contrato.</span></div><em>{{ productLinks.length }}</em></div>
+          <div class="module-item"><div><strong>Aditivos</strong><span>Alterações formais registradas.</span></div><em>{{ amendments.length }}</em></div>
           <div class="module-item"><div><strong>Documentos</strong><span>PDFs e anexos ativos.</span></div><em>{{ documents.length }}</em></div>
         </div>
       </article>
@@ -464,7 +464,7 @@ onMounted(loadDetail);
                 <th>Parceiro</th>
                 <th>Papel</th>
                 <th>Assinatura</th>
-                <th>Acoes</th>
+                <th>Ações</th>
               </tr>
             </thead>
             <tbody>
@@ -492,7 +492,7 @@ onMounted(loadDetail);
       <aside class="panel-card users-form-card">
         <div class="panel-card__header">
           <p class="users-section-label">Nova parte</p>
-          <h4>Vinculacao de parceiro ao contrato</h4>
+          <h4>Vinculação de parceiro ao contrato</h4>
         </div>
         <form class="users-form" @submit.prevent="createParty">
           <label class="field">
@@ -535,7 +535,7 @@ onMounted(loadDetail);
       <article class="panel-card users-table-card">
         <div class="users-table-header">
           <div>
-            <p class="users-section-label">Produtos vinculados</p>
+            <p class="users-section-label">Serviços vinculados</p>
             <h4>{{ productLinks.length }} registros</h4>
           </div>
         </div>
@@ -543,10 +543,10 @@ onMounted(loadDetail);
           <table class="users-table">
             <thead>
               <tr>
-                <th>Produto</th>
+                <th>Serviço</th>
                 <th>Categoria</th>
                 <th>Incluido em</th>
-                <th>Acoes</th>
+                <th>Ações</th>
               </tr>
             </thead>
             <tbody>
@@ -571,11 +571,11 @@ onMounted(loadDetail);
       <aside class="panel-card users-form-card">
         <div class="panel-card__header">
           <p class="users-section-label">Novo vinculo</p>
-          <h4>Associar produto ao contrato</h4>
+          <h4>Associar serviço ao contrato</h4>
         </div>
         <form class="users-form" @submit.prevent="createProductLink">
           <label class="field">
-            <span>Produto</span>
+            <span>Serviço</span>
             <select v-model="productDraft.productId" class="select-field" required :disabled="!canEdit">
               <option value="">Selecione</option>
               <option v-for="product in availableProducts" :key="product.id" :value="product.id">
@@ -585,7 +585,7 @@ onMounted(loadDetail);
           </label>
           <div class="users-form__actions">
             <button class="primary-button" type="submit" :disabled="isSubmitting || !canEdit">
-              Vincular produto
+              Vincular serviço
             </button>
           </div>
         </form>
@@ -596,12 +596,12 @@ onMounted(loadDetail);
       <article class="panel-card">
         <div class="panel-card__header">
           <p class="users-section-label">Novo aditivo</p>
-          <h4>Registrar alteracao formal do contrato</h4>
+          <h4>Registrar alteração formal do contrato</h4>
         </div>
         <form class="users-form" @submit.prevent="createAmendment">
           <div class="form-grid form-grid--triple">
             <label class="field">
-              <span>Numero</span>
+              <span>Número</span>
               <input v-model="amendmentDraft.amendmentNumber" type="number" min="1" required :disabled="!canEdit" />
             </label>
             <label class="field">
@@ -623,16 +623,16 @@ onMounted(loadDetail);
               <input v-model="amendmentDraft.signedAt" type="datetime-local" :disabled="!canEdit" />
             </label>
             <label class="field">
-              <span>Vigencia</span>
+              <span>Vigência</span>
               <input v-model="amendmentDraft.effectiveDate" type="datetime-local" :disabled="!canEdit" />
             </label>
           </div>
           <label class="field">
-            <span>Descricao</span>
+            <span>Descrição</span>
             <textarea v-model="amendmentDraft.description" rows="3" :disabled="!canEdit" />
           </label>
           <label class="field">
-            <span>Observacoes</span>
+            <span>Observações</span>
             <textarea v-model="amendmentDraft.notes" rows="3" :disabled="!canEdit" />
           </label>
           <div class="users-form__actions">
@@ -650,14 +650,14 @@ onMounted(loadDetail);
             <h4>{{ amendment.title }}</h4>
             <span>
               {{ labelForAmendmentType(amendment.amendmentType) }} | Assinado em
-              {{ formatDate(amendment.signedAt) }} | Vigencia {{ formatDate(amendment.effectiveDate) }}
+              {{ formatDate(amendment.signedAt) }} | Vigência {{ formatDate(amendment.effectiveDate) }}
             </span>
           </div>
         </div>
 
         <div class="detail-subsection">
-          <strong>Descricao</strong>
-          <span>{{ amendment.description || "Sem descricao adicional." }}</span>
+          <strong>Descrição</strong>
+          <span>{{ amendment.description || "Sem descrição adicional." }}</span>
         </div>
 
         <div class="users-table-wrap">
@@ -668,7 +668,7 @@ onMounted(loadDetail);
                 <th>Tipo</th>
                 <th>Status</th>
                 <th>Upload</th>
-                <th>Acoes</th>
+                <th>Ações</th>
               </tr>
             </thead>
             <tbody>
@@ -719,7 +719,7 @@ onMounted(loadDetail);
             </select>
           </label>
           <label class="field">
-            <span>Descricao</span>
+            <span>Descrição</span>
             <textarea v-model="amendmentDocumentDrafts[amendment.id].description" rows="2" :disabled="!canEdit" />
           </label>
           <button class="ghost-button" type="submit" :disabled="isSubmitting || !canEdit">
@@ -745,7 +745,7 @@ onMounted(loadDetail);
                 <th>Tipo</th>
                 <th>Status</th>
                 <th>Upload</th>
-                <th>Acoes</th>
+                <th>Ações</th>
               </tr>
             </thead>
             <tbody>
@@ -798,7 +798,7 @@ onMounted(loadDetail);
             </select>
           </label>
           <label class="field">
-            <span>Descricao</span>
+            <span>Descrição</span>
             <textarea v-model="documentDraft.description" rows="2" :disabled="!canEdit" />
           </label>
           <button class="primary-button" type="submit" :disabled="isSubmitting || !canEdit">

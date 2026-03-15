@@ -43,7 +43,7 @@ const draft = reactive({
   number: "",
   title: "",
   description: "",
-  modality: "TENDER" as ProcurementModality,
+  modality: "PRICE_RESEARCH" as ProcurementModality,
   status: "PLANNED" as ProcurementStatus,
   publishedAt: "",
   openedAt: "",
@@ -86,7 +86,7 @@ function resetForm() {
   draft.number = "";
   draft.title = "";
   draft.description = "";
-  draft.modality = "TENDER";
+  draft.modality = "PRICE_RESEARCH";
   draft.status = "PLANNED";
   draft.publishedAt = "";
   draft.openedAt = "";
@@ -123,7 +123,7 @@ async function loadProcesses() {
     setFeedback(
       error instanceof ApiError
         ? error.message
-        : "Nao foi possivel carregar os certames.",
+        : "Não foi possível carregar os certames.",
       "error",
     );
   } finally {
@@ -180,7 +180,7 @@ async function saveProcess() {
     setFeedback(
       error instanceof ApiError
         ? error.message
-        : "Nao foi possivel salvar o certame.",
+        : "Não foi possível salvar o certame.",
       "error",
     );
   } finally {
@@ -196,9 +196,9 @@ onMounted(loadProcesses);
     <section class="panel-card module-hero">
       <div>
         <p class="users-section-label">Certames</p>
-        <h4>Gestao do ciclo licitatorio com fases e datas de referencia</h4>
+        <h4>Gestão do ciclo do certame com fases e datas de referência</h4>
         <span>
-          Cadastre, acompanhe e ajuste os processos licitatorios que podem
+          Cadastre, acompanhe e ajuste os processos de seleção que podem
           originar os contratos da base institucional.
         </span>
       </div>
@@ -216,7 +216,7 @@ onMounted(loadProcesses);
       <article class="panel-card users-table-card">
         <div class="users-table-header">
           <div>
-            <p class="users-section-label">Processos licitatorios</p>
+            <p class="users-section-label">Processos de seleção</p>
             <h4>{{ isLoading ? "Carregando..." : `${filteredProcesses.length} registros` }}</h4>
           </div>
         </div>
@@ -224,7 +224,7 @@ onMounted(loadProcesses);
         <div class="users-toolbar">
           <label class="field users-toolbar__field">
             <span>Buscar</span>
-            <input v-model="filters.search" type="text" placeholder="Numero ou titulo" />
+            <input v-model="filters.search" type="text" placeholder="Número ou título" />
           </label>
 
           <label class="field users-toolbar__field">
@@ -260,7 +260,7 @@ onMounted(loadProcesses);
                 <th>Status</th>
                 <th>Modalidade</th>
                 <th>Datas</th>
-                <th>Acoes</th>
+                <th>Ações</th>
               </tr>
             </thead>
             <tbody>
@@ -274,7 +274,7 @@ onMounted(loadProcesses);
                 <td>
                   <strong>Publicado: {{ formatDate(process.publishedAt) }}</strong>
                   <span>Abertura: {{ formatDate(process.openedAt) }}</span>
-                  <span>Aprovacao: {{ formatDate(process.homologatedAt) }}</span>
+                  <span>Aprovação: {{ formatDate(process.homologatedAt) }}</span>
                 </td>
                 <td class="users-actions">
                   <button
@@ -301,17 +301,17 @@ onMounted(loadProcesses);
           <p class="users-section-label">
             {{ isEditing ? "Editar certame" : "Novo certame" }}
           </p>
-          <h4>{{ canEdit ? "Cadastro e manutencao" : "Consulta somente leitura" }}</h4>
+          <h4>{{ canEdit ? "Cadastro e manutenção" : "Consulta somente leitura" }}</h4>
         </div>
 
         <form class="users-form" @submit.prevent="saveProcess">
           <label class="field">
-            <span>Numero</span>
+            <span>Número</span>
             <input v-model="draft.number" type="text" required :disabled="!canEdit" />
           </label>
 
           <label class="field">
-            <span>Titulo</span>
+            <span>Título</span>
             <input v-model="draft.title" type="text" required :disabled="!canEdit" />
           </label>
 
@@ -350,23 +350,23 @@ onMounted(loadProcesses);
           </div>
 
           <label class="field">
-            <span>Aprovacao</span>
+            <span>Aprovação</span>
             <input v-model="draft.homologatedAt" type="datetime-local" :disabled="!canEdit" />
           </label>
 
           <label class="field">
-            <span>Descricao</span>
+            <span>Descrição</span>
             <textarea v-model="draft.description" rows="3" :disabled="!canEdit" />
           </label>
 
           <label class="field">
-            <span>Observacoes</span>
+            <span>Observações</span>
             <textarea v-model="draft.notes" rows="3" :disabled="!canEdit" />
           </label>
 
           <div class="users-form__actions">
             <button class="primary-button" type="submit" :disabled="isSubmitting || !canEdit">
-              {{ isSubmitting ? "Salvando..." : isEditing ? "Salvar alteracoes" : "Cadastrar certame" }}
+              {{ isSubmitting ? "Salvando..." : isEditing ? "Salvar alterações" : "Cadastrar certame" }}
             </button>
             <button class="ghost-button" type="button" @click="resetForm">
               Limpar

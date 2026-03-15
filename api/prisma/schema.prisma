@@ -43,6 +43,7 @@ enum ProductCategory {
 }
 
 enum ProcurementModality {
+  PRICE_RESEARCH
   TENDER
   QUOTATION
   CALL_FOR_PROPOSALS

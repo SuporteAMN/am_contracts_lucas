@@ -24,7 +24,7 @@ async function submit() {
     await router.push(auth.mustUpdatePassword ? "/change-password" : "/");
   } catch (error) {
     errorMessage.value =
-      error instanceof ApiError ? error.message : "Nao foi possivel entrar.";
+      error instanceof ApiError ? error.message : "Não foi possível entrar.";
   } finally {
     isSubmitting.value = false;
   }
@@ -34,22 +34,25 @@ async function submit() {
 <template>
   <div class="auth-layout">
     <section class="auth-hero">
-      <div class="auth-hero__overlay" />
-      <img class="auth-hero__logo" src="/logo-amn.png" alt="AMN" />
-      <p class="auth-hero__eyebrow">Abrigo do Marinheiro</p>
       <div class="auth-hero__signature">
         <img src="/logo-admirabilis.png" alt="AdMirabilis" />
         <span>AdMirabilis Contracts</span>
       </div>
-      <h1>Contratos, certames e documentos em um painel mais claro e mais fluido.</h1>
+      <div class="auth-hero__overlay" />
+      <img class="auth-hero__logo" src="/logo-amn.png" alt="AMN" />
+      <p class="auth-hero__eyebrow">
+        Um mar de benefícios para a Família Naval
+      </p>
+      <h1>Sistema de Gestão de Contratos</h1>
       <p class="auth-hero__text">
         O novo frontend preserva a identidade institucional da AMN, mas com uma
-        experiencia mais leve, agradavel e orientada a operacao diaria.
+        experiência mais leve, agradável e orientada à operação diária.
       </p>
       <div class="auth-hero__chips">
-        <span>JWT + refresh token</span>
-        <span>Politica de senhas</span>
-        <span>Governanca contratual</span>
+        <span>Contratos</span>
+        <span>Certames</span>
+        <span>Serviços</span>
+        <span>Parceiros</span>
       </div>
     </section>
 
@@ -63,7 +66,12 @@ async function submit() {
 
         <label class="field">
           <span>E-mail</span>
-          <input v-model="form.email" type="email" placeholder="voce@amn.org.br" required />
+          <input
+            v-model="form.email"
+            type="email"
+            placeholder="voce@abrigo.org.br"
+            required
+          />
         </label>
 
         <label class="field">
@@ -85,7 +93,7 @@ async function submit() {
         </button>
 
         <p class="auth-card__footer">
-          Se sua senha estiver temporaria ou expirada, o sistema solicitara a
+          Se sua senha estiver temporária ou expirada, o sistema solicitará a
           troca no primeiro acesso.
         </p>
         <p class="auth-card__signature">

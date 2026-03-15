@@ -87,7 +87,7 @@ async function loadProducts() {
     setFeedback(
       error instanceof ApiError
         ? error.message
-        : "Nao foi possivel carregar os produtos.",
+        : "Não foi possível carregar os produtos.",
       "error",
     );
   } finally {
@@ -115,13 +115,13 @@ async function createProduct() {
     });
 
     products.value = [created, ...products.value];
-    setFeedback("Produto cadastrado com sucesso.");
+      setFeedback("Serviço cadastrado com sucesso.");
     resetForm();
   } catch (error) {
     setFeedback(
       error instanceof ApiError
         ? error.message
-        : "Nao foi possivel cadastrar o produto.",
+        : "Não foi possível cadastrar o serviço.",
       "error",
     );
   } finally {
@@ -136,11 +136,11 @@ onMounted(loadProducts);
   <AppShell>
     <section class="panel-card module-hero">
       <div>
-        <p class="users-section-label">Produtos</p>
-        <h4>Portfolio contratual para saude, seguro, beneficios e servicos</h4>
+        <p class="users-section-label">Serviços</p>
+        <h4>Portfólio contratual para saúde, seguro, benefícios e serviços</h4>
         <span>
-          Organize os produtos disponiveis para compor os contratos e manter a
-          base pronta para vinculacao operacional.
+          Organize os serviços disponíveis para compor os contratos e manter a
+          base pronta para vinculação operacional.
         </span>
       </div>
     </section>
@@ -157,7 +157,7 @@ onMounted(loadProducts);
       <article class="panel-card users-table-card">
         <div class="users-table-header">
           <div>
-            <p class="users-section-label">Catalogo de produtos</p>
+              <p class="users-section-label">Catálogo de serviços</p>
             <h4>{{ isLoading ? "Carregando..." : `${filteredProducts.length} registros` }}</h4>
           </div>
         </div>
@@ -165,7 +165,7 @@ onMounted(loadProducts);
         <div class="users-toolbar">
           <label class="field users-toolbar__field">
             <span>Buscar</span>
-            <input v-model="filters.search" type="text" placeholder="Nome ou observacao" />
+            <input v-model="filters.search" type="text" placeholder="Nome ou observação" />
           </label>
 
           <label class="field users-toolbar__field">
@@ -196,7 +196,7 @@ onMounted(loadProducts);
           <table class="users-table">
             <thead>
               <tr>
-                <th>Produto</th>
+                  <th>Serviço</th>
                 <th>Categoria</th>
                 <th>Status</th>
                 <th>Atualizado</th>
@@ -206,7 +206,7 @@ onMounted(loadProducts);
               <tr v-for="product in filteredProducts" :key="product.id">
                 <td>
                   <strong>{{ product.name }}</strong>
-                  <span>{{ product.notes || "Sem observacoes adicionais" }}</span>
+                  <span>{{ product.notes || "Sem observações adicionais" }}</span>
                 </td>
                 <td>{{ labelForProductCategory(product.category) }}</td>
                 <td>
@@ -223,14 +223,14 @@ onMounted(loadProducts);
           </table>
 
           <div v-if="!isLoading && filteredProducts.length === 0" class="users-empty-state">
-            Nenhum produto encontrado com os filtros atuais.
+              Nenhum serviço encontrado com os filtros atuais.
           </div>
         </div>
       </article>
 
       <aside class="panel-card users-form-card">
         <div class="panel-card__header">
-          <p class="users-section-label">Novo produto</p>
+          <p class="users-section-label">Novo serviço</p>
           <h4>{{ canEdit ? "Cadastro operacional" : "Consulta somente leitura" }}</h4>
         </div>
 
@@ -254,13 +254,13 @@ onMounted(loadProducts);
           </label>
 
           <label class="field">
-            <span>Observacoes</span>
+            <span>Observações</span>
             <textarea v-model="draft.notes" rows="4" :disabled="!canEdit" />
           </label>
 
           <div class="users-form__actions">
             <button class="primary-button" type="submit" :disabled="isSubmitting || !canEdit">
-              {{ isSubmitting ? "Salvando..." : "Cadastrar produto" }}
+              {{ isSubmitting ? "Salvando..." : "Cadastrar serviço" }}
             </button>
             <button class="ghost-button" type="button" @click="resetForm">
               Limpar

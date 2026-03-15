@@ -139,7 +139,7 @@ async function loadUsers() {
     setFeedback(
       error instanceof ApiError
         ? error.message
-        : "Nao foi possivel carregar os usuarios.",
+        : "Não foi possível carregar os usuários.",
       "error",
     );
   } finally {
@@ -174,7 +174,7 @@ async function saveUser() {
       users.value = users.value.map((user) =>
         user.id === updatedUser.id ? updatedUser : user,
       );
-      setFeedback("Usuario atualizado com sucesso.");
+      setFeedback("Usuário atualizado com sucesso.");
     } else {
       const created = await apiRequest<CreateUserResponse>("/users", {
         method: "POST",
@@ -188,14 +188,14 @@ async function saveUser() {
 
       users.value = [created.user, ...users.value];
       temporaryPassword.value = created.temporaryPassword;
-      setFeedback("Usuario criado com senha temporaria.");
+      setFeedback("Usuário criado com senha temporária.");
       clearForm();
     }
   } catch (error) {
     setFeedback(
       error instanceof ApiError
         ? error.message
-        : "Nao foi possivel salvar o usuario.",
+        : "Não foi possível salvar o usuário.",
       "error",
     );
   } finally {
@@ -227,13 +227,13 @@ async function submitPasswordReset() {
     );
     resetPassword.value = "";
     setFeedback(
-      "Senha redefinida. O usuario precisara trocar a senha no proximo acesso.",
+      "Senha redefinida. O usuário precisará trocar a senha no próximo acesso.",
     );
   } catch (error) {
     setFeedback(
       error instanceof ApiError
         ? error.message
-        : "Nao foi possivel redefinir a senha.",
+        : "Não foi possível redefinir a senha.",
       "error",
     );
   } finally {
@@ -247,7 +247,7 @@ async function removeUser(user: ManagedUser) {
   }
 
   const confirmed = window.confirm(
-    `Excluir o usuario ${user.name}? Essa acao nao pode ser desfeita.`,
+    `Excluir o usuário ${user.name}? Essa ação não pode ser desfeita.`,
   );
 
   if (!confirmed) {
@@ -266,12 +266,12 @@ async function removeUser(user: ManagedUser) {
       clearForm();
     }
 
-    setFeedback("Usuario excluido com sucesso.");
+    setFeedback("Usuário excluído com sucesso.");
   } catch (error) {
     setFeedback(
       error instanceof ApiError
         ? error.message
-        : "Nao foi possivel excluir o usuario.",
+        : "Não foi possível excluir o usuário.",
       "error",
     );
   }
@@ -284,42 +284,42 @@ onMounted(loadUsers);
   <AppShell>
     <section class="panel-card users-hero">
       <div>
-        <p class="users-section-label">Administracao de usuarios</p>
-        <h4>Controle de acesso, papeis, status e politica de senha</h4>
+        <p class="users-section-label">Administração de usuários</p>
+        <h4>Controle de acesso, papéis, status e política de senha</h4>
         <span>
-          Esta tela conversa com o backend real para criar usuarios, editar
+          Esta tela conversa com o backend real para criar usuários, editar
           perfil, redefinir senha e excluir contas.
         </span>
       </div>
       <button class="ghost-button" type="button" @click="openCreateForm">
-        Novo usuario
+        Novo usuário
       </button>
     </section>
 
     <section v-if="!isAdmin" class="panel-card users-locked">
-      <h4>Acesso restrito</h4>
-      <span>
-        Apenas administradores podem acessar a tela de usuarios no estado atual
-        do sistema.
-      </span>
+        <h4>Acesso restrito</h4>
+        <span>
+          Apenas administradores podem acessar a tela de usuários no estado atual
+          do sistema.
+        </span>
     </section>
 
     <template v-else>
       <section class="users-summary-grid">
         <article class="summary-card">
-          <p>Usuarios totais</p>
+          <p>Usuários totais</p>
           <h4>{{ users.length }}</h4>
           <span>Contas atualmente cadastradas no ambiente.</span>
         </article>
         <article class="summary-card">
-          <p>Usuarios ativos</p>
+          <p>Usuários ativos</p>
           <h4>{{ activeUsersCount }}</h4>
           <span>Contas aptas a autenticar no sistema.</span>
         </article>
         <article class="summary-card">
           <p>Troca pendente</p>
           <h4>{{ pendingPasswordChangeCount }}</h4>
-          <span>Usuarios que ainda precisam redefinir a senha.</span>
+          <span>Usuários que ainda precisam redefinir a senha.</span>
         </article>
       </section>
 
@@ -332,10 +332,10 @@ onMounted(loadUsers);
       </p>
 
       <div v-if="temporaryPassword" class="panel-card temporary-password-card">
-        <p class="users-section-label">Senha temporaria gerada</p>
+        <p class="users-section-label">Senha temporária gerada</p>
         <h4>{{ temporaryPassword }}</h4>
         <span>
-          Guarde essa senha com cuidado. O usuario sera obrigado a troca-la no
+          Guarde essa senha com cuidado. O usuário será obrigado a trocá-la no
           primeiro acesso.
         </span>
       </div>
@@ -344,13 +344,13 @@ onMounted(loadUsers);
         <article class="panel-card users-table-card">
           <div class="users-table-header">
             <div>
-              <p class="users-section-label">Usuarios atuais</p>
+              <p class="users-section-label">Usuários atuais</p>
               <h4>
-                {{ isLoading ? "Carregando..." : `${filteredUsers.length} registros visiveis` }}
+                {{ isLoading ? "Carregando..." : `${filteredUsers.length} registros visíveis` }}
               </h4>
             </div>
             <button class="ghost-button" type="button" @click="openCreateForm">
-              Criar usuario
+              Criar usuário
             </button>
           </div>
 
@@ -388,12 +388,12 @@ onMounted(loadUsers);
             <table class="users-table">
               <thead>
                 <tr>
-                  <th>Usuario</th>
+                  <th>Usuário</th>
                   <th>Papel</th>
                   <th>Status</th>
                   <th>Senha</th>
                   <th>Atualizado</th>
-                  <th>Acoes</th>
+                  <th>Ações</th>
                 </tr>
               </thead>
               <tbody>
@@ -437,7 +437,7 @@ onMounted(loadUsers);
             </table>
 
             <div v-if="!isLoading && filteredUsers.length === 0" class="users-empty-state">
-              Nenhum usuario encontrado com os filtros atuais.
+              Nenhum usuário encontrado com os filtros atuais.
             </div>
           </div>
         </article>
@@ -445,10 +445,10 @@ onMounted(loadUsers);
         <aside ref="formCardRef" class="panel-card users-form-card">
           <div class="panel-card__header">
             <p class="users-section-label">
-              {{ isEditing ? "Editar usuario" : "Novo usuario" }}
+              {{ isEditing ? "Editar usuário" : "Novo usuário" }}
             </p>
             <h4>
-              {{ isEditing ? "Atualize dados e politicas" : "Cadastrar novo acesso" }}
+              {{ isEditing ? "Atualize dados e políticas" : "Cadastrar novo acesso" }}
             </h4>
           </div>
 
@@ -474,12 +474,12 @@ onMounted(loadUsers);
 
             <label v-if="isEditing" class="toggle-field">
               <input v-model="draft.active" type="checkbox" />
-              <span>Usuario ativo</span>
+              <span>Usuário ativo</span>
             </label>
 
             <div class="users-form__actions">
               <button class="primary-button" type="submit" :disabled="isSubmitting">
-                {{ isSubmitting ? "Salvando..." : isEditing ? "Salvar alteracoes" : "Criar usuario" }}
+                {{ isSubmitting ? "Salvando..." : isEditing ? "Salvar alterações" : "Criar usuário" }}
               </button>
               <button class="ghost-button" type="button" @click="openCreateForm">
                 Limpar

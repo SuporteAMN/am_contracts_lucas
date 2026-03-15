@@ -18,6 +18,7 @@ export const productCategoryOptions = [
 ] as const;
 
 export const procurementModalityOptions = [
+  "PRICE_RESEARCH",
   "TENDER",
   "QUOTATION",
   "CALL_FOR_PROPOSALS",
@@ -95,11 +96,11 @@ export function labelForPartnerType(value: string) {
 
 export function labelForProductCategory(value: string) {
   const labels: Record<string, string> = {
-    SAUDE: "Saude",
+    SAUDE: "Saúde",
     ODONTO: "Odonto",
     SEGURO: "Seguro",
-    BENEFICIO: "Beneficio",
-    SERVICO: "Servico",
+    BENEFICIO: "Benefício",
+    SERVICO: "Serviço",
     OUTRO: "Outro",
   };
 
@@ -108,11 +109,12 @@ export function labelForProductCategory(value: string) {
 
 export function labelForProcurementModality(value: string) {
   const labels: Record<string, string> = {
-    TENDER: "Concorrencia",
-    QUOTATION: "Cotacao",
+    PRICE_RESEARCH: "Pesquisa de preços",
+    TENDER: "Concorrência",
+    QUOTATION: "Cotação",
     CALL_FOR_PROPOSALS: "Chamamento",
     ACCREDITATION: "Credenciamento",
-    DIRECT_AWARD: "Contratacao direta",
+    DIRECT_AWARD: "Contratação direta",
     OTHER: "Outro",
   };
 
@@ -124,7 +126,7 @@ export function labelForProcurementStatus(value: string) {
     PLANNED: "Planejado",
     PUBLISHED: "Publicado",
     OPEN: "Aberto",
-    EVALUATION: "Em avaliacao",
+    EVALUATION: "Em avaliação",
     AWARDED: "Adjudicado",
     APPROVED: "Aprovado",
     CANCELLED: "Cancelado",
@@ -135,7 +137,11 @@ export function labelForProcurementStatus(value: string) {
 }
 
 export function labelForContractType(value: string) {
-  return value === "PRINCIPAL" ? "Principal" : value === "VINCULADO" ? "Vinculado" : value;
+  return value === "PRINCIPAL"
+    ? "Principal"
+    : value === "VINCULADO"
+      ? "Vinculado"
+      : value;
 }
 
 export function labelForContractStatus(value: string) {
@@ -197,9 +203,9 @@ export function labelForDocumentType(value: string) {
 export function labelForDocumentStatus(value: string) {
   const labels: Record<string, string> = {
     ACTIVE: "Ativo",
-    REPLACED: "Substituido",
+    REPLACED: "Substituído",
     ARCHIVED: "Arquivado",
-    DELETED: "Excluido",
+    DELETED: "Excluído",
   };
 
   return labels[value] ?? value;

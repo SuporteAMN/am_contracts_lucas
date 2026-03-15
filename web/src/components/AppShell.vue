@@ -16,23 +16,23 @@ const userRoleLabel = computed(() => {
     case "VIEWER":
       return "Visualizador";
     default:
-      return "Usuario";
+      return "Usuário";
   }
 });
 
 const modules = [
-  { label: "Dashboard", hint: "Visao geral", routeName: "home" },
+  { label: "Dashboard", hint: "Visão geral", routeName: "home" },
   { label: "Contratos", hint: "Base contratual", routeName: "contracts" },
   {
     label: "Certames",
-    hint: "Fluxo licitatorio",
+    hint: "Processos de seleção",
     routeName: "procurement-processes",
   },
   { label: "Parceiros", hint: "Partes e entidades", routeName: "partners" },
-  { label: "Produtos", hint: "Catalogo operacional", routeName: "products" },
+  { label: "Serviços", hint: "Catálogo operacional", routeName: "products" },
   {
-    label: "Usuarios",
-    hint: "Administracao",
+    label: "Usuários",
+    hint: "Administração",
     routeName: "users",
     adminOnly: true,
   },
@@ -63,9 +63,9 @@ async function handleLogout() {
         <img class="brand-block__logo" src="/logo-amn.png" alt="AMN" />
         <div>
           <p class="brand-block__eyebrow">AMN | AdMirabilis Contracts</p>
-          <h1 class="brand-block__title">Governanca contratual</h1>
+          <h1 class="brand-block__title">Governança contratual</h1>
           <small class="brand-block__subtle">
-            Plataforma institucional com experiencia renovada
+            Plataforma institucional com experiência renovada
           </small>
         </div>
       </div>
@@ -85,9 +85,9 @@ async function handleLogout() {
 
       <section class="shell__spotlight">
         <p class="shell__spotlight-label">Momento do produto</p>
-        <strong>MVP operacional em consolidacao</strong>
+        <strong>MVP operacional em consolidação</strong>
         <span>
-          Contratos, certames, usuarios e catalogos ja convivem no mesmo shell.
+          Contratos, certames, usuários e catálogos já convivem no mesmo shell.
         </span>
       </section>
     </aside>
@@ -96,7 +96,7 @@ async function handleLogout() {
       <header class="shell__header">
         <div>
           <p class="shell__eyebrow">Painel interno AMN</p>
-          <h2 class="shell__headline">AdMirabilis Contracts em operacao assistida</h2>
+          <h2 class="shell__headline">AdMirabilis Contracts em operação assistida</h2>
         </div>
 
         <div class="shell__profile">

@@ -102,7 +102,7 @@ async function loadPartners() {
     setFeedback(
       error instanceof ApiError
         ? error.message
-        : "Nao foi possivel carregar os parceiros.",
+        : "Não foi possível carregar os parceiros.",
       "error",
     );
   } finally {
@@ -156,7 +156,7 @@ async function savePartner() {
     setFeedback(
       error instanceof ApiError
         ? error.message
-        : "Nao foi possivel salvar o parceiro.",
+        : "Não foi possível salvar o parceiro.",
       "error",
     );
   } finally {
@@ -175,7 +175,7 @@ onMounted(loadPartners);
         <h4>Cadastro institucional de partes e entidades relacionadas</h4>
         <span>
           Mantenha operadoras, seguradoras, administradoras, entidades e demais
-          parceiros prontos para vinculacao contratual.
+          parceiros prontos para vinculação contratual.
         </span>
       </div>
     </section>
@@ -231,7 +231,7 @@ onMounted(loadPartners);
                 <th>Tipo</th>
                 <th>Status</th>
                 <th>Atualizado</th>
-                <th>Acoes</th>
+                  <th>Ações</th>
               </tr>
             </thead>
             <tbody>
@@ -299,7 +299,7 @@ onMounted(loadPartners);
           </label>
 
           <label class="field">
-            <span>Observacoes</span>
+            <span>Observações</span>
             <textarea v-model="draft.notes" rows="4" :disabled="!canEdit" />
           </label>
 
@@ -310,7 +310,7 @@ onMounted(loadPartners);
 
           <div class="users-form__actions">
             <button class="primary-button" type="submit" :disabled="isSubmitting || !canEdit">
-              {{ isSubmitting ? "Salvando..." : isEditing ? "Salvar alteracoes" : "Cadastrar parceiro" }}
+              {{ isSubmitting ? "Salvando..." : isEditing ? "Salvar alterações" : "Cadastrar parceiro" }}
             </button>
             <button class="ghost-button" type="button" @click="resetForm">
               Limpar

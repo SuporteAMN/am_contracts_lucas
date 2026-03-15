@@ -3,46 +3,46 @@ import AppShell from "../components/AppShell.vue";
 
 const summaryCards = [
   {
-    label: "Operacao contratual",
+    label: "Operação contratual",
     title: "Contratos, aditivos e documentos em uma base unificada",
-    body: "O nucleo do dominio ja cobre vigencia, partes, produtos, aditivos e acervo documental com regras de negocio ativas.",
+    body: "O núcleo do domínio já cobre vigência, partes, serviços, aditivos e acervo documental com regras de negócio ativas.",
   },
   {
-    label: "Seguranca",
+    label: "Segurança",
     title: "Sessoes e credenciais protegidas para uso interno",
-    body: "JWT, refresh token, troca obrigatoria de senha e endurecimento de autenticacao ja suportam o painel atual.",
+    body: "JWT, refresh token, troca obrigatória de senha e endurecimento de autenticação já suportam o painel atual.",
   },
   {
-    label: "Experiencia",
+    label: "Experiência",
     title: "Frontend evoluindo de shell para produto operacional",
-    body: "A proxima camada de valor esta em transformar as telas em fluxos de trabalho claros para a rotina administrativa.",
+    body: "A próxima camada de valor está em transformar as telas em fluxos de trabalho claros para a rotina administrativa.",
   },
 ];
 
 const roadmap = [
-  "Login, shell autenticado e troca obrigatoria de senha",
-  "Administracao de usuarios",
-  "Cadastro de parceiros e produtos",
+  "Login, shell autenticado e troca obrigatória de senha",
+  "Administração de usuários",
+  "Cadastro de parceiros e serviços",
   "Certames com ciclo de vida controlado",
-  "Contratos com visao operacional e detalhe dedicado",
+  "Contratos com visão operacional e detalhe dedicado",
   "Aditivos e documentos por contexto",
 ];
 
 const modules = [
   {
     title: "Usuarios",
-    description: "Administracao de acesso, perfis, status e politica de senha.",
+    description: "Administração de acesso, perfis, status e política de senha.",
     status: "Frontend e backend ativos",
   },
   {
     title: "Certames",
     description: "Fluxo com status, auditoria e bloqueio para cancelados.",
-    status: "Frontend em consolidacao",
+    status: "Frontend em consolidação",
   },
   {
     title: "Contratos",
-    description: "Nucleo contratual com vinculos, aditivos, partes, produtos e documentos.",
-    status: "Frontend em consolidacao",
+    description: "Núcleo contratual com vínculos, aditivos, partes, serviços e documentos.",
+    status: "Frontend em consolidação",
   },
   {
     title: "Base documental",
@@ -56,17 +56,17 @@ const modules = [
   <AppShell>
     <section class="dashboard-hero">
       <div>
-        <p class="dashboard-hero__eyebrow">Visao geral</p>
-        <h3>Painel institucional para governanca contratual e acompanhamento operacional.</h3>
+        <p class="dashboard-hero__eyebrow">Visão geral</p>
+        <h3>Painel institucional para governança contratual e acompanhamento operacional.</h3>
         <p class="dashboard-hero__text">
-          O sistema ja oferece uma base navegavel para usuarios, certames,
+          O sistema já oferece uma base navegável para usuários, certames,
           contratos e acervo documental, com backend validando as principais
-          regras do dominio.
+          regras do domínio.
         </p>
       </div>
       <div class="dashboard-hero__panel">
         <span>Frontend em Vue 3 + Vite + Pinia + Router</span>
-        <strong>Produto interno orientado a operacao, rastreabilidade e seguranca.</strong>
+        <strong>Produto interno orientado à operação, rastreabilidade e segurança.</strong>
       </div>
     </section>
 
@@ -82,7 +82,7 @@ const modules = [
       <article class="panel-card">
         <div class="panel-card__header">
           <p>Roadmap visual imediato</p>
-          <h4>Frentes atuais de consolidacao do MVP</h4>
+          <h4>Frentes atuais de consolidação do MVP</h4>
         </div>
 
         <ol class="roadmap-list">
@@ -93,7 +93,7 @@ const modules = [
       <article class="panel-card panel-card--accent">
         <div class="panel-card__header">
           <p>Estado dos modulos</p>
-          <h4>Entrega em espiral sobre uma base tecnica ja funcional</h4>
+          <h4>Entrega em espiral sobre uma base técnica já funcional</h4>
         </div>
 
         <div class="module-stack">

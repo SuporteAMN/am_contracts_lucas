@@ -11,7 +11,7 @@ O sistema esta sendo estruturado como uma aplicacao de gestao contratual com sup
 - autenticacao e autorizacao por perfil
 - cadastro e gestao de usuarios
 - parceiros e produtos
-- processos licitatorios
+- certames e processos de selecao
 - contratos principais e vinculados
 - partes e produtos associados ao contrato
 - aditivos contratuais
@@ -54,7 +54,7 @@ Ja implementado no backend:
 - modulo de usuarios
 - modulo de parceiros
 - modulo de produtos
-- modulo de processos licitatorios
+- modulo de certames e processos de selecao
 - modulo de contratos
 - modulo de partes do contrato
 - modulo de produtos do contrato
@@ -72,7 +72,7 @@ No modulo de documentos, a validacao de PDF e atualmente metadata-first:
 o backend valida `mimeType` e extensao do `fileName`, mas a verificacao real do
 conteudo do arquivo dependera da futura integracao de upload/storage.
 
-Nos processos licitatorios, o ciclo de vida atual contempla:
+Nos certames, o ciclo de vida atual contempla:
 `PLANNED -> PUBLISHED -> OPEN -> EVALUATION -> AWARDED -> APPROVED -> CLOSED`,
 com possibilidade de cancelamento controlado. Contratos podem ser vinculados a
 processos fechados, mas nao a processos cancelados.
