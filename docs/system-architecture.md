@@ -104,6 +104,9 @@ The frontend already implements:
 - contracts screen
 - contract detail screen with parties, services, amendments, and documents
 - audit log screen for administrators
+- sortable tables across the main list screens
+- client-side CSV export for the visible filtered lists
+- contextual quick-create flows for procurement processes, partners, and services
 - AMN-centered branding with AdMirabilis product signature
 
 The current frontend strategy is iterative delivery, with additional business
@@ -141,16 +144,14 @@ Expected future capabilities include:
 
 - dashboard still needs to evolve from presentational home to operational cockpit
 - audit logging is present but not yet enforced as a full cross-cutting concern across all modules
-- quick-create contextual flows are still missing in contract-centered screens
 - no observability stack, background processing, or external storage integration
-- business dates are still partially represented with datetime inputs in the frontend
+- CSV export is currently frontend-based and should later move to dedicated backend endpoints for high-volume institutional use
 
 ## Recommended Next Architectural Moves
 
 - evolve the dashboard into an operational overview with upcoming expirations and recent actions
-- add contextual quick-create flows for procurement processes, partners, and services
-- align frontend date handling with business-only dates
 - extend automated tests for remaining contract-centered business flows
+- introduce backend-driven CSV export for critical modules such as contracts, procurement, and audit
 - introduce document storage abstraction for real file handling
 - broaden audit logging on create/update/delete flows across more modules
 - define a deployment architecture for non-local environments

@@ -4,6 +4,7 @@ import { computed, onMounted, reactive, ref } from "vue";
 import AppShell from "../components/AppShell.vue";
 import { ApiError, apiRequest } from "../services/api";
 import { useAuthStore } from "../stores/auth";
+import { downloadCsv } from "../utils/csv";
 import { formatDateTime } from "../utils/domain";
 
 type AuditAction =
@@ -41,6 +42,8 @@ type AuditLog = {
     role: "ADMIN" | "EDITOR" | "VIEWER";
   };
 };
+type SortDirection = "asc" | "desc";
+type AuditSortKey = "action" | "entityType" | "user" | "timestamp";
 
 const auth = useAuthStore();
 const auditLogs = ref<AuditLog[]>([]);
@@ -77,6 +80,10 @@ const filters = reactive({
   from: "",
   to: "",
 });
+const sortState = reactive({
+  key: "timestamp" as AuditSortKey,
+  direction: "desc" as SortDirection,
+});
 
 const isAdmin = computed(() => auth.role === "ADMIN");
 const selectedLog = computed(
@@ -88,6 +95,26 @@ const summary = computed(() => ({
   logins: auditLogs.value.filter((item) => item.action === "LOGIN").length,
   changes: auditLogs.value.filter((item) => item.action !== "LOGIN").length,
 }));
+const sortedAuditLogs = computed(() =>
+  [...auditLogs.value].sort((left, right) => {
+    const factor = sortState.direction === "asc" ? 1 : -1;
+
+    switch (sortState.key) {
+      case "action":
+        return factor * left.action.localeCompare(right.action, "pt-BR");
+      case "entityType":
+        return factor * left.entityType.localeCompare(right.entityType, "pt-BR");
+      case "user":
+        return factor * left.user.name.localeCompare(right.user.name, "pt-BR");
+      case "timestamp":
+      default:
+        return (
+          factor *
+          (new Date(left.timestamp).getTime() - new Date(right.timestamp).getTime())
+        );
+    }
+  }),
+);
 
 const changePreview = computed(() => {
   if (!selectedLog.value?.changes) {
@@ -131,12 +158,48 @@ function labelForEntityType(entityType: AuditEntityType) {
   return labels[entityType];
 }
 
+function exportAuditLogsCsv() {
+  downloadCsv(
+    "auditoria.csv",
+    sortedAuditLogs.value,
+    [
+      { header: "Quando", value: (log) => formatDateTime(log.timestamp) },
+      { header: "Ação", value: (log) => labelForAction(log.action) },
+      { header: "Entidade", value: (log) => labelForEntityType(log.entityType) },
+      {
+        header: "Descrição",
+        value: (log) => log.description ?? "Evento sem descrição complementar",
+      },
+      { header: "Responsável", value: (log) => log.user.name },
+      { header: "E-mail", value: (log) => log.user.email },
+    ],
+  );
+}
+
 function clearFilters() {
   filters.search = "";
   filters.entityType = "ALL";
   filters.action = "ALL";
   filters.from = "";
   filters.to = "";
+}
+
+function toggleSort(key: AuditSortKey) {
+  if (sortState.key === key) {
+    sortState.direction = sortState.direction === "asc" ? "desc" : "asc";
+    return;
+  }
+
+  sortState.key = key;
+  sortState.direction = key === "timestamp" ? "desc" : "asc";
+}
+
+function sortLabel(key: AuditSortKey, label: string) {
+  if (sortState.key !== key) {
+    return label;
+  }
+
+  return `${label} ${sortState.direction === "asc" ? "↑" : "↓"}`;
 }
 
 async function loadAuditLogs() {
@@ -248,6 +311,9 @@ onMounted(loadAuditLogs);
             </div>
 
             <div class="users-actions">
+              <button class="ghost-button" type="button" @click="exportAuditLogsCsv">
+                Exportar CSV
+              </button>
               <button class="ghost-button" type="button" @click="clearFilters">
                 Limpar filtros
               </button>
@@ -302,15 +368,15 @@ onMounted(loadAuditLogs);
             <table class="users-table">
               <thead>
                 <tr>
-                  <th>Evento</th>
-                  <th>Entidade</th>
-                  <th>Responsável</th>
-                  <th>Quando</th>
+                   <th><button class="table-sort-button" :class="{ 'table-sort-button--active': sortState.key === 'action' }" type="button" @click="toggleSort('action')">{{ sortLabel("action", "Evento") }}</button></th>
+                   <th><button class="table-sort-button" :class="{ 'table-sort-button--active': sortState.key === 'entityType' }" type="button" @click="toggleSort('entityType')">{{ sortLabel("entityType", "Entidade") }}</button></th>
+                   <th><button class="table-sort-button" :class="{ 'table-sort-button--active': sortState.key === 'user' }" type="button" @click="toggleSort('user')">{{ sortLabel("user", "Responsável") }}</button></th>
+                   <th><button class="table-sort-button" :class="{ 'table-sort-button--active': sortState.key === 'timestamp' }" type="button" @click="toggleSort('timestamp')">{{ sortLabel("timestamp", "Quando") }}</button></th>
                   <th>Ações</th>
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="log in auditLogs" :key="log.id">
+                 <tr v-for="log in sortedAuditLogs" :key="log.id">
                   <td>
                     <strong>{{ labelForAction(log.action) }}</strong>
                     <span>{{ log.description || "Evento sem descrição complementar" }}</span>
@@ -333,7 +399,7 @@ onMounted(loadAuditLogs);
               </tbody>
             </table>
 
-            <div v-if="!isLoading && auditLogs.length === 0" class="users-empty-state">
+             <div v-if="!isLoading && sortedAuditLogs.length === 0" class="users-empty-state">
               Nenhum evento encontrado com os filtros atuais.
             </div>
           </div>

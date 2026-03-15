@@ -4,6 +4,7 @@ import { RouterLink } from "vue-router";
 import AppShell from "../components/AppShell.vue";
 import { ApiError, apiRequest } from "../services/api";
 import { useAuthStore } from "../stores/auth";
+import { downloadCsv } from "../utils/csv";
 import {
   contractStatusOptions,
   contractTypeOptions,
@@ -19,6 +20,8 @@ import {
 
 type ContractType = (typeof contractTypeOptions)[number];
 type ContractStatus = (typeof contractStatusOptions)[number];
+type SortDirection = "asc" | "desc";
+type ContractSortKey = "contractNumber" | "contractType" | "status" | "endDate" | "procurement";
 
 type ProcurementProcessSummary = {
   id: string;
@@ -117,6 +120,10 @@ const filters = reactive({
   status: "ALL" as ContractStatus | "ALL",
   contractType: "ALL" as ContractType | "ALL",
 });
+const sortState = reactive({
+  key: "contractNumber" as ContractSortKey,
+  direction: "asc" as SortDirection,
+});
 
 const relationFilters = reactive({
   procurementSearch: "",
@@ -200,8 +207,8 @@ const selectedParentContractLabel = computed(() => {
   return `${contract.contractNumber} - ${contract.title}`;
 });
 
-const filteredContracts = computed(() =>
-  contracts.value.filter((contract) => {
+const filteredContracts = computed(() => {
+  const filtered = contracts.value.filter((contract) => {
     const search = filters.search.trim().toLowerCase();
     const matchesSearch =
       search.length === 0 ||
@@ -213,8 +220,26 @@ const filteredContracts = computed(() =>
       filters.contractType === "ALL" || contract.contractType === filters.contractType;
 
     return matchesSearch && matchesStatus && matchesType;
-  }),
-);
+  });
+
+  return [...filtered].sort((left, right) => {
+    const factor = sortState.direction === "asc" ? 1 : -1;
+
+    switch (sortState.key) {
+      case "contractNumber":
+        return factor * left.contractNumber.localeCompare(right.contractNumber, "pt-BR");
+      case "contractType":
+        return factor * left.contractType.localeCompare(right.contractType, "pt-BR");
+      case "status":
+        return factor * left.status.localeCompare(right.status, "pt-BR");
+      case "procurement":
+        return factor * procurementLabel(left.procurementProcessId).localeCompare(procurementLabel(right.procurementProcessId), "pt-BR");
+      case "endDate":
+      default:
+        return factor * (new Date(left.endDate).getTime() - new Date(right.endDate).getTime());
+    }
+  });
+});
 
 const isFormActive = computed(
   () =>
@@ -256,6 +281,62 @@ function procurementLabel(id?: string | null) {
   }
 
   return `${process.number} - ${process.title}`;
+}
+
+function exportContractsCsv() {
+  downloadCsv(
+    "contratos.csv",
+    filteredContracts.value,
+    [
+      { header: "Número", value: (contract) => contract.contractNumber },
+      { header: "Título", value: (contract) => contract.title },
+      {
+        header: "Tipo",
+        value: (contract) => labelForContractType(contract.contractType),
+      },
+      {
+        header: "Status",
+        value: (contract) => labelForContractStatus(contract.status),
+      },
+      { header: "Início", value: (contract) => formatDate(contract.startDate) },
+      { header: "Fim", value: (contract) => formatDate(contract.endDate) },
+      {
+        header: "Encerramento",
+        value: (contract) => formatDate(contract.terminatedAt),
+      },
+      {
+        header: "Certame",
+        value: (contract) => procurementLabel(contract.procurementProcessId),
+      },
+      {
+        header: "Contrato pai",
+        value: (contract) =>
+          contract.parentContractId
+            ? (contracts.value.find((item) => item.id === contract.parentContractId)
+                ?.contractNumber ?? "Contrato não carregado")
+            : "",
+      },
+      { header: "Atualizado em", value: (contract) => formatDate(contract.updatedAt) },
+    ],
+  );
+}
+
+function toggleSort(key: ContractSortKey) {
+  if (sortState.key === key) {
+    sortState.direction = sortState.direction === "asc" ? "desc" : "asc";
+    return;
+  }
+
+  sortState.key = key;
+  sortState.direction = key === "endDate" ? "desc" : "asc";
+}
+
+function sortLabel(key: ContractSortKey, label: string) {
+  if (sortState.key !== key) {
+    return label;
+  }
+
+  return `${label} ${sortState.direction === "asc" ? "↑" : "↓"}`;
 }
 
 function syncConditionalFields() {
@@ -493,6 +574,11 @@ onMounted(loadContracts);
             <p class="users-section-label">Contratos cadastrados</p>
             <h4>{{ isLoading ? "Carregando..." : `${filteredContracts.length} registros` }}</h4>
           </div>
+          <div class="users-actions">
+            <button class="ghost-button" type="button" @click="exportContractsCsv">
+              Exportar CSV
+            </button>
+          </div>
         </div>
 
         <div class="users-toolbar">
@@ -526,11 +612,11 @@ onMounted(loadContracts);
           <table class="users-table">
             <thead>
               <tr>
-                <th>Contrato</th>
-                <th>Tipo</th>
-                <th>Status</th>
-                <th>Vigência</th>
-                <th>Certame</th>
+                <th><button class="table-sort-button" :class="{ 'table-sort-button--active': sortState.key === 'contractNumber' }" type="button" @click="toggleSort('contractNumber')">{{ sortLabel("contractNumber", "Contrato") }}</button></th>
+                <th><button class="table-sort-button" :class="{ 'table-sort-button--active': sortState.key === 'contractType' }" type="button" @click="toggleSort('contractType')">{{ sortLabel("contractType", "Tipo") }}</button></th>
+                <th><button class="table-sort-button" :class="{ 'table-sort-button--active': sortState.key === 'status' }" type="button" @click="toggleSort('status')">{{ sortLabel("status", "Status") }}</button></th>
+                <th><button class="table-sort-button" :class="{ 'table-sort-button--active': sortState.key === 'endDate' }" type="button" @click="toggleSort('endDate')">{{ sortLabel("endDate", "Vigência") }}</button></th>
+                <th><button class="table-sort-button" :class="{ 'table-sort-button--active': sortState.key === 'procurement' }" type="button" @click="toggleSort('procurement')">{{ sortLabel("procurement", "Certame") }}</button></th>
                 <th>Ações</th>
               </tr>
             </thead>

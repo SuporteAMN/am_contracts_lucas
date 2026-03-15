@@ -78,7 +78,7 @@ Já implementado no frontend:
 - login funcional
 - troca obrigatória de senha
 - shell autenticado
-- dashboard inicial
+- dashboard operacional inicial
 - usuários
 - parceiros
 - serviços
@@ -103,6 +103,20 @@ Nos certames, o ciclo de vida atual contempla:
 `PLANNED -> PUBLISHED -> OPEN -> EVALUATION -> AWARDED -> APPROVED -> CLOSED`,
 com possibilidade de cancelamento controlado. Contratos podem ser vinculados a
 processos fechados, mas não a processos cancelados.
+
+## ExportaÃ§Ã£o CSV e evoluÃ§Ã£o futura
+
+No estado atual do MVP, a exportaÃ§Ã£o CSV Ã© realizada no frontend a partir da
+lista jÃ¡ carregada na tela, respeitando os filtros e a ordenaÃ§Ã£o visÃ­veis para
+o usuÃ¡rio.
+
+Essa decisÃ£o atende bem ao objetivo de exportar rapidamente "o que estou vendo
+agora", com baixo acoplamento e boa aderÃªncia ao uso operacional do MVP.
+
+Como evoluÃ§Ã£o futura, os mÃ³dulos mais crÃ­ticos devem ganhar exportaÃ§Ã£o dedicada
+no backend, especialmente contratos, certames e auditoria. Isso permitirÃ¡
+tratar bases maiores com mais eficiÃªncia e reforÃ§ar governanÃ§a de colunas e
+permissÃµes.
 
 ## Arquitetura
 

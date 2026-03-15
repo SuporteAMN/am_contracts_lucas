@@ -48,6 +48,9 @@
 - contracts screen
 - contract detail screen
 - audit log screen for administrators
+- sortable tables in the main list screens
+- client-side CSV export for visible filtered lists
+- contextual quick-create flows in contract-centered operations
 - AMN branding with AdMirabilis product signature
 
 ### Quality and Verification
@@ -71,8 +74,8 @@ implemented modules, the schema already anticipates:
 - expand the existing Vue 3 application in `web/`
 - refine the existing procurement, contracts, and contract detail screens
 - evolve the dashboard into a functional operational panel
-- add contextual quick-create flows inside contract-centered operations
 - deepen dashboard and navigation coverage for contract governance
+- migrate critical CSV exports from frontend convenience flows to dedicated backend endpoints
 
 ### Business Expansion
 

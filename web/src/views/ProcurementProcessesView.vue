@@ -3,6 +3,7 @@ import { computed, onMounted, reactive, ref } from "vue";
 import AppShell from "../components/AppShell.vue";
 import { ApiError, apiRequest } from "../services/api";
 import { useAuthStore } from "../stores/auth";
+import { downloadCsv } from "../utils/csv";
 import {
   formatDate,
   labelForProcurementModality,
@@ -15,6 +16,8 @@ import {
 
 type ProcurementModality = (typeof procurementModalityOptions)[number];
 type ProcurementStatus = (typeof procurementStatusOptions)[number];
+type SortDirection = "asc" | "desc";
+type ProcurementSortKey = "number" | "status" | "modality" | "publishedAt";
 
 type ProcurementProcess = {
   id: string;
@@ -84,6 +87,10 @@ const filters = reactive({
   status: "ALL" as ProcurementStatus | "ALL",
   modality: "ALL" as ProcurementModality | "ALL",
 });
+const sortState = reactive({
+  key: "number" as ProcurementSortKey,
+  direction: "asc" as SortDirection,
+});
 
 const canEdit = computed(() => auth.role === "ADMIN" || auth.role === "EDITOR");
 const isEditing = computed(() => Boolean(selectedProcessId.value));
@@ -132,8 +139,8 @@ const statusGuidance = computed(() => {
 const nextWorkflowStatus = (status: ProcurementStatus) =>
   allowedTransitions[status].find((item) => item !== "CANCELLED");
 
-const filteredProcesses = computed(() =>
-  processes.value.filter((process) => {
+const filteredProcesses = computed(() => {
+  const filtered = processes.value.filter((process) => {
     const search = filters.search.trim().toLowerCase();
     const matchesSearch =
       search.length === 0 ||
@@ -145,8 +152,24 @@ const filteredProcesses = computed(() =>
       filters.modality === "ALL" || process.modality === filters.modality;
 
     return matchesSearch && matchesStatus && matchesModality;
-  }),
-);
+  });
+
+  return [...filtered].sort((left, right) => {
+    const factor = sortState.direction === "asc" ? 1 : -1;
+
+    switch (sortState.key) {
+      case "number":
+        return factor * left.number.localeCompare(right.number, "pt-BR");
+      case "status":
+        return factor * left.status.localeCompare(right.status, "pt-BR");
+      case "modality":
+        return factor * left.modality.localeCompare(right.modality, "pt-BR");
+      case "publishedAt":
+      default:
+        return factor * ((new Date(left.publishedAt ?? 0).getTime()) - (new Date(right.publishedAt ?? 0).getTime()));
+    }
+  });
+});
 
 const isFormActive = computed(
   () =>
@@ -163,6 +186,40 @@ const isFormActive = computed(
 function setFeedback(message: string, tone: "success" | "error" = "success") {
   feedbackMessage.value = message;
   feedbackTone.value = tone;
+}
+
+function exportProcessesCsv() {
+  downloadCsv(
+    "certames.csv",
+    filteredProcesses.value,
+    [
+      { header: "Número", value: (process) => process.number },
+      { header: "Título", value: (process) => process.title },
+      { header: "Modalidade", value: (process) => labelForProcurementModality(process.modality) },
+      { header: "Status", value: (process) => labelForProcurementStatus(process.status) },
+      { header: "Publicado em", value: (process) => formatDate(process.publishedAt) },
+      { header: "Abertura", value: (process) => formatDate(process.openedAt) },
+      { header: "Aprovação", value: (process) => formatDate(process.homologatedAt) },
+    ],
+  );
+}
+
+function toggleSort(key: ProcurementSortKey) {
+  if (sortState.key === key) {
+    sortState.direction = sortState.direction === "asc" ? "desc" : "asc";
+    return;
+  }
+
+  sortState.key = key;
+  sortState.direction = key === "publishedAt" ? "desc" : "asc";
+}
+
+function sortLabel(key: ProcurementSortKey, label: string) {
+  if (sortState.key !== key) {
+    return label;
+  }
+
+  return `${label} ${sortState.direction === "asc" ? "↑" : "↓"}`;
 }
 
 function resetForm() {
@@ -460,6 +517,9 @@ onMounted(loadProcesses);
             <p class="users-section-label">Processos de seleção</p>
             <h4>{{ isLoading ? "Carregando..." : `${filteredProcesses.length} registros` }}</h4>
           </div>
+          <button class="ghost-button" type="button" @click="exportProcessesCsv">
+            Exportar CSV
+          </button>
         </div>
 
         <div class="users-toolbar">
@@ -497,10 +557,10 @@ onMounted(loadProcesses);
           <table class="users-table">
             <thead>
               <tr>
-                <th>Certame</th>
-                <th>Status</th>
-                <th>Modalidade</th>
-                <th>Datas</th>
+                <th><button class="table-sort-button" :class="{ 'table-sort-button--active': sortState.key === 'number' }" type="button" @click="toggleSort('number')">{{ sortLabel("number", "Certame") }}</button></th>
+                <th><button class="table-sort-button" :class="{ 'table-sort-button--active': sortState.key === 'status' }" type="button" @click="toggleSort('status')">{{ sortLabel("status", "Status") }}</button></th>
+                <th><button class="table-sort-button" :class="{ 'table-sort-button--active': sortState.key === 'modality' }" type="button" @click="toggleSort('modality')">{{ sortLabel("modality", "Modalidade") }}</button></th>
+                <th><button class="table-sort-button" :class="{ 'table-sort-button--active': sortState.key === 'publishedAt' }" type="button" @click="toggleSort('publishedAt')">{{ sortLabel("publishedAt", "Datas") }}</button></th>
                 <th>Ações</th>
               </tr>
             </thead>

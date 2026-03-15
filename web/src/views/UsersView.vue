@@ -4,8 +4,11 @@ import { computed, nextTick, onMounted, reactive, ref } from "vue";
 import AppShell from "../components/AppShell.vue";
 import { ApiError, apiRequest, type AuthUser } from "../services/api";
 import { useAuthStore } from "../stores/auth";
+import { downloadCsv } from "../utils/csv";
 
 type UserRole = "ADMIN" | "EDITOR" | "VIEWER";
+type SortDirection = "asc" | "desc";
+type UserSortKey = "name" | "role" | "status" | "password" | "updatedAt";
 
 type ManagedUser = AuthUser & {
   mustChangePassword: boolean;
@@ -42,6 +45,10 @@ const filters = reactive({
   role: "ALL" as UserRole | "ALL",
   status: "ALL" as "ALL" | "ACTIVE" | "INACTIVE",
 });
+const sortState = reactive({
+  key: "updatedAt" as UserSortKey,
+  direction: "desc" as SortDirection,
+});
 
 const isAdmin = computed(() => auth.role === "ADMIN");
 const isEditing = computed(() => Boolean(selectedUserId.value));
@@ -55,8 +62,8 @@ const summary = computed(() => ({
   pendingPasswordChange: users.value.filter((user) => user.mustChangePassword).length,
 }));
 
-const filteredUsers = computed(() =>
-  users.value.filter((user) => {
+const filteredUsers = computed(() => {
+  const filtered = users.value.filter((user) => {
     const normalizedSearch = filters.search.trim().toLowerCase();
     const matchesSearch =
       normalizedSearch.length === 0 ||
@@ -68,8 +75,33 @@ const filteredUsers = computed(() =>
       (filters.status === "ACTIVE" ? user.active : !user.active);
 
     return matchesSearch && matchesRole && matchesStatus;
-  }),
-);
+  });
+
+  return [...filtered].sort((left, right) => {
+    const factor = sortState.direction === "asc" ? 1 : -1;
+
+    switch (sortState.key) {
+      case "name":
+        return factor * left.name.localeCompare(right.name, "pt-BR");
+      case "role":
+        return factor * left.role.localeCompare(right.role, "pt-BR");
+      case "status":
+        return factor * Number(left.active) - factor * Number(right.active);
+      case "password":
+        return (
+          factor *
+          Number(left.mustChangePassword) -
+          factor * Number(right.mustChangePassword)
+        );
+      case "updatedAt":
+      default:
+        return (
+          factor *
+          (new Date(left.updatedAt).getTime() - new Date(right.updatedAt).getTime())
+        );
+    }
+  });
+});
 
 const userGuidance = computed(() => {
   if (isEditing.value && selectedUser.value) {
@@ -148,11 +180,47 @@ function formatRole(role: UserRole) {
   }
 }
 
+function toggleSort(key: UserSortKey) {
+  if (sortState.key === key) {
+    sortState.direction = sortState.direction === "asc" ? "desc" : "asc";
+    return;
+  }
+
+  sortState.key = key;
+  sortState.direction = key === "updatedAt" ? "desc" : "asc";
+}
+
+function sortLabel(key: UserSortKey, label: string) {
+  if (sortState.key !== key) {
+    return label;
+  }
+
+  return `${label} ${sortState.direction === "asc" ? "↑" : "↓"}`;
+}
+
 function formatDate(value: string) {
   return new Intl.DateTimeFormat("pt-BR", {
     dateStyle: "short",
     timeStyle: "short",
   }).format(new Date(value));
+}
+
+function exportUsersCsv() {
+  downloadCsv(
+    "usuarios.csv",
+    filteredUsers.value,
+    [
+      { header: "Nome", value: (user) => user.name },
+      { header: "E-mail", value: (user) => user.email },
+      { header: "Papel", value: (user) => formatRole(user.role) },
+      { header: "Status", value: (user) => (user.active ? "Ativo" : "Inativo") },
+      {
+        header: "Troca de senha pendente",
+        value: (user) => (user.mustChangePassword ? "Sim" : "Não"),
+      },
+      { header: "Atualizado em", value: (user) => formatDate(user.updatedAt) },
+    ],
+  );
 }
 
 async function loadUsers() {
@@ -367,9 +435,14 @@ onMounted(loadUsers);
                 }}
               </h4>
             </div>
-            <button class="ghost-button" type="button" @click="openCreateForm">
-              Criar usuário
-            </button>
+            <div class="users-actions">
+              <button class="ghost-button" type="button" @click="exportUsersCsv">
+                Exportar CSV
+              </button>
+              <button class="ghost-button" type="button" @click="openCreateForm">
+                Criar usuário
+              </button>
+            </div>
           </div>
 
           <div class="users-toolbar">
@@ -406,11 +479,31 @@ onMounted(loadUsers);
             <table class="users-table">
               <thead>
                 <tr>
-                  <th>Usuário</th>
-                  <th>Papel</th>
-                  <th>Status</th>
-                  <th>Senha</th>
-                  <th>Atualizado</th>
+                  <th>
+                    <button class="table-sort-button" :class="{ 'table-sort-button--active': sortState.key === 'name' }" type="button" @click="toggleSort('name')">
+                      {{ sortLabel("name", "Usuário") }}
+                    </button>
+                  </th>
+                  <th>
+                    <button class="table-sort-button" :class="{ 'table-sort-button--active': sortState.key === 'role' }" type="button" @click="toggleSort('role')">
+                      {{ sortLabel("role", "Papel") }}
+                    </button>
+                  </th>
+                  <th>
+                    <button class="table-sort-button" :class="{ 'table-sort-button--active': sortState.key === 'status' }" type="button" @click="toggleSort('status')">
+                      {{ sortLabel("status", "Status") }}
+                    </button>
+                  </th>
+                  <th>
+                    <button class="table-sort-button" :class="{ 'table-sort-button--active': sortState.key === 'password' }" type="button" @click="toggleSort('password')">
+                      {{ sortLabel("password", "Senha") }}
+                    </button>
+                  </th>
+                  <th>
+                    <button class="table-sort-button" :class="{ 'table-sort-button--active': sortState.key === 'updatedAt' }" type="button" @click="toggleSort('updatedAt')">
+                      {{ sortLabel("updatedAt", "Atualizado") }}
+                    </button>
+                  </th>
                   <th>Ações</th>
                 </tr>
               </thead>

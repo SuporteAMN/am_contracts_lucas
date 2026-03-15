@@ -785,6 +785,21 @@ a {
   color: rgba(18, 49, 87, 0.64);
 }
 
+.table-sort-button {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  letter-spacing: inherit;
+  text-transform: inherit;
+}
+
+.table-sort-button--active {
+  color: var(--navy-900);
+}
+
 .users-table td strong,
 .users-table td span {
   display: block;

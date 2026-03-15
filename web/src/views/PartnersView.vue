@@ -4,6 +4,7 @@ import { computed, onMounted, reactive, ref } from "vue";
 import AppShell from "../components/AppShell.vue";
 import { ApiError, apiRequest } from "../services/api";
 import { useAuthStore } from "../stores/auth";
+import { downloadCsv } from "../utils/csv";
 import {
   formatDateTime,
   labelForPartnerType,
@@ -11,6 +12,8 @@ import {
 } from "../utils/domain";
 
 type PartnerType = (typeof partnerTypeOptions)[number];
+type SortDirection = "asc" | "desc";
+type PartnerSortKey = "name" | "type" | "status" | "updatedAt";
 
 type Partner = {
   id: string;
@@ -37,6 +40,10 @@ const filters = reactive({
   status: "ALL" as "ALL" | "ACTIVE" | "INACTIVE",
   type: "ALL" as PartnerType | "ALL",
 });
+const sortState = reactive({
+  key: "name" as PartnerSortKey,
+  direction: "asc" as SortDirection,
+});
 
 const draft = reactive({
   name: "",
@@ -55,8 +62,8 @@ const identityLocked = computed(
   () => (selectedPartner.value?.contractLinksCount ?? 0) > 0,
 );
 
-const filteredPartners = computed(() =>
-  partners.value.filter((partner) => {
+const filteredPartners = computed(() => {
+  const filtered = partners.value.filter((partner) => {
     const search = filters.search.trim().toLowerCase();
     const matchesSearch =
       search.length === 0 ||
@@ -69,8 +76,27 @@ const filteredPartners = computed(() =>
     const matchesType = filters.type === "ALL" || partner.type === filters.type;
 
     return matchesSearch && matchesStatus && matchesType;
-  }),
-);
+  });
+
+  return [...filtered].sort((left, right) => {
+    const factor = sortState.direction === "asc" ? 1 : -1;
+
+    switch (sortState.key) {
+      case "name":
+        return factor * left.name.localeCompare(right.name, "pt-BR");
+      case "type":
+        return factor * left.type.localeCompare(right.type, "pt-BR");
+      case "status":
+        return factor * (Number(left.active) - Number(right.active));
+      case "updatedAt":
+      default:
+        return (
+          factor *
+          (new Date(left.updatedAt).getTime() - new Date(right.updatedAt).getTime())
+        );
+    }
+  });
+});
 
 const partnerSummary = computed(() => ({
   total: partners.value.length,
@@ -105,6 +131,38 @@ const isFormActive = computed(
 function setFeedback(message: string, tone: "success" | "error" = "success") {
   feedbackMessage.value = message;
   feedbackTone.value = tone;
+}
+
+function exportPartnersCsv() {
+  downloadCsv(
+    "parceiros.csv",
+    filteredPartners.value,
+    [
+      { header: "Nome", value: (partner) => partner.name },
+      { header: "Tipo", value: (partner) => labelForPartnerType(partner.type) },
+      { header: "Contato", value: (partner) => partner.contact ?? "" },
+      { header: "Status", value: (partner) => (partner.active ? "Ativo" : "Inativo") },
+      { header: "Atualizado em", value: (partner) => formatDateTime(partner.updatedAt) },
+    ],
+  );
+}
+
+function toggleSort(key: PartnerSortKey) {
+  if (sortState.key === key) {
+    sortState.direction = sortState.direction === "asc" ? "desc" : "asc";
+    return;
+  }
+
+  sortState.key = key;
+  sortState.direction = key === "updatedAt" ? "desc" : "asc";
+}
+
+function sortLabel(key: PartnerSortKey, label: string) {
+  if (sortState.key !== key) {
+    return label;
+  }
+
+  return `${label} ${sortState.direction === "asc" ? "↑" : "↓"}`;
 }
 
 function resetForm() {
@@ -258,6 +316,9 @@ onMounted(loadPartners);
             <p class="users-section-label">Base de parceiros</p>
             <h4>{{ isLoading ? "Carregando..." : `${filteredPartners.length} registros` }}</h4>
           </div>
+          <button class="ghost-button" type="button" @click="exportPartnersCsv">
+            Exportar CSV
+          </button>
 
           <button
             v-if="canEdit"
@@ -303,10 +364,10 @@ onMounted(loadPartners);
           <table class="users-table">
             <thead>
               <tr>
-                <th>Parceiro</th>
-                <th>Tipo</th>
-                <th>Status</th>
-                <th>Atualizado</th>
+                <th><button class="table-sort-button" :class="{ 'table-sort-button--active': sortState.key === 'name' }" type="button" @click="toggleSort('name')">{{ sortLabel("name", "Parceiro") }}</button></th>
+                <th><button class="table-sort-button" :class="{ 'table-sort-button--active': sortState.key === 'type' }" type="button" @click="toggleSort('type')">{{ sortLabel("type", "Tipo") }}</button></th>
+                <th><button class="table-sort-button" :class="{ 'table-sort-button--active': sortState.key === 'status' }" type="button" @click="toggleSort('status')">{{ sortLabel("status", "Status") }}</button></th>
+                <th><button class="table-sort-button" :class="{ 'table-sort-button--active': sortState.key === 'updatedAt' }" type="button" @click="toggleSort('updatedAt')">{{ sortLabel("updatedAt", "Atualizado") }}</button></th>
                 <th>Ações</th>
               </tr>
             </thead>

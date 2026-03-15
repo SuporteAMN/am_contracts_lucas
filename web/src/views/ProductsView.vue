@@ -4,6 +4,7 @@ import { computed, onMounted, reactive, ref } from "vue";
 import AppShell from "../components/AppShell.vue";
 import { ApiError, apiRequest } from "../services/api";
 import { useAuthStore } from "../stores/auth";
+import { downloadCsv } from "../utils/csv";
 import {
   formatDateTime,
   labelForProductCategory,
@@ -11,6 +12,8 @@ import {
 } from "../utils/domain";
 
 type ProductCategory = (typeof productCategoryOptions)[number];
+type SortDirection = "asc" | "desc";
+type ProductSortKey = "name" | "category" | "status" | "updatedAt";
 
 type Product = {
   id: string;
@@ -43,6 +46,10 @@ const filters = reactive({
   category: "ALL" as ProductCategory | "ALL",
   status: "ALL" as "ALL" | "ACTIVE" | "INACTIVE",
 });
+const sortState = reactive({
+  key: "name" as ProductSortKey,
+  direction: "asc" as SortDirection,
+});
 
 const canEdit = computed(() => auth.role === "ADMIN" || auth.role === "EDITOR");
 const isEditing = computed(() => Boolean(selectedServiceId.value));
@@ -53,8 +60,8 @@ const identityLocked = computed(
   () => (selectedService.value?.contractLinksCount ?? 0) > 0,
 );
 
-const filteredProducts = computed(() =>
-  products.value.filter((product) => {
+const filteredProducts = computed(() => {
+  const filtered = products.value.filter((product) => {
     const search = filters.search.trim().toLowerCase();
     const matchesSearch =
       search.length === 0 ||
@@ -67,8 +74,27 @@ const filteredProducts = computed(() =>
       (filters.status === "ACTIVE" ? product.active : !product.active);
 
     return matchesSearch && matchesCategory && matchesStatus;
-  }),
-);
+  });
+
+  return [...filtered].sort((left, right) => {
+    const factor = sortState.direction === "asc" ? 1 : -1;
+
+    switch (sortState.key) {
+      case "name":
+        return factor * left.name.localeCompare(right.name, "pt-BR");
+      case "category":
+        return factor * left.category.localeCompare(right.category, "pt-BR");
+      case "status":
+        return factor * (Number(left.active) - Number(right.active));
+      case "updatedAt":
+      default:
+        return (
+          factor *
+          (new Date(left.updatedAt).getTime() - new Date(right.updatedAt).getTime())
+        );
+    }
+  });
+});
 
 const serviceSummary = computed(() => ({
   total: products.value.length,
@@ -102,6 +128,38 @@ const isFormActive = computed(
 function setFeedback(message: string, tone: "success" | "error" = "success") {
   feedbackMessage.value = message;
   feedbackTone.value = tone;
+}
+
+function exportProductsCsv() {
+  downloadCsv(
+    "servicos.csv",
+    filteredProducts.value,
+    [
+      { header: "Nome", value: (product) => product.name },
+      { header: "Categoria", value: (product) => labelForProductCategory(product.category) },
+      { header: "Status", value: (product) => (product.active ? "Ativo" : "Inativo") },
+      { header: "Observações", value: (product) => product.notes ?? "" },
+      { header: "Atualizado em", value: (product) => formatDateTime(product.updatedAt) },
+    ],
+  );
+}
+
+function toggleSort(key: ProductSortKey) {
+  if (sortState.key === key) {
+    sortState.direction = sortState.direction === "asc" ? "desc" : "asc";
+    return;
+  }
+
+  sortState.key = key;
+  sortState.direction = key === "updatedAt" ? "desc" : "asc";
+}
+
+function sortLabel(key: ProductSortKey, label: string) {
+  if (sortState.key !== key) {
+    return label;
+  }
+
+  return `${label} ${sortState.direction === "asc" ? "↑" : "↓"}`;
 }
 
 function resetForm() {
@@ -250,6 +308,9 @@ onMounted(loadProducts);
             <p class="users-section-label">Catálogo de serviços</p>
             <h4>{{ isLoading ? "Carregando..." : `${filteredProducts.length} registros` }}</h4>
           </div>
+          <button class="ghost-button" type="button" @click="exportProductsCsv">
+            Exportar CSV
+          </button>
 
           <button
             v-if="canEdit"
@@ -299,10 +360,10 @@ onMounted(loadProducts);
           <table class="users-table">
             <thead>
               <tr>
-                <th>Serviço</th>
-                <th>Categoria</th>
-                <th>Status</th>
-                <th>Atualizado</th>
+                <th><button class="table-sort-button" :class="{ 'table-sort-button--active': sortState.key === 'name' }" type="button" @click="toggleSort('name')">{{ sortLabel("name", "Serviço") }}</button></th>
+                <th><button class="table-sort-button" :class="{ 'table-sort-button--active': sortState.key === 'category' }" type="button" @click="toggleSort('category')">{{ sortLabel("category", "Categoria") }}</button></th>
+                <th><button class="table-sort-button" :class="{ 'table-sort-button--active': sortState.key === 'status' }" type="button" @click="toggleSort('status')">{{ sortLabel("status", "Status") }}</button></th>
+                <th><button class="table-sort-button" :class="{ 'table-sort-button--active': sortState.key === 'updatedAt' }" type="button" @click="toggleSort('updatedAt')">{{ sortLabel("updatedAt", "Atualizado") }}</button></th>
                 <th>Ações</th>
               </tr>
             </thead>
