@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from "vue";
 import { RouterLink, useRoute } from "vue-router";
+import ActionModal from "../components/ActionModal.vue";
 import AppShell from "../components/AppShell.vue";
 import { ApiError, apiRequest } from "../services/api";
 import { useAuthStore } from "../stores/auth";
@@ -19,7 +20,7 @@ import {
   labelForProductCategory,
   partnerTypeOptions,
   productCategoryOptions,
-  toIsoDateTime,
+  toIsoDateStartOfDay,
 } from "../utils/domain";
 
 type Contract = {
@@ -99,6 +100,8 @@ const quickPartnerFeedback = ref("");
 const quickPartnerTone = ref<"success" | "error">("success");
 const quickProductFeedback = ref("");
 const quickProductTone = ref<"success" | "error">("success");
+const partyPendingRemoval = ref<ContractParty | null>(null);
+const isPartyRemovalModalOpen = ref(false);
 
 const submitting = reactive({
   party: false,
@@ -414,15 +417,22 @@ async function createParty() {
 }
 
 async function removeParty(party: ContractParty) {
-  if (!auth.accessToken || !canEdit.value) return;
-  if (!window.confirm(`Remover ${party.partner.name} do contrato?`)) return;
+  if (!canEdit.value) return;
+  partyPendingRemoval.value = party;
+  isPartyRemovalModalOpen.value = true;
+}
+
+async function confirmPartyRemoval() {
+  if (!auth.accessToken || !canEdit.value || !partyPendingRemoval.value) return;
   try {
-    await apiRequest(`/contracts/${contractId.value}/parties/${party.id}`, {
+    await apiRequest(`/contracts/${contractId.value}/parties/${partyPendingRemoval.value.id}`, {
       method: "DELETE",
       token: auth.accessToken,
     });
-    parties.value = parties.value.filter((item) => item.id !== party.id);
+    parties.value = parties.value.filter((item) => item.id !== partyPendingRemoval.value?.id);
     setFeedback("Parte removida do contrato.");
+    isPartyRemovalModalOpen.value = false;
+    partyPendingRemoval.value = null;
   } catch (error) {
     setFeedback(error instanceof ApiError ? error.message : "Não foi possível remover a parte.", "error");
   }
@@ -544,8 +554,8 @@ async function createAmendment() {
         title: amendmentDraft.title,
         description: amendmentDraft.description || undefined,
         amendmentType: amendmentDraft.amendmentType,
-        signedAt: toIsoDateTime(amendmentDraft.signedAt),
-        effectiveDate: toIsoDateTime(amendmentDraft.effectiveDate),
+        signedAt: toIsoDateStartOfDay(amendmentDraft.signedAt),
+        effectiveDate: toIsoDateStartOfDay(amendmentDraft.effectiveDate),
         notes: amendmentDraft.notes || undefined,
       },
     });
@@ -603,7 +613,7 @@ async function createDocument(target: "contract" | "amendment", amendmentId?: st
     } else if (amendmentId) {
       amendmentDocuments.value = {
         ...amendmentDocuments.value,
-        [amendmentId]: [created, ...(amendmentDocuments.value[amendmentId] ?? [])],
+        [amendmentId]: [created, ...(amendmentDocuments.value[amendmentId] || [])],
       };
       amendmentDocumentDrafts[amendmentId] = {
         fileUrl: "",
@@ -634,7 +644,7 @@ async function updateDocumentStatus(documentId: string, action: "archive" | "del
     if (amendmentId) {
       amendmentDocuments.value = {
         ...amendmentDocuments.value,
-        [amendmentId]: (amendmentDocuments.value[amendmentId] ?? []).map((item) =>
+        [amendmentId]: (amendmentDocuments.value[amendmentId] || []).map((item) =>
           item.id === updated.id ? updated : item,
         ),
       };
@@ -652,6 +662,16 @@ onMounted(loadDetail);
 
 <template>
   <AppShell>
+    <section v-if="isLoading && !contract" class="panel-card contract-detail-hero">
+      <div>
+        <p class="users-section-label">Contrato</p>
+        <h3>Carregando detalhe contratual...</h3>
+        <p class="dashboard-hero__text contract-detail-text">
+          Estamos reunindo os dados principais, vínculos operacionais e acervo documental deste contrato.
+        </p>
+      </div>
+    </section>
+
     <section v-if="contract" class="panel-card contract-detail-hero">
       <div class="contract-detail-hero__actions">
         <RouterLink class="ghost-button contract-detail-back" :to="{ name: 'contracts' }">
@@ -734,6 +754,10 @@ onMounted(loadDetail);
           </div>
         </div>
         <div class="users-table-wrap">
+          <div v-if="parties.length === 0" class="users-empty-state">
+            Nenhuma parte vinculada até o momento. Abra o painel ao lado para registrar os participantes formais do contrato.
+          </div>
+
           <table class="users-table">
             <thead>
               <tr>
@@ -752,10 +776,10 @@ onMounted(loadDetail);
                 <td>{{ labelForContractPartyRole(party.role) }}</td>
                 <td>
                   <strong>{{ party.isPrimary ? "Principal" : "Secundária" }}</strong>
-                  <span>Ordem: {{ party.signOrder ?? "-" }}</span>
+                  <span>Ordem: {{ party.signOrder || party.signOrder === 0 ? party.signOrder : "-" }}</span>
                 </td>
                 <td class="users-actions">
-                  <button class="table-action table-action--danger" type="button" :disabled="!canEdit" @click="removeParty(party)">
+                  <button v-if="canEdit" class="table-action table-action--danger" type="button" @click="removeParty(party)">
                     Remover
                   </button>
                 </td>
@@ -765,12 +789,17 @@ onMounted(loadDetail);
         </div>
       </article>
 
-      <aside class="panel-card users-form-card">
+      <aside v-if="canEdit" class="panel-card users-form-card">
         <div class="panel-card__header">
           <p class="users-section-label">Nova parte</p>
           <h4>Vinculação de parceiro ao contrato</h4>
         </div>
         <form class="users-form" @submit.prevent="createParty">
+          <div v-if="isLoadingPartnerCatalog" class="detail-subsection">
+            <strong>Carregando catálogo de parceiros...</strong>
+            <span>Assim que a base estiver pronta, você poderá selecionar ou cadastrar uma nova parte.</span>
+          </div>
+
           <label class="field">
             <span>Parceiro</span>
             <select v-model="partyDraft.partnerId" class="select-field" required :disabled="!canEdit">
@@ -887,6 +916,16 @@ onMounted(loadDetail);
           </div>
         </form>
       </aside>
+      <aside v-else class="panel-card users-form-card">
+        <div class="panel-card__header">
+          <p class="users-section-label">Modo consulta</p>
+          <h4>Partes contratuais em leitura</h4>
+        </div>
+        <div class="detail-subsection">
+          <strong>Seu perfil não altera as partes do contrato.</strong>
+          <span>Use esta aba para consultar os parceiros vinculados, seus papéis e a ordem de assinatura.</span>
+        </div>
+      </aside>
     </section>
 
     <section v-if="activeTab === 'products'" class="users-layout">
@@ -898,6 +937,10 @@ onMounted(loadDetail);
           </div>
         </div>
         <div class="users-table-wrap">
+          <div v-if="productLinks.length === 0" class="users-empty-state">
+            Nenhum serviço vinculado até o momento. Use o painel ao lado para compor o escopo operacional do contrato.
+          </div>
+
           <table class="users-table">
             <thead>
               <tr>
@@ -916,7 +959,7 @@ onMounted(loadDetail);
                 <td>{{ labelForProductCategory(link.product.category) }}</td>
                 <td>{{ formatDateTime(link.createdAt) }}</td>
                 <td class="users-actions">
-                  <button class="table-action table-action--danger" type="button" :disabled="!canEdit" @click="removeProduct(link.productId)">
+                  <button v-if="canEdit" class="table-action table-action--danger" type="button" @click="removeProduct(link.productId)">
                     Remover
                   </button>
                 </td>
@@ -926,12 +969,17 @@ onMounted(loadDetail);
         </div>
       </article>
 
-      <aside class="panel-card users-form-card">
+      <aside v-if="canEdit" class="panel-card users-form-card">
         <div class="panel-card__header">
           <p class="users-section-label">Novo vínculo</p>
           <h4>Associar serviço ao contrato</h4>
         </div>
         <form class="users-form" @submit.prevent="createProductLink">
+          <div v-if="isLoadingProductCatalog" class="detail-subsection">
+            <strong>Carregando catálogo de serviços...</strong>
+            <span>Assim que os itens estiverem disponíveis, você poderá vincular um serviço existente ou cadastrar um novo.</span>
+          </div>
+
           <label class="field">
             <span>Serviço</span>
             <select v-model="productDraft.productId" class="select-field" required :disabled="!canEdit">
@@ -1025,6 +1073,16 @@ onMounted(loadDetail);
           </div>
         </form>
       </aside>
+      <aside v-else class="panel-card users-form-card">
+        <div class="panel-card__header">
+          <p class="users-section-label">Modo consulta</p>
+          <h4>Serviços vinculados em leitura</h4>
+        </div>
+        <div class="detail-subsection">
+          <strong>Seu perfil consulta, mas não altera vínculos de serviços.</strong>
+          <span>Use esta aba para verificar a composição operacional do contrato e as datas de inclusão.</span>
+        </div>
+      </aside>
     </section>
 
     <section v-if="activeTab === 'amendments'" class="users-layout">
@@ -1063,6 +1121,13 @@ onMounted(loadDetail);
             </div>
 
             <div class="users-table-wrap">
+              <div
+                v-if="!isLoadingAmendmentDocuments && (amendmentDocuments[amendment.id] || []).length === 0"
+                class="users-empty-state"
+              >
+                Nenhum documento registrado para este aditivo até o momento.
+              </div>
+
               <table class="users-table">
                 <thead>
                   <tr>
@@ -1074,7 +1139,7 @@ onMounted(loadDetail);
                   </tr>
                 </thead>
                 <tbody>
-                  <tr v-for="document in amendmentDocuments[amendment.id] ?? []" :key="document.id">
+                  <tr v-for="document in amendmentDocuments[amendment.id] || []" :key="document.id">
                     <td>
                       <strong>{{ document.fileName }}</strong>
                       <span>{{ document.description || document.fileUrl }}</span>
@@ -1087,10 +1152,10 @@ onMounted(loadDetail);
                     </td>
                     <td class="users-actions">
                       <a class="table-action" :href="document.fileUrl" target="_blank" rel="noreferrer">Abrir</a>
-                      <button class="table-action" type="button" :disabled="!canEdit" @click="updateDocumentStatus(document.id, 'archive', amendment.id)">
+                      <button v-if="canEdit" class="table-action" type="button" @click="updateDocumentStatus(document.id, 'archive', amendment.id)">
                         Arquivar
                       </button>
-                      <button class="table-action table-action--danger" type="button" :disabled="!canEdit" @click="updateDocumentStatus(document.id, 'delete', amendment.id)">
+                      <button v-if="canEdit" class="table-action table-action--danger" type="button" @click="updateDocumentStatus(document.id, 'delete', amendment.id)">
                         Excluir
                       </button>
                     </td>
@@ -1099,7 +1164,7 @@ onMounted(loadDetail);
               </table>
             </div>
 
-            <form class="users-form nested-form" @submit.prevent="createDocument('amendment', amendment.id)">
+            <form v-if="canEdit" class="users-form nested-form" @submit.prevent="createDocument('amendment', amendment.id)">
               <div class="panel-card__header">
                 <p class="users-section-label">Novo documento</p>
                 <h4>PDF do aditivo</h4>
@@ -1117,7 +1182,7 @@ onMounted(loadDetail);
                 <select v-model="amendmentDocumentDrafts[amendment.id].type" class="select-field" :disabled="!canEdit">
                   <option value="CONTRACT_AMENDMENT">Termo aditivo</option>
                   <option value="AMENDMENT_ATTACHMENT">Anexo de aditivo</option>
-                  <option value="OUTRO">Outro</option>
+                  <option value="OTHER">Outro</option>
                 </select>
               </label>
               <label class="field">
@@ -1132,7 +1197,7 @@ onMounted(loadDetail);
         </div>
       </article>
 
-      <aside class="panel-card users-form-card">
+      <aside v-if="canEdit" class="panel-card users-form-card">
         <div class="panel-card__header">
           <p class="users-section-label">Novo aditivo</p>
           <h4>Registrar alteração formal do contrato</h4>
@@ -1165,11 +1230,11 @@ onMounted(loadDetail);
           <div class="form-grid">
             <label class="field">
               <span>Assinado em</span>
-              <input v-model="amendmentDraft.signedAt" type="datetime-local" :disabled="!canEdit" />
+              <input v-model="amendmentDraft.signedAt" type="date" :disabled="!canEdit" />
             </label>
             <label class="field">
               <span>Vigência</span>
-              <input v-model="amendmentDraft.effectiveDate" type="datetime-local" :disabled="!canEdit" />
+              <input v-model="amendmentDraft.effectiveDate" type="date" :disabled="!canEdit" />
             </label>
           </div>
           <label class="field">
@@ -1187,6 +1252,16 @@ onMounted(loadDetail);
           </div>
         </form>
       </aside>
+      <aside v-else class="panel-card users-form-card">
+        <div class="panel-card__header">
+          <p class="users-section-label">Modo consulta</p>
+          <h4>Aditivos e documentos em leitura</h4>
+        </div>
+        <div class="detail-subsection">
+          <strong>Seu perfil acompanha o histórico formal do contrato.</strong>
+          <span>Consulte o conteúdo dos aditivos, seus documentos e as respectivas datas sem risco de alteração.</span>
+        </div>
+      </aside>
     </section>
 
     <section v-if="activeTab === 'documents'" class="users-layout">
@@ -1198,6 +1273,10 @@ onMounted(loadDetail);
           </div>
         </div>
         <div class="users-table-wrap">
+          <div v-if="documents.length === 0" class="users-empty-state">
+            Nenhum documento direto do contrato foi registrado até o momento.
+          </div>
+
           <table class="users-table">
             <thead>
               <tr>
@@ -1222,10 +1301,10 @@ onMounted(loadDetail);
                 </td>
                 <td class="users-actions">
                   <a class="table-action" :href="document.fileUrl" target="_blank" rel="noreferrer">Abrir</a>
-                  <button class="table-action" type="button" :disabled="!canEdit" @click="updateDocumentStatus(document.id, 'archive')">
+                  <button v-if="canEdit" class="table-action" type="button" @click="updateDocumentStatus(document.id, 'archive')">
                     Arquivar
                   </button>
-                  <button class="table-action table-action--danger" type="button" :disabled="!canEdit" @click="updateDocumentStatus(document.id, 'delete')">
+                  <button v-if="canEdit" class="table-action table-action--danger" type="button" @click="updateDocumentStatus(document.id, 'delete')">
                     Excluir
                   </button>
                 </td>
@@ -1235,7 +1314,7 @@ onMounted(loadDetail);
         </div>
       </article>
 
-      <aside class="panel-card users-form-card">
+      <aside v-if="canEdit" class="panel-card users-form-card">
         <div class="panel-card__header">
           <p class="users-section-label">Novo documento</p>
           <h4>PDF principal ou anexo do contrato</h4>
@@ -1263,7 +1342,7 @@ onMounted(loadDetail);
             <select v-model="documentDraft.type" class="select-field" :disabled="!canEdit">
               <option value="CONTRACT">Contrato principal</option>
               <option value="CONTRACT_ATTACHMENT">Anexo de contrato</option>
-              <option value="OUTRO">Outro</option>
+              <option value="OTHER">Outro</option>
             </select>
           </label>
           <label class="field">
@@ -1275,6 +1354,29 @@ onMounted(loadDetail);
           </button>
         </form>
       </aside>
+      <aside v-else class="panel-card users-form-card">
+        <div class="panel-card__header">
+          <p class="users-section-label">Modo consulta</p>
+          <h4>Acervo documental em leitura</h4>
+        </div>
+        <div class="detail-subsection">
+          <strong>Seu perfil pode consultar e abrir documentos.</strong>
+          <span>Use esta aba para navegar pelo acervo do contrato e dos aditivos, com abertura direta dos arquivos registrados.</span>
+        </div>
+      </aside>
     </section>
-  </AppShell>
+    <ActionModal
+    v-model="isPartyRemovalModalOpen"
+    title="Remover parte do contrato"
+    :description="
+      partyPendingRemoval
+        ? `Confirme a remoção de ${partyPendingRemoval.partner.name} deste contrato.`
+        : 'Confirme a remoção da parte selecionada.'
+    "
+    confirm-label="Remover parte"
+    confirm-tone="danger"
+    @confirm="confirmPartyRemoval"
+    @cancel="partyPendingRemoval = null"
+  />
+</AppShell>
 </template>

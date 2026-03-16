@@ -87,7 +87,7 @@ const sortState = reactive({
 
 const isAdmin = computed(() => auth.role === "ADMIN");
 const selectedLog = computed(
-  () => auditLogs.value.find((item) => item.id === selectedLogId.value) ?? null,
+  () => auditLogs.value.find((item) => item.id === selectedLogId.value) || null,
 );
 
 const summary = computed(() => ({
@@ -139,7 +139,7 @@ function labelForAction(action: AuditAction) {
     UPLOAD: "Envio",
   };
 
-  return labels[action];
+  return labels[action] || action;
 }
 
 function labelForEntityType(entityType: AuditEntityType) {
@@ -155,7 +155,7 @@ function labelForEntityType(entityType: AuditEntityType) {
     DOCUMENT: "Documento",
   };
 
-  return labels[entityType];
+  return labels[entityType] || entityType;
 }
 
 function exportAuditLogsCsv() {
@@ -168,7 +168,7 @@ function exportAuditLogsCsv() {
       { header: "Entidade", value: (log) => labelForEntityType(log.entityType) },
       {
         header: "Descrição",
-        value: (log) => log.description ?? "Evento sem descrição complementar",
+        value: (log) => log.description || "Evento sem descri??o complementar",
       },
       { header: "Responsável", value: (log) => log.user.name },
       { header: "E-mail", value: (log) => log.user.email },
@@ -248,7 +248,7 @@ async function loadAuditLogs() {
       selectedLogId.value &&
       !auditLogs.value.some((item) => item.id === selectedLogId.value)
     ) {
-      selectedLogId.value = auditLogs.value[0]?.id ?? null;
+      selectedLogId.value = auditLogs.value[0]?.id || null;
     }
   } catch (error) {
     setFeedback(

@@ -1,6 +1,6 @@
 # AdMirabilis Contracts
 
-Evolução do sistema de gestão contratual da AMN com foco em consistência arquitetural, segurança de autenticação e evolução progressiva para um produto interno utilizável.
+Evolução do sistema de gestão contratual da AMN, com foco em consistência arquitetural, segurança de autenticação e evolução progressiva para um produto interno utilizável.
 
 ## Visão geral
 
@@ -10,7 +10,7 @@ O sistema está sendo estruturado como uma aplicação de gestão contratual com
 
 - autenticação e autorização por perfil
 - cadastro e gestão de usuários
-- parceiros e produtos
+- parceiros e serviços
 - certames e processos de seleção
 - contratos principais e vinculados
 - partes e serviços associados ao contrato
@@ -63,14 +63,15 @@ Já implementado no backend:
 - perfis `ADMIN`, `EDITOR` e `VIEWER`
 - módulo de usuários
 - módulo de parceiros
-- módulo de produtos
+- módulo de serviços
 - módulo de certames e processos de seleção
 - módulo de contratos
 - módulo de partes do contrato
-- módulo de produtos do contrato
+- módulo de serviços do contrato
 - módulo de aditivos contratuais
 - módulo de documentos contratuais
 - módulo de auditoria com filtros para `ADMIN`
+- criação automática da AMN como parte contratante em contratos principais
 - testes automatizados para fluxos centrais
 
 Já implementado no frontend:
@@ -86,37 +87,57 @@ Já implementado no frontend:
 - contratos
 - detalhe do contrato com partes, serviços, aditivos e documentos
 - auditoria para `ADMIN`
+- ordenação nas tabelas principais
+- exportação CSV das listas visíveis
+- criação rápida contextual de certame, parceiro e serviço
+- cards de cadastro recolhidos por padrão nos módulos operacionais principais
+- dashboard e detalhe do contrato com estados de carregamento e vazio mais claros
 
 Ainda em evolução:
 
-- dashboard com visão gerencial e operacional real
-- criação rápida contextual de entidades relacionadas
+- dashboard com visão gerencial e operacional mais rica
 - upload e armazenamento real de arquivos
 - integrações externas
-- segregação por domínio/setor
+- segregação por domínio ou setor
+- exportação dedicada no backend para módulos críticos
+- decomposição do número do contrato em sequencial e ano para validação, filtro e ordenação mais precisos
 
-No módulo de documentos, a validação de PDF é atualmente metadata-first:
-o backend valida `mimeType` e extensão do `fileName`, mas a verificação real do
-conteúdo do arquivo dependerá da futura integração de upload/storage.
+No módulo de documentos, a validação de PDF é atualmente `metadata-first`: o backend valida `mimeType` e extensão do `fileName`, mas a verificação real do conteúdo do arquivo dependerá da futura integração de upload e storage.
+
+Nos contratos principais, o backend já pode incluir automaticamente a AMN como
+parte contratante principal, desde que o parceiro institucional
+`Associação Abrigo do Marinheiro - AMN` exista na base. O `seed.ts` agora
+garante essa entidade institucional por padrão.
+
+Nos aditivos contratuais, o frontend já opera `signedAt` e `effectiveDate` como
+datas civis (sem horário implícito), alinhando essa experiência ao restante do
+domínio administrativo.
 
 Nos certames, o ciclo de vida atual contempla:
-`PLANNED -> PUBLISHED -> OPEN -> EVALUATION -> AWARDED -> APPROVED -> CLOSED`,
-com possibilidade de cancelamento controlado. Contratos podem ser vinculados a
-processos fechados, mas não a processos cancelados.
 
-## ExportaÃ§Ã£o CSV e evoluÃ§Ã£o futura
+`PLANNED -> PUBLISHED -> OPEN -> EVALUATION -> AWARDED -> APPROVED -> CLOSED`
 
-No estado atual do MVP, a exportaÃ§Ã£o CSV Ã© realizada no frontend a partir da
-lista jÃ¡ carregada na tela, respeitando os filtros e a ordenaÃ§Ã£o visÃ­veis para
-o usuÃ¡rio.
+com possibilidade de cancelamento controlado. Contratos podem ser vinculados a processos fechados, mas não a processos cancelados.
 
-Essa decisÃ£o atende bem ao objetivo de exportar rapidamente "o que estou vendo
-agora", com baixo acoplamento e boa aderÃªncia ao uso operacional do MVP.
+## Exportação CSV
 
-Como evoluÃ§Ã£o futura, os mÃ³dulos mais crÃ­ticos devem ganhar exportaÃ§Ã£o dedicada
-no backend, especialmente contratos, certames e auditoria. Isso permitirÃ¡
-tratar bases maiores com mais eficiÃªncia e reforÃ§ar governanÃ§a de colunas e
-permissÃµes.
+No estado atual do MVP, a exportação CSV é realizada no frontend a partir da lista já carregada na tela, respeitando os filtros e a ordenação visíveis para o usuário.
+
+Essa decisão atende bem ao objetivo de exportar rapidamente "o que estou vendo agora", com baixo acoplamento e boa aderência ao uso operacional do MVP.
+
+Essa abordagem é adequada para:
+
+- volume pequeno ou médio de registros
+- exportação do conjunto já listado na interface
+- uso operacional imediato no MVP
+
+Como evolução futura, os módulos mais críticos devem ganhar exportação dedicada no backend, especialmente:
+
+- contratos
+- certames
+- auditoria
+
+Isso permitirá tratar bases maiores com mais eficiência, reforçar governança de colunas e permissões e suportar exportações institucionais mais robustas.
 
 ## Arquitetura
 
@@ -131,6 +152,7 @@ Documentos de apoio:
 - `docs/system-architecture.md`
 - `docs/system-architecture-diagram.md`
 - `docs/architecture-as-is-to-be.md`
+- `docs/frontend-ux-review.md`
 
 ## Autenticação
 
@@ -144,13 +166,12 @@ O login retorna:
 
 Fluxo atual:
 
-1. O usuário faz login e recebe `accessToken` + `refreshToken`.
+1. O usuário faz login e recebe `accessToken` e `refreshToken`.
 2. O `accessToken` é usado nas rotas autenticadas.
-3. Quando expira, o cliente chama `POST /auth/refresh` com o `refreshToken`.
+3. Quando ele expira, o cliente chama `POST /auth/refresh` com o `refreshToken`.
 4. O backend revoga o refresh token anterior e emite um novo par de tokens.
 5. O logout revoga o refresh token atual.
-6. Se a senha estiver vencida ou marcada para troca obrigatoria, o sistema
-   bloqueia as rotas de negocio ate a atualizacao da senha.
+6. Se a senha estiver vencida ou marcada para troca obrigatória, o sistema bloqueia as rotas de negócio até a atualização da senha.
 
 ## Política de senhas
 
@@ -190,46 +211,27 @@ Fluxo atual:
 docker compose up -d
 ```
 
-### 2. Entrar na API
+### 2. Instalar e subir a API
 
 ```bash
 cd api
-```
-
-### 3. Instalar dependências
-
-```bash
 npm install
-```
-
-### 4. Gerar o client do Prisma
-
-```bash
 npx prisma generate
-```
-
-### 5. Aplicar migrations
-
-```bash
 npx prisma migrate dev
-```
-
-### 6. Rodar em desenvolvimento
-
-```bash
 npm run dev
 ```
 
-### 7. Rodar os testes
+### 3. Rodar os testes da API
 
 ```bash
+cd api
 npm test
 ```
 
-### 8. Rodar o frontend
+### 4. Instalar e subir o frontend
 
 ```bash
-cd ../web
+cd web
 npm install
 npm run dev
 ```
@@ -249,7 +251,7 @@ AUTH_RATE_LIMIT_MAX_REQUESTS=10
 CORS_ALLOWED_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
 ```
 
-Use [api/.env.example](/F:/dev/projects/javascript/codex-contracts-manager/api/.env.example) como base para criar o `.env` local da API e [web/.env.example](/F:/dev/projects/javascript/codex-contracts-manager/web/.env.example) para o frontend.
+Use `api/.env.example` como base para criar o `.env` local da API e `web/.env.example` para o frontend.
 
 ## CORS
 
@@ -265,21 +267,22 @@ Esta variação prioriza:
 
 - consistência antes de volume de features
 - regras de domínio explícitas
-- contrato HTTP previsivel
+- contrato HTTP previsível
 - modularidade para crescimento futuro
 - frontend operacional orientado a fluxo
 - documentação suficiente para facilitar continuidade
 
 ## Próximos passos sugeridos
 
-- evoluir o dashboard para visão operacional real
-- simplificar fluxos com criação rápida contextual
-- ajustar datas de negócio para operar sem hora implícita
-- expandir validações e imutabilidades conforme uso real
+- aprofundar o dashboard operacional
+- ampliar validações e imutabilidades conforme o uso real
 - definir integração com armazenamento de arquivos
 - preparar estratégia de deploy
+- expandir a segregação de acesso por domínio ou setor
+- migrar exportações críticas para endpoints dedicados no backend
 
 ## Status
 
 Projeto em desenvolvimento ativo.
-Esta baseline representa a fundação da nova linha evolutiva do sistema.
+
+Esta baseline representa a fundação da nova linha evolutiva do sistema e a base da versão `v0.3.0-mvp`.

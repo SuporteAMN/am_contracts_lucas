@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
+
 import { useAuthStore } from "../stores/auth";
 
 const auth = useAuthStore();
@@ -20,27 +21,40 @@ const userRoleLabel = computed(() => {
   }
 });
 
-const modules = [
-  { label: "Dashboard", hint: "Visão geral", routeName: "home" },
-  { label: "Contratos", hint: "Base contratual", routeName: "contracts" },
+type ShellModule = {
+  label: string;
+  hint: string;
+  routeName: string;
+};
+
+type ShellModuleGroup = {
+  section: string;
+  adminOnly?: boolean;
+  items: ShellModule[];
+};
+
+const moduleGroups: ShellModuleGroup[] = [
   {
-    label: "Certames",
-    hint: "Processos de seleção",
-    routeName: "procurement-processes",
+    section: "Operação",
+    items: [
+      { label: "Dashboard", hint: "Visão geral", routeName: "home" },
+      { label: "Contratos", hint: "Base contratual", routeName: "contracts" },
+      {
+        label: "Certames",
+        hint: "Processos de seleção",
+        routeName: "procurement-processes",
+      },
+      { label: "Parceiros", hint: "Partes e entidades", routeName: "partners" },
+      { label: "Serviços", hint: "Catálogo operacional", routeName: "products" },
+    ],
   },
-  { label: "Parceiros", hint: "Partes e entidades", routeName: "partners" },
-  { label: "Serviços", hint: "Catálogo operacional", routeName: "products" },
   {
-    label: "Usuários",
-    hint: "Administração",
-    routeName: "users",
+    section: "Administração",
     adminOnly: true,
-  },
-  {
-    label: "Auditoria",
-    hint: "Logs e rastreabilidade",
-    routeName: "audit-logs",
-    adminOnly: true,
+    items: [
+      { label: "Usuários", hint: "Acessos e papéis", routeName: "users" },
+      { label: "Auditoria", hint: "Logs e rastreabilidade", routeName: "audit-logs" },
+    ],
   },
 ];
 
@@ -52,8 +66,8 @@ const activeRouteNames = computed(() => {
   return route.name ? [String(route.name)] : [];
 });
 
-const visibleModules = computed(() =>
-  modules.filter((item) => !item.adminOnly || auth.role === "ADMIN"),
+const visibleModuleGroups = computed(() =>
+  moduleGroups.filter((group) => !group.adminOnly || auth.role === "ADMIN"),
 );
 
 async function handleLogout() {
@@ -66,6 +80,7 @@ async function handleLogout() {
   <div class="shell">
     <aside class="shell__sidebar">
       <p class="brand-block__eyebrow">AMN | AdMirabilis Contracts</p>
+
       <div class="brand-block">
         <img class="brand-block__logo" src="/logo-amn.png" alt="AMN" />
         <div>
@@ -77,26 +92,35 @@ async function handleLogout() {
       </div>
 
       <nav class="shell__nav">
-        <RouterLink
-          v-for="item in visibleModules"
-          :key="item.label"
-          class="nav-link"
-          :class="{
-            'nav-link--active':
-              item.routeName && activeRouteNames.includes(item.routeName),
-          }"
-          :to="item.routeName ? { name: item.routeName } : { name: 'home' }"
+        <section
+          v-for="group in visibleModuleGroups"
+          :key="group.section"
+          class="shell__nav-group"
         >
-          <span>{{ item.label }}</span>
-          <small>{{ item.hint }}</small>
-        </RouterLink>
+          <p class="shell__nav-group-label">{{ group.section }}</p>
+
+          <RouterLink
+            v-for="item in group.items"
+            :key="item.label"
+            class="nav-link"
+            :class="{
+              'nav-link--active':
+                item.routeName && activeRouteNames.includes(item.routeName),
+            }"
+            :to="item.routeName ? { name: item.routeName } : { name: 'home' }"
+          >
+            <span>{{ item.label }}</span>
+            <small>{{ item.hint }}</small>
+          </RouterLink>
+        </section>
       </nav>
 
       <section class="shell__spotlight">
         <p class="shell__spotlight-label">Momento do produto</p>
-        <strong>MVP operacional em evolução guiada pelo uso</strong>
+        <strong>MVP operacional em consolidação guiada pelo uso</strong>
         <span>
-          Contratos, certames, usuários, catálogos e auditoria já convivem no mesmo shell.
+          Contratos, certames, catálogos, usuários e auditoria já convivem no
+          mesmo shell.
         </span>
       </section>
     </aside>
@@ -105,9 +129,7 @@ async function handleLogout() {
       <header class="shell__header">
         <div>
           <p class="shell__eyebrow">Painel interno AMN</p>
-          <h2 class="shell__headline">
-            AdMirabilis Contracts em operação assistida
-          </h2>
+          <h2 class="shell__headline">AdMirabilis Contracts em operação assistida</h2>
         </div>
 
         <div class="shell__profile">
@@ -115,6 +137,7 @@ async function handleLogout() {
             <strong>{{ auth.displayName }}</strong>
             <small>{{ userRoleLabel }}</small>
           </div>
+
           <button class="ghost-button" type="button" @click="handleLogout">
             Sair
           </button>
@@ -135,6 +158,7 @@ async function handleLogout() {
             <span>Software desenvolvido para a AMN</span>
           </div>
         </div>
+
         <small>© Adriano Medeiros - AdMirabilis Software</small>
       </footer>
     </main>

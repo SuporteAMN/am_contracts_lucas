@@ -118,7 +118,7 @@ export const contractService = {
       procurementProcessId: data.procurementProcessId,
     });
 
-    const contract = await contractRepository.create({
+    const createPayload = {
       contractNumber: data.contractNumber,
       title: data.title,
       contractType: data.contractType,
@@ -143,7 +143,26 @@ export const contractService = {
       ...(data.notes !== undefined && {
         notes: data.notes,
       }),
-    });
+    };
+
+    const contract =
+      data.contractType === ContractType.PRINCIPAL
+        ? await (async () => {
+            const defaultContractingPartner =
+              await contractRepository.findDefaultContractingPartner();
+
+            if (!defaultContractingPartner) {
+              throw new Error(
+                "Default contracting partner AMN not found. Register the institutional partner before creating a principal contract.",
+              );
+            }
+
+            return contractRepository.createWithDefaultContractingParty(
+              createPayload,
+              defaultContractingPartner.id,
+            );
+          })()
+        : await contractRepository.create(createPayload);
 
     await auditLogRepository.create({
       entityType: AuditEntityType.CONTRACT,

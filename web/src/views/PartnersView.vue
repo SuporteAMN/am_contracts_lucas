@@ -34,6 +34,7 @@ const isSubmitting = ref(false);
 const feedbackMessage = ref("");
 const feedbackTone = ref<"success" | "error">("success");
 const selectedPartnerId = ref<string | null>(null);
+const isFormPanelOpen = ref(false);
 
 const filters = reactive({
   search: "",
@@ -56,10 +57,10 @@ const draft = reactive({
 const canEdit = computed(() => auth.role === "ADMIN" || auth.role === "EDITOR");
 const isEditing = computed(() => Boolean(selectedPartnerId.value));
 const selectedPartner = computed(
-  () => partners.value.find((partner) => partner.id === selectedPartnerId.value) ?? null,
+  () => partners.value.find((partner) => partner.id === selectedPartnerId.value) || null,
 );
 const identityLocked = computed(
-  () => (selectedPartner.value?.contractLinksCount ?? 0) > 0,
+  () => (selectedPartner.value?.contractLinksCount || 0) > 0,
 );
 
 const filteredPartners = computed(() => {
@@ -122,10 +123,11 @@ const partnerGuidance = computed(() => {
 
 const isFormActive = computed(
   () =>
-    isEditing.value ||
-    Boolean(draft.name.trim()) ||
-    Boolean(draft.contact.trim()) ||
-    Boolean(draft.notes.trim()),
+    isFormPanelOpen.value &&
+    (isEditing.value ||
+      Boolean(draft.name.trim()) ||
+      Boolean(draft.contact.trim()) ||
+      Boolean(draft.notes.trim())),
 );
 
 function setFeedback(message: string, tone: "success" | "error" = "success") {
@@ -140,7 +142,7 @@ function exportPartnersCsv() {
     [
       { header: "Nome", value: (partner) => partner.name },
       { header: "Tipo", value: (partner) => labelForPartnerType(partner.type) },
-      { header: "Contato", value: (partner) => partner.contact ?? "" },
+      { header: "Contato", value: (partner) => partner.contact || "" },
       { header: "Status", value: (partner) => (partner.active ? "Ativo" : "Inativo") },
       { header: "Atualizado em", value: (partner) => formatDateTime(partner.updatedAt) },
     ],
@@ -177,19 +179,22 @@ function resetForm() {
 function cancelEditing() {
   resetForm();
   feedbackMessage.value = "";
+  isFormPanelOpen.value = false;
 }
 
 function startCreatePartner() {
   resetForm();
   feedbackMessage.value = "";
+  isFormPanelOpen.value = true;
 }
 
 function editPartner(partner: Partner) {
+  isFormPanelOpen.value = true;
   selectedPartnerId.value = partner.id;
   draft.name = partner.name;
   draft.type = partner.type;
-  draft.contact = partner.contact ?? "";
-  draft.notes = partner.notes ?? "";
+  draft.contact = partner.contact || "";
+  draft.notes = partner.notes || "";
   draft.active = partner.active;
   feedbackMessage.value = "";
 }
@@ -261,6 +266,7 @@ async function savePartner() {
       partners.value = [created, ...partners.value];
       setFeedback("Parceiro cadastrado com sucesso.");
       resetForm();
+      isFormPanelOpen.value = false;
     }
   } catch (error) {
     setFeedback(
@@ -309,7 +315,7 @@ onMounted(loadPartners);
       </article>
     </section>
 
-    <section class="users-layout">
+    <section class="users-layout" :class="{ 'users-layout--single': !isFormPanelOpen }">
       <article class="panel-card users-table-card">
         <div class="users-table-header">
           <div>
@@ -409,6 +415,7 @@ onMounted(loadPartners);
       </article>
 
       <aside
+        v-if="isFormPanelOpen"
         class="panel-card users-form-card"
         :class="{ 'users-form-card--active': isFormActive }"
       >
@@ -418,6 +425,15 @@ onMounted(loadPartners);
           </p>
           <h4>{{ canEdit ? "Cadastro operacional" : "Consulta somente leitura" }}</h4>
           <span>{{ partnerGuidance.title }}</span>
+        </div>
+
+        <div class="inline-action-bar">
+          <span>
+            {{ isEditing ? "Revise os dados e confirme as alterações quando concluir." : "Preencha os dados mínimos para incluir um novo parceiro na base." }}
+          </span>
+          <button class="ghost-button ghost-button--warning" type="button" @click="cancelEditing">
+            Fechar painel
+          </button>
         </div>
 
         <div class="detail-subsection">

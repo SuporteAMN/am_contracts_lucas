@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, reactive, ref } from "vue";
 
+import ActionModal from "../components/ActionModal.vue";
 import AppShell from "../components/AppShell.vue";
 import { ApiError, apiRequest, type AuthUser } from "../services/api";
 import { useAuthStore } from "../stores/auth";
@@ -29,9 +30,12 @@ const isSubmitting = ref(false);
 const feedbackMessage = ref("");
 const feedbackTone = ref<"success" | "error">("success");
 const selectedUserId = ref<string | null>(null);
+const isFormPanelOpen = ref(false);
 const temporaryPassword = ref("");
 const resetPassword = ref("");
 const formCardRef = ref<HTMLElement | null>(null);
+const userPendingRemoval = ref<ManagedUser | null>(null);
+const isUserRemovalModalOpen = ref(false);
 
 const draft = reactive({
   name: "",
@@ -53,7 +57,7 @@ const sortState = reactive({
 const isAdmin = computed(() => auth.role === "ADMIN");
 const isEditing = computed(() => Boolean(selectedUserId.value));
 const selectedUser = computed(
-  () => users.value.find((user) => user.id === selectedUserId.value) ?? null,
+  () => users.value.find((user) => user.id === selectedUserId.value) || null,
 );
 
 const summary = computed(() => ({
@@ -119,10 +123,11 @@ const userGuidance = computed(() => {
 
 const isFormActive = computed(
   () =>
-    isEditing.value ||
-    Boolean(draft.name.trim()) ||
-    Boolean(draft.email.trim()) ||
-    Boolean(resetPassword.value.trim()),
+    isFormPanelOpen.value &&
+    (isEditing.value ||
+      Boolean(draft.name.trim()) ||
+      Boolean(draft.email.trim()) ||
+      Boolean(resetPassword.value.trim())),
 );
 
 const roleOptions: UserRole[] = ["ADMIN", "EDITOR", "VIEWER"];
@@ -144,6 +149,7 @@ function clearForm() {
 async function openCreateForm() {
   clearForm();
   temporaryPassword.value = "";
+  isFormPanelOpen.value = true;
   await nextTick();
   formCardRef.value?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
@@ -152,9 +158,11 @@ function cancelEditing() {
   clearForm();
   temporaryPassword.value = "";
   feedbackMessage.value = "";
+  isFormPanelOpen.value = false;
 }
 
 function loadUserIntoForm(user: ManagedUser) {
+  isFormPanelOpen.value = true;
   selectedUserId.value = user.id;
   draft.name = user.name;
   draft.email = user.email;
@@ -289,6 +297,7 @@ async function saveUser() {
       temporaryPassword.value = created.temporaryPassword;
       setFeedback("Usuário criado com senha temporária.");
       clearForm();
+      isFormPanelOpen.value = false;
     }
   } catch (error) {
     setFeedback(
@@ -341,31 +350,32 @@ async function submitPasswordReset() {
 }
 
 async function removeUser(user: ManagedUser) {
-  if (!auth.accessToken) {
-    return;
-  }
+  userPendingRemoval.value = user;
+  isUserRemovalModalOpen.value = true;
+}
 
-  const confirmed = window.confirm(
-    `Excluir o usuário ${user.name}? Essa ação não poderá ser desfeita.`,
-  );
-
-  if (!confirmed) {
+async function confirmUserRemoval() {
+  if (!auth.accessToken || !userPendingRemoval.value) {
     return;
   }
 
   try {
-    await apiRequest(`/users/${user.id}`, {
+    await apiRequest(`/users/${userPendingRemoval.value.id}`, {
       method: "DELETE",
       token: auth.accessToken,
     });
 
-    users.value = users.value.filter((current) => current.id !== user.id);
+    users.value = users.value.filter(
+      (current) => current.id !== userPendingRemoval.value?.id,
+    );
 
-    if (selectedUserId.value === user.id) {
+    if (selectedUserId.value === userPendingRemoval.value.id) {
       clearForm();
     }
 
-    setFeedback("Usuário excluído com sucesso.");
+    setFeedback("Usu?rio exclu?do com sucesso.");
+    isUserRemovalModalOpen.value = false;
+    userPendingRemoval.value = null;
   } catch (error) {
     setFeedback(
       error instanceof ApiError
@@ -422,7 +432,7 @@ onMounted(loadUsers);
         </article>
       </section>
 
-      <section class="users-layout">
+      <section class="users-layout" :class="{ 'users-layout--single': !isFormPanelOpen }">
         <article class="panel-card users-table-card">
           <div class="users-table-header">
             <div>
@@ -557,6 +567,7 @@ onMounted(loadUsers);
         </article>
 
         <aside
+          v-if="isFormPanelOpen"
           ref="formCardRef"
           class="panel-card users-form-card"
           :class="{ 'users-form-card--active': isFormActive }"
@@ -570,6 +581,15 @@ onMounted(loadUsers);
             </h4>
             <span>{{ userGuidance.title }}</span>
           </div>
+
+        <div class="inline-action-bar">
+          <span>
+            {{ isEditing ? "Revise permissões, status e senha administrativa com cuidado." : "Preencha os dados mínimos para liberar um novo acesso ao sistema." }}
+          </span>
+          <button class="ghost-button ghost-button--warning" type="button" @click="cancelEditing">
+            Fechar painel
+          </button>
+        </div>
 
         <div class="detail-subsection">
           <strong>Orientação de cadastro</strong>
@@ -682,4 +702,18 @@ onMounted(loadUsers);
       </section>
     </template>
   </AppShell>
+
+  <ActionModal
+    v-model="isUserRemovalModalOpen"
+    title="Excluir usuário"
+    :description="
+      userPendingRemoval
+        ? `Confirme a exclusão de ${userPendingRemoval.name}. Esta ação não poderá ser desfeita.`
+        : 'Confirme a exclusão do usuário selecionado.'
+    "
+    confirm-label="Excluir usuário"
+    confirm-tone="danger"
+    @confirm="confirmUserRemoval"
+    @cancel="userPendingRemoval = null"
+  />
 </template>

@@ -51,6 +51,8 @@
 - sortable tables in the main list screens
 - client-side CSV export for visible filtered lists
 - contextual quick-create flows in contract-centered operations
+- collapsible side cards in the main operational CRUD screens
+- more localized empty/loading states in dashboard and contract detail
 - AMN branding with AdMirabilis product signature
 
 ### Quality and Verification
@@ -80,6 +82,7 @@ implemented modules, the schema already anticipates:
 ### Business Expansion
 
 - audit trail as an enforced application concern
+- stronger contract bootstrap rules, including automatic institutional party defaults
 - renewal and amendment workflows
 - partner registry with CNPJ and address enrichment
 - financial tracking features

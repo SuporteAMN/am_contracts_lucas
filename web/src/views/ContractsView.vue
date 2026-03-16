@@ -87,6 +87,7 @@ const isSubmitting = ref(false);
 const feedbackMessage = ref("");
 const feedbackTone = ref<"success" | "error">("success");
 const selectedContractId = ref<string | null>(null);
+const isFormPanelOpen = ref(false);
 const isQuickCreateProcurementOpen = ref(false);
 const isCreatingProcurement = ref(false);
 const quickProcurementFeedback = ref("");
@@ -133,7 +134,7 @@ const relationFilters = reactive({
 const canEdit = computed(() => auth.role === "ADMIN" || auth.role === "EDITOR");
 const isEditing = computed(() => Boolean(selectedContractId.value));
 const selectedContract = computed(
-  () => contracts.value.find((item) => item.id === selectedContractId.value) ?? null,
+  () => contracts.value.find((item) => item.id === selectedContractId.value) || null,
 );
 const parentContractRequired = computed(() => draft.contractType === "VINCULADO");
 const shouldShowStatusReason = computed(() => statusReasonRequired.has(draft.status));
@@ -243,17 +244,18 @@ const filteredContracts = computed(() => {
 
 const isFormActive = computed(
   () =>
-    isEditing.value ||
-    Boolean(draft.contractNumber.trim()) ||
-    Boolean(draft.title.trim()) ||
-    Boolean(draft.description.trim()) ||
-    Boolean(draft.statusReason.trim()) ||
-    Boolean(draft.terminatedAt) ||
-    Boolean(draft.procurementProcessId) ||
-    Boolean(draft.parentContractId) ||
-    Boolean(draft.notes.trim()) ||
-    Boolean(draft.startDate) ||
-    Boolean(draft.endDate),
+    isFormPanelOpen.value &&
+    (isEditing.value ||
+      Boolean(draft.contractNumber.trim()) ||
+      Boolean(draft.title.trim()) ||
+      Boolean(draft.description.trim()) ||
+      Boolean(draft.statusReason.trim()) ||
+      Boolean(draft.terminatedAt) ||
+      Boolean(draft.procurementProcessId) ||
+      Boolean(draft.parentContractId) ||
+      Boolean(draft.notes.trim()) ||
+      Boolean(draft.startDate) ||
+      Boolean(draft.endDate)),
 );
 
 function setFeedback(message: string, tone: "success" | "error" = "success") {
@@ -313,7 +315,7 @@ function exportContractsCsv() {
         value: (contract) =>
           contract.parentContractId
             ? (contracts.value.find((item) => item.id === contract.parentContractId)
-                ?.contractNumber ?? "Contrato não carregado")
+                ?.contractNumber || "Contrato não carregado")
             : "",
       },
       { header: "Atualizado em", value: (contract) => formatDate(contract.updatedAt) },
@@ -370,6 +372,15 @@ function resetForm() {
   draft.notes = "";
   relationFilters.procurementSearch = "";
   relationFilters.parentContractSearch = "";
+  isQuickCreateProcurementOpen.value = false;
+  quickProcurementFeedback.value = "";
+  resetQuickProcurementForm();
+}
+
+function openCreateContractForm() {
+  resetForm();
+  feedbackMessage.value = "";
+  isFormPanelOpen.value = true;
 }
 
 function resetQuickProcurementForm() {
@@ -394,22 +405,24 @@ function closeQuickCreateProcurement() {
 function cancelEditing() {
   resetForm();
   feedbackMessage.value = "";
+  isFormPanelOpen.value = false;
 }
 
 function editContract(contract: Contract) {
+  isFormPanelOpen.value = true;
   selectedContractId.value = contract.id;
   draft.contractNumber = contract.contractNumber;
   draft.title = contract.title;
-  draft.description = contract.description ?? "";
+  draft.description = contract.description || "";
   draft.contractType = contract.contractType;
   draft.startDate = toDateInput(contract.startDate);
   draft.endDate = toDateInput(contract.endDate);
   draft.status = contract.status;
-  draft.statusReason = contract.statusReason ?? "";
+  draft.statusReason = contract.statusReason || "";
   draft.terminatedAt = toDateInput(contract.terminatedAt);
-  draft.procurementProcessId = contract.procurementProcessId ?? "";
-  draft.parentContractId = contract.parentContractId ?? "";
-  draft.notes = contract.notes ?? "";
+  draft.procurementProcessId = contract.procurementProcessId || "";
+  draft.parentContractId = contract.parentContractId || "";
+  draft.notes = contract.notes || "";
   relationFilters.procurementSearch = "";
   relationFilters.parentContractSearch = "";
   syncConditionalFields();
@@ -495,6 +508,7 @@ async function saveContract() {
       contracts.value = [created, ...contracts.value];
       setFeedback("Contrato cadastrado com sucesso.");
       resetForm();
+      isFormPanelOpen.value = false;
     }
   } catch (error) {
     setFeedback(
@@ -567,7 +581,7 @@ onMounted(loadContracts);
       </div>
     </section>
 
-    <section class="users-layout">
+    <section class="users-layout" :class="{ 'users-layout--single': !isFormPanelOpen }">
       <article class="panel-card users-table-card">
         <div class="users-table-header">
           <div>
@@ -575,6 +589,14 @@ onMounted(loadContracts);
             <h4>{{ isLoading ? "Carregando..." : `${filteredContracts.length} registros` }}</h4>
           </div>
           <div class="users-actions">
+            <button
+              v-if="canEdit && !isFormPanelOpen"
+              class="primary-button"
+              type="button"
+              @click="openCreateContractForm"
+            >
+              Novo contrato
+            </button>
             <button class="ghost-button" type="button" @click="exportContractsCsv">
               Exportar CSV
             </button>
@@ -641,9 +663,9 @@ onMounted(loadContracts);
                     Abrir
                   </RouterLink>
                   <button
+                    v-if="canEdit"
                     class="table-action"
                     type="button"
-                    :disabled="!canEdit"
                     @click="editContract(contract)"
                   >
                     Editar
@@ -660,6 +682,7 @@ onMounted(loadContracts);
       </article>
 
       <aside
+        v-if="canEdit && isFormPanelOpen"
         class="panel-card users-form-card"
         :class="{ 'users-form-card--active': isFormActive }"
       >
@@ -668,6 +691,15 @@ onMounted(loadContracts);
             {{ isEditing ? "Editar contrato" : "Novo contrato" }}
           </p>
           <h4>{{ canEdit ? activeGuidance.title : "Consulta somente leitura" }}</h4>
+        </div>
+
+        <div class="inline-action-bar">
+          <span>
+            {{ isEditing ? "Revise os dados e salve as alterações quando concluir." : "Preencha os dados mínimos para registrar o contrato na base." }}
+          </span>
+          <button class="ghost-button ghost-button--warning" type="button" @click="cancelEditing">
+            Fechar painel
+          </button>
         </div>
 
         <div class="detail-subsection contract-guidance-card">
@@ -1016,6 +1048,31 @@ onMounted(loadContracts);
           <span v-if="selectedContract">
             <strong>Próximo passo:</strong> abra o detalhe do contrato para completar a operação.
           </span>
+        </div>
+      </aside>
+
+      <aside v-else-if="!canEdit" class="panel-card users-form-card">
+        <div class="panel-card__header">
+          <p class="users-section-label">Modo consulta</p>
+          <h4>Visualização contratual para leitura e acompanhamento</h4>
+        </div>
+
+        <div class="detail-subsection contract-guidance-card">
+          <strong>Seu perfil está em modo de consulta.</strong>
+          <span>
+            Use os filtros, a ordenação, a exportação CSV e o detalhe do contrato
+            para acompanhar a base contratual sem risco de alteração.
+          </span>
+          <span>
+            O cadastro e a edição de contratos permanecem disponíveis apenas para
+            perfis com permissão operacional.
+          </span>
+        </div>
+
+        <div class="side-note-card">
+          <p class="users-section-label">Ações disponíveis</p>
+          <span>Abra um contrato para consultar partes, serviços, aditivos e documentos.</span>
+          <span>Use a exportação CSV para apoiar reports e compartilhamentos externos.</span>
         </div>
       </aside>
     </section>

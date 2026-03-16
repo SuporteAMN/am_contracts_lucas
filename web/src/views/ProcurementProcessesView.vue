@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from "vue";
+
+import ActionModal from "../components/ActionModal.vue";
 import AppShell from "../components/AppShell.vue";
 import { ApiError, apiRequest } from "../services/api";
 import { useAuthStore } from "../stores/auth";
@@ -69,6 +71,22 @@ const isSubmitting = ref(false);
 const feedbackMessage = ref("");
 const feedbackTone = ref<"success" | "error">("success");
 const selectedProcessId = ref<string | null>(null);
+const isFormPanelOpen = ref(false);
+
+const transitionModal = reactive({
+  open: false,
+  processId: "",
+  processNumber: "",
+  nextStatus: "PLANNED" as ProcurementStatus,
+  date: "",
+  error: "",
+});
+
+const cancelModal = reactive({
+  open: false,
+  processId: "",
+  processNumber: "",
+});
 
 const draft = reactive({
   number: "",
@@ -87,6 +105,7 @@ const filters = reactive({
   status: "ALL" as ProcurementStatus | "ALL",
   modality: "ALL" as ProcurementModality | "ALL",
 });
+
 const sortState = reactive({
   key: "number" as ProcurementSortKey,
   direction: "asc" as SortDirection,
@@ -97,8 +116,9 @@ const isEditing = computed(() => Boolean(selectedProcessId.value));
 const selectedProcess = computed(
   () => processes.value.find((process) => process.id === selectedProcessId.value) ?? null,
 );
+
 const availableStatusOptions = computed(() => {
-  if (!isEditing.value || !selectedProcess.value) {
+  if (!selectedProcess.value) {
     return ["PLANNED"] as ProcurementStatus[];
   }
 
@@ -107,24 +127,29 @@ const availableStatusOptions = computed(() => {
     ...allowedTransitions[selectedProcess.value.status],
   ];
 });
+
 const canEditNumberAndModality = computed(
   () => !selectedProcess.value || !statusesAtOrBeyondOpen.has(selectedProcess.value.status),
 );
+
 const canEditPublishedAt = computed(
   () => !selectedProcess.value || !statusesAtOrBeyondOpen.has(selectedProcess.value.status),
 );
+
 const canEditOpenedAt = computed(
   () =>
     !selectedProcess.value || !statusesAtOrBeyondEvaluation.has(selectedProcess.value.status),
 );
+
 const canEditHomologatedAt = computed(
   () =>
     !selectedProcess.value ||
     selectedProcess.value.status === "APPROVED" ||
     draft.status === "APPROVED",
 );
+
 const statusGuidance = computed(() => {
-  if (!isEditing.value || !selectedProcess.value) {
+  if (!selectedProcess.value) {
     return "Novos certames nascem como Planejado. As próximas fases ficam disponíveis após o primeiro cadastro.";
   }
 
@@ -136,8 +161,12 @@ const statusGuidance = computed(() => {
 
   return `Fase atual: ${labelForProcurementStatus(selectedProcess.value.status)}. Se necessário, avance apenas para: ${transitions.map((status) => labelForProcurementStatus(status)).join(", ")}.`;
 });
+
 const nextWorkflowStatus = (status: ProcurementStatus) =>
   allowedTransitions[status].find((item) => item !== "CANCELLED");
+
+const requiresDateForStatus = (status: ProcurementStatus) =>
+  status === "PUBLISHED" || status === "OPEN" || status === "APPROVED";
 
 const filteredProcesses = computed(() => {
   const filtered = processes.value.filter((process) => {
@@ -146,8 +175,7 @@ const filteredProcesses = computed(() => {
       search.length === 0 ||
       process.number.toLowerCase().includes(search) ||
       process.title.toLowerCase().includes(search);
-    const matchesStatus =
-      filters.status === "ALL" || process.status === filters.status;
+    const matchesStatus = filters.status === "ALL" || process.status === filters.status;
     const matchesModality =
       filters.modality === "ALL" || process.modality === filters.modality;
 
@@ -166,21 +194,26 @@ const filteredProcesses = computed(() => {
         return factor * left.modality.localeCompare(right.modality, "pt-BR");
       case "publishedAt":
       default:
-        return factor * ((new Date(left.publishedAt ?? 0).getTime()) - (new Date(right.publishedAt ?? 0).getTime()));
+        return (
+          factor *
+          (new Date(left.publishedAt ?? 0).getTime() -
+            new Date(right.publishedAt ?? 0).getTime())
+        );
     }
   });
 });
 
 const isFormActive = computed(
   () =>
-    isEditing.value ||
-    Boolean(draft.number.trim()) ||
-    Boolean(draft.title.trim()) ||
-    Boolean(draft.description.trim()) ||
-    Boolean(draft.notes.trim()) ||
-    Boolean(draft.publishedAt) ||
-    Boolean(draft.openedAt) ||
-    Boolean(draft.homologatedAt),
+    isFormPanelOpen.value &&
+    (isEditing.value ||
+      Boolean(draft.number.trim()) ||
+      Boolean(draft.title.trim()) ||
+      Boolean(draft.description.trim()) ||
+      Boolean(draft.notes.trim()) ||
+      Boolean(draft.publishedAt) ||
+      Boolean(draft.openedAt) ||
+      Boolean(draft.homologatedAt)),
 );
 
 function setFeedback(message: string, tone: "success" | "error" = "success") {
@@ -189,19 +222,18 @@ function setFeedback(message: string, tone: "success" | "error" = "success") {
 }
 
 function exportProcessesCsv() {
-  downloadCsv(
-    "certames.csv",
-    filteredProcesses.value,
-    [
-      { header: "Número", value: (process) => process.number },
-      { header: "Título", value: (process) => process.title },
-      { header: "Modalidade", value: (process) => labelForProcurementModality(process.modality) },
-      { header: "Status", value: (process) => labelForProcurementStatus(process.status) },
-      { header: "Publicado em", value: (process) => formatDate(process.publishedAt) },
-      { header: "Abertura", value: (process) => formatDate(process.openedAt) },
-      { header: "Aprovação", value: (process) => formatDate(process.homologatedAt) },
-    ],
-  );
+  downloadCsv("certames.csv", filteredProcesses.value, [
+    { header: "Número", value: (process) => process.number },
+    { header: "Título", value: (process) => process.title },
+    {
+      header: "Modalidade",
+      value: (process) => labelForProcurementModality(process.modality),
+    },
+    { header: "Status", value: (process) => labelForProcurementStatus(process.status) },
+    { header: "Publicado em", value: (process) => formatDate(process.publishedAt) },
+    { header: "Abertura", value: (process) => formatDate(process.openedAt) },
+    { header: "Aprovação", value: (process) => formatDate(process.homologatedAt) },
+  ]);
 }
 
 function toggleSort(key: ProcurementSortKey) {
@@ -235,12 +267,20 @@ function resetForm() {
   draft.notes = "";
 }
 
+function openCreateProcessForm() {
+  resetForm();
+  feedbackMessage.value = "";
+  isFormPanelOpen.value = true;
+}
+
 function cancelEditing() {
   resetForm();
   feedbackMessage.value = "";
+  isFormPanelOpen.value = false;
 }
 
 function editProcess(process: ProcurementProcess) {
+  isFormPanelOpen.value = true;
   selectedProcessId.value = process.id;
   draft.number = process.number;
   draft.title = process.title;
@@ -327,6 +367,7 @@ async function saveProcess() {
       processes.value = [created, ...processes.value];
       setFeedback("Certame cadastrado com sucesso.");
       resetForm();
+      isFormPanelOpen.value = false;
     }
   } catch (error) {
     setFeedback(
@@ -340,35 +381,10 @@ async function saveProcess() {
   }
 }
 
-function promptDateForStatus(status: ProcurementStatus, currentValue?: string | null) {
-  const labels: Partial<Record<ProcurementStatus, string>> = {
-    PUBLISHED: "Informe a data de publicação (AAAA-MM-DD):",
-    OPEN: "Informe a data de abertura (AAAA-MM-DD):",
-    APPROVED: "Informe a data de aprovação (AAAA-MM-DD):",
-  };
-
-  const promptLabel = labels[status];
-
-  if (!promptLabel) {
-    return "";
-  }
-
+function suggestedDateForStatus(currentValue?: string | null) {
   const today = new Date();
   const fallback = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
-  const suggested = currentValue ? toDateInput(currentValue) : fallback;
-  const value = window.prompt(promptLabel, suggested);
-
-  if (!value) {
-    return null;
-  }
-
-  const isValidDate = /^\d{4}-\d{2}-\d{2}$/.test(value);
-  if (!isValidDate) {
-    setFeedback("Use o formato AAAA-MM-DD para informar a data.", "error");
-    return null;
-  }
-
-  return value;
+  return currentValue ? toDateInput(currentValue) : fallback;
 }
 
 function applyUpdatedProcess(updated: ProcurementProcess) {
@@ -382,7 +398,7 @@ function applyUpdatedProcess(updated: ProcurementProcess) {
 }
 
 async function advanceProcess(process: ProcurementProcess) {
-  if (!auth.accessToken || !canEdit.value) {
+  if (!canEdit.value) {
     return;
   }
 
@@ -392,46 +408,54 @@ async function advanceProcess(process: ProcurementProcess) {
     return;
   }
 
-  isSubmitting.value = true;
-
-  const payload: Record<string, string> = {
-    status: nextStatus,
-  };
-
-  const promptedDate = promptDateForStatus(
-    nextStatus,
+  transitionModal.open = true;
+  transitionModal.processId = process.id;
+  transitionModal.processNumber = process.number;
+  transitionModal.nextStatus = nextStatus;
+  transitionModal.date = suggestedDateForStatus(
     nextStatus === "PUBLISHED"
       ? process.publishedAt
       : nextStatus === "OPEN"
         ? process.openedAt
         : process.homologatedAt,
   );
+  transitionModal.error = "";
+}
 
-  if (
-    (nextStatus === "PUBLISHED" ||
-      nextStatus === "OPEN" ||
-      nextStatus === "APPROVED") &&
-    !promptedDate
-  ) {
-    isSubmitting.value = false;
+async function confirmAdvanceProcess() {
+  if (!auth.accessToken || !canEdit.value || !transitionModal.processId) {
     return;
   }
 
-  if (nextStatus === "PUBLISHED" && promptedDate) {
-    payload.publishedAt = toIsoDateStartOfDay(promptedDate)!;
+  if (
+    requiresDateForStatus(transitionModal.nextStatus) &&
+    !/^\d{4}-\d{2}-\d{2}$/.test(transitionModal.date)
+  ) {
+    transitionModal.error = "Use o formato AAAA-MM-DD para informar a data.";
+    return;
   }
 
-  if (nextStatus === "OPEN" && promptedDate) {
-    payload.openedAt = toIsoDateStartOfDay(promptedDate)!;
+  isSubmitting.value = true;
+
+  const payload: Record<string, string> = {
+    status: transitionModal.nextStatus,
+  };
+
+  if (transitionModal.nextStatus === "PUBLISHED") {
+    payload.publishedAt = toIsoDateStartOfDay(transitionModal.date)!;
   }
 
-  if (nextStatus === "APPROVED" && promptedDate) {
-    payload.homologatedAt = toIsoDateStartOfDay(promptedDate)!;
+  if (transitionModal.nextStatus === "OPEN") {
+    payload.openedAt = toIsoDateStartOfDay(transitionModal.date)!;
+  }
+
+  if (transitionModal.nextStatus === "APPROVED") {
+    payload.homologatedAt = toIsoDateStartOfDay(transitionModal.date)!;
   }
 
   try {
     const updated = await apiRequest<ProcurementProcess>(
-      `/procurement-processes/${process.id}`,
+      `/procurement-processes/${transitionModal.processId}`,
       {
         method: "PUT",
         token: auth.accessToken,
@@ -441,8 +465,10 @@ async function advanceProcess(process: ProcurementProcess) {
 
     applyUpdatedProcess(updated);
     setFeedback(
-      `Certame ${process.number} avançado para ${labelForProcurementStatus(updated.status)}.`,
+      `Certame ${transitionModal.processNumber} avançado para ${labelForProcurementStatus(updated.status)}.`,
     );
+    transitionModal.open = false;
+    transitionModal.error = "";
   } catch (error) {
     setFeedback(
       error instanceof ApiError
@@ -456,15 +482,17 @@ async function advanceProcess(process: ProcurementProcess) {
 }
 
 async function cancelProcess(process: ProcurementProcess) {
-  if (!auth.accessToken || !canEdit.value) {
+  if (!canEdit.value) {
     return;
   }
 
-  const confirmed = window.confirm(
-    `Cancelar o certame ${process.number}? Esta ação encerra o fluxo de seleção.`,
-  );
+  cancelModal.open = true;
+  cancelModal.processId = process.id;
+  cancelModal.processNumber = process.number;
+}
 
-  if (!confirmed) {
+async function confirmCancelProcess() {
+  if (!auth.accessToken || !canEdit.value || !cancelModal.processId) {
     return;
   }
 
@@ -472,7 +500,7 @@ async function cancelProcess(process: ProcurementProcess) {
 
   try {
     const updated = await apiRequest<ProcurementProcess>(
-      `/procurement-processes/${process.id}`,
+      `/procurement-processes/${cancelModal.processId}`,
       {
         method: "PUT",
         token: auth.accessToken,
@@ -481,7 +509,8 @@ async function cancelProcess(process: ProcurementProcess) {
     );
 
     applyUpdatedProcess(updated);
-    setFeedback(`Certame ${process.number} cancelado com sucesso.`);
+    setFeedback(`Certame ${cancelModal.processNumber} cancelado com sucesso.`);
+    cancelModal.open = false;
   } catch (error) {
     setFeedback(
       error instanceof ApiError
@@ -510,16 +539,26 @@ onMounted(loadProcesses);
       </div>
     </section>
 
-    <section class="users-layout">
+    <section class="users-layout" :class="{ 'users-layout--single': !isFormPanelOpen }">
       <article class="panel-card users-table-card">
         <div class="users-table-header">
           <div>
             <p class="users-section-label">Processos de seleção</p>
             <h4>{{ isLoading ? "Carregando..." : `${filteredProcesses.length} registros` }}</h4>
           </div>
-          <button class="ghost-button" type="button" @click="exportProcessesCsv">
-            Exportar CSV
-          </button>
+          <div class="users-actions">
+            <button
+              v-if="canEdit && !isFormPanelOpen"
+              class="primary-button"
+              type="button"
+              @click="openCreateProcessForm"
+            >
+              Novo certame
+            </button>
+            <button class="ghost-button" type="button" @click="exportProcessesCsv">
+              Exportar CSV
+            </button>
+          </div>
         </div>
 
         <div class="users-toolbar">
@@ -557,10 +596,46 @@ onMounted(loadProcesses);
           <table class="users-table">
             <thead>
               <tr>
-                <th><button class="table-sort-button" :class="{ 'table-sort-button--active': sortState.key === 'number' }" type="button" @click="toggleSort('number')">{{ sortLabel("number", "Certame") }}</button></th>
-                <th><button class="table-sort-button" :class="{ 'table-sort-button--active': sortState.key === 'status' }" type="button" @click="toggleSort('status')">{{ sortLabel("status", "Status") }}</button></th>
-                <th><button class="table-sort-button" :class="{ 'table-sort-button--active': sortState.key === 'modality' }" type="button" @click="toggleSort('modality')">{{ sortLabel("modality", "Modalidade") }}</button></th>
-                <th><button class="table-sort-button" :class="{ 'table-sort-button--active': sortState.key === 'publishedAt' }" type="button" @click="toggleSort('publishedAt')">{{ sortLabel("publishedAt", "Datas") }}</button></th>
+                <th>
+                  <button
+                    class="table-sort-button"
+                    :class="{ 'table-sort-button--active': sortState.key === 'number' }"
+                    type="button"
+                    @click="toggleSort('number')"
+                  >
+                    {{ sortLabel("number", "Certame") }}
+                  </button>
+                </th>
+                <th>
+                  <button
+                    class="table-sort-button"
+                    :class="{ 'table-sort-button--active': sortState.key === 'status' }"
+                    type="button"
+                    @click="toggleSort('status')"
+                  >
+                    {{ sortLabel("status", "Status") }}
+                  </button>
+                </th>
+                <th>
+                  <button
+                    class="table-sort-button"
+                    :class="{ 'table-sort-button--active': sortState.key === 'modality' }"
+                    type="button"
+                    @click="toggleSort('modality')"
+                  >
+                    {{ sortLabel("modality", "Modalidade") }}
+                  </button>
+                </th>
+                <th>
+                  <button
+                    class="table-sort-button"
+                    :class="{ 'table-sort-button--active': sortState.key === 'publishedAt' }"
+                    type="button"
+                    @click="toggleSort('publishedAt')"
+                  >
+                    {{ sortLabel("publishedAt", "Datas") }}
+                  </button>
+                </th>
                 <th>Ações</th>
               </tr>
             </thead>
@@ -579,27 +654,28 @@ onMounted(loadProcesses);
                 </td>
                 <td class="users-actions">
                   <button
-                    v-if="nextWorkflowStatus(process.status)"
+                    v-if="canEdit && nextWorkflowStatus(process.status)"
                     class="table-action"
                     type="button"
-                    :disabled="!canEdit || isSubmitting"
+                    :disabled="isSubmitting"
                     @click="advanceProcess(process)"
                   >
                     Avançar
                   </button>
                   <button
-                    v-if="process.status !== 'CANCELLED' && process.status !== 'CLOSED'"
+                    v-if="canEdit && process.status !== 'CANCELLED' && process.status !== 'CLOSED'"
                     class="table-action table-action--danger"
                     type="button"
-                    :disabled="!canEdit || isSubmitting"
+                    :disabled="isSubmitting"
                     @click="cancelProcess(process)"
                   >
                     Cancelar
                   </button>
                   <button
+                    v-if="canEdit"
                     class="table-action"
                     type="button"
-                    :disabled="!canEdit || isSubmitting"
+                    :disabled="isSubmitting"
                     @click="editProcess(process)"
                   >
                     Editar
@@ -616,6 +692,7 @@ onMounted(loadProcesses);
       </article>
 
       <aside
+        v-if="canEdit && isFormPanelOpen"
         class="panel-card users-form-card"
         :class="{ 'users-form-card--active': isFormActive }"
       >
@@ -623,7 +700,16 @@ onMounted(loadProcesses);
           <p class="users-section-label">
             {{ isEditing ? "Editar certame" : "Novo certame" }}
           </p>
-          <h4>{{ canEdit ? "Cadastro e manutenção" : "Consulta somente leitura" }}</h4>
+          <h4>Cadastro e manutenção</h4>
+        </div>
+
+        <div class="inline-action-bar">
+          <span>
+            {{ isEditing ? "Revise a fase e as datas de referência antes de salvar." : "Preencha os dados iniciais para registrar o certame na base." }}
+          </span>
+          <button class="ghost-button ghost-button--warning" type="button" @click="cancelEditing">
+            Fechar painel
+          </button>
         </div>
 
         <div class="detail-subsection">
@@ -645,7 +731,7 @@ onMounted(loadProcesses);
               type="text"
               placeholder="Ex.: PP-2026-014"
               required
-              :disabled="!canEdit || !canEditNumberAndModality"
+              :disabled="!canEditNumberAndModality"
             />
           </label>
 
@@ -665,7 +751,7 @@ onMounted(loadProcesses);
             <select
               v-model="draft.modality"
               class="select-field"
-              :disabled="!canEdit || !canEditNumberAndModality"
+              :disabled="!canEditNumberAndModality"
             >
               <option
                 v-for="modality in procurementModalityOptions"
@@ -692,7 +778,7 @@ onMounted(loadProcesses);
               <input
                 v-model="draft.publishedAt"
                 type="date"
-                :disabled="!canEdit || !canEditPublishedAt"
+                :disabled="!canEditPublishedAt"
               />
             </label>
 
@@ -701,7 +787,7 @@ onMounted(loadProcesses);
               <input
                 v-model="draft.openedAt"
                 type="date"
-                :disabled="!canEdit || !canEditOpenedAt"
+                :disabled="!canEditOpenedAt"
               />
             </label>
           </div>
@@ -711,7 +797,7 @@ onMounted(loadProcesses);
             <input
               v-model="draft.homologatedAt"
               type="date"
-              :disabled="!canEdit || !canEditHomologatedAt"
+              :disabled="!canEditHomologatedAt"
             />
           </label>
 
@@ -744,7 +830,7 @@ onMounted(loadProcesses);
           </p>
 
           <div class="users-form__actions">
-            <button class="primary-button" type="submit" :disabled="isSubmitting || !canEdit">
+            <button class="primary-button" type="submit" :disabled="isSubmitting">
               {{ isSubmitting ? "Salvando..." : isEditing ? "Salvar alterações" : "Cadastrar certame" }}
             </button>
             <button
@@ -761,6 +847,59 @@ onMounted(loadProcesses);
           </div>
         </form>
       </aside>
+
+      <aside v-else-if="!canEdit" class="panel-card users-form-card">
+        <div class="panel-card__header">
+          <p class="users-section-label">Modo consulta</p>
+          <h4>Acompanhamento dos certames sem edição direta</h4>
+        </div>
+
+        <div class="detail-subsection">
+          <strong>Seu perfil atual é de consulta.</strong>
+          <span>
+            Use filtros, ordenação e exportação CSV para acompanhar o fluxo dos
+            processos de seleção sem alterar fases ou datas.
+          </span>
+          <span>
+            Avanço de etapa, cancelamento e manutenção cadastral permanecem disponíveis
+            apenas para perfis com permissão operacional.
+          </span>
+        </div>
+      </aside>
     </section>
+
+    <ActionModal
+      v-model="transitionModal.open"
+      title="Avançar certame"
+      :description="`Confirme a mudança do certame ${transitionModal.processNumber} para ${labelForProcurementStatus(transitionModal.nextStatus)}.`"
+      confirm-label="Confirmar avanço"
+      :confirm-disabled="isSubmitting"
+      @confirm="confirmAdvanceProcess"
+      @cancel="transitionModal.error = ''"
+    >
+      <label v-if="requiresDateForStatus(transitionModal.nextStatus)" class="field">
+        <span>
+          {{ transitionModal.nextStatus === "PUBLISHED"
+            ? "Data de publicação"
+            : transitionModal.nextStatus === "OPEN"
+              ? "Data de abertura"
+              : "Data de aprovação" }}
+        </span>
+        <input v-model="transitionModal.date" type="date" />
+      </label>
+      <p v-if="transitionModal.error" class="feedback feedback--error">
+        {{ transitionModal.error }}
+      </p>
+    </ActionModal>
+
+    <ActionModal
+      v-model="cancelModal.open"
+      title="Cancelar certame"
+      :description="`Confirme o cancelamento do certame ${cancelModal.processNumber}. Esta ação encerra o fluxo de seleção.`"
+      confirm-label="Cancelar certame"
+      confirm-tone="danger"
+      :confirm-disabled="isSubmitting"
+      @confirm="confirmCancelProcess"
+    />
   </AppShell>
 </template>

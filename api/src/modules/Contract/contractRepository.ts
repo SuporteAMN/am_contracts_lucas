@@ -1,5 +1,9 @@
 import { prisma } from "../../config/prisma.js";
-import { ContractStatus, ContractType } from "../../generated/prisma/enums.js";
+import {
+  ContractPartyRole,
+  ContractStatus,
+  ContractType,
+} from "../../generated/prisma/enums.js";
 
 type CreateContractData = {
   contractNumber: string;
@@ -32,6 +36,20 @@ type UpdateContractData = {
 };
 
 export const contractRepository = {
+  async findDefaultContractingPartner() {
+    const defaultPartnerName =
+      process.env.DEFAULT_CONTRACTING_PARTNER_NAME ??
+      "Associação Abrigo do Marinheiro - AMN";
+
+    return prisma.partner.findFirst({
+      where: {
+        active: true,
+        name: defaultPartnerName,
+      },
+      orderBy: [{ createdAt: "asc" }],
+    });
+  },
+
   async create(data: CreateContractData) {
     return prisma.contract.create({
       data: {
@@ -62,6 +80,56 @@ export const contractRepository = {
           notes: data.notes,
         }),
       },
+    });
+  },
+
+  async createWithDefaultContractingParty(
+    data: CreateContractData,
+    defaultPartnerId: string,
+  ) {
+    return prisma.$transaction(async (tx) => {
+      const contract = await tx.contract.create({
+        data: {
+          contractNumber: data.contractNumber,
+          title: data.title,
+          contractType: data.contractType,
+          startDate: data.startDate,
+          endDate: data.endDate,
+          ...(data.description !== undefined && {
+            description: data.description,
+          }),
+          ...(data.status !== undefined && {
+            status: data.status,
+          }),
+          ...(data.statusReason !== undefined && {
+            statusReason: data.statusReason,
+          }),
+          ...(data.terminatedAt !== undefined && {
+            terminatedAt: data.terminatedAt,
+          }),
+          ...(data.procurementProcessId !== undefined && {
+            procurementProcessId: data.procurementProcessId,
+          }),
+          ...(data.parentContractId !== undefined && {
+            parentContractId: data.parentContractId,
+          }),
+          ...(data.notes !== undefined && {
+            notes: data.notes,
+          }),
+        },
+      });
+
+      await tx.contractParty.create({
+        data: {
+          contractId: contract.id,
+          partnerId: defaultPartnerId,
+          role: ContractPartyRole.CONTRATANTE,
+          isPrimary: true,
+          signOrder: 1,
+        },
+      });
+
+      return contract;
     });
   },
 

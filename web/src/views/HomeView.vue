@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
+import { RouterLink } from "vue-router";
 
 import AppShell from "../components/AppShell.vue";
 import { ApiError, apiRequest } from "../services/api";
@@ -56,55 +57,6 @@ const latestActions = ref<AuditLog[]>([]);
 
 const upcomingWindowDays = 45;
 
-const dashboardSummary = computed(() => {
-  const activeContracts = contracts.value.filter(
-    (item) => item.status === "ATIVO" || item.status === "SUSPENSO",
-  );
-  const activePartners = partners.value.filter((item) => item.active).length;
-  const activeProducts = products.value.filter((item) => item.active).length;
-  const activeProcurements = procurementProcesses.value.filter(
-    (item) => item.status !== "CANCELLED" && item.status !== "CLOSED",
-  ).length;
-
-  return [
-    {
-      label: "Contratos na base",
-      value: contracts.value.length,
-      description: `${activeContracts.length} com operação em curso.`,
-    },
-    {
-      label: "Vigências próximas",
-      value: upcomingExpirations.value.length,
-      description: `Encerram nos próximos ${upcomingWindowDays} dias.`,
-    },
-    {
-      label: "Parceiros e serviços",
-      value: activePartners + activeProducts,
-      description: `${activePartners} parceiros e ${activeProducts} serviços ativos.`,
-    },
-    {
-      label: "Certames ativos",
-      value: activeProcurements,
-      description: "Processos ainda em andamento ou passíveis de vínculo.",
-    },
-  ];
-});
-
-const procurementOverview = computed(() => {
-  const counts = new Map<string, number>();
-
-  procurementProcesses.value.forEach((item) => {
-    counts.set(item.status, (counts.get(item.status) ?? 0) + 1);
-  });
-
-  return Array.from(counts.entries())
-    .map(([status, count]) => ({
-      status: labelForProcurementStatus(status),
-      count,
-    }))
-    .sort((left, right) => right.count - left.count);
-});
-
 const upcomingExpirations = computed(() => {
   const now = new Date();
   const limit = new Date();
@@ -128,6 +80,63 @@ const upcomingExpirations = computed(() => {
     .slice(0, 6);
 });
 
+const dashboardSummary = computed(() => {
+  const activeContracts = contracts.value.filter(
+    (item) => item.status === "ATIVO" || item.status === "SUSPENSO",
+  );
+  const activePartners = partners.value.filter((item) => item.active).length;
+  const activeProducts = products.value.filter((item) => item.active).length;
+  const activeProcurements = procurementProcesses.value.filter(
+    (item) => item.status !== "CANCELLED" && item.status !== "CLOSED",
+  ).length;
+
+  return [
+    {
+      label: "Contratos na base",
+      value: contracts.value.length,
+      description: `${activeContracts.length} com operação em curso.`,
+      routeName: "contracts",
+      actionLabel: "Ver contratos",
+    },
+    {
+      label: "Vigências próximas",
+      value: upcomingExpirations.value.length,
+      description: `Encerram nos próximos ${upcomingWindowDays} dias.`,
+      routeName: "contracts",
+      actionLabel: "Acompanhar vigências",
+    },
+    {
+      label: "Parceiros e serviços",
+      value: activePartners + activeProducts,
+      description: `${activePartners} parceiros e ${activeProducts} serviços ativos.`,
+      routeName: "partners",
+      actionLabel: "Ver base cadastral",
+    },
+    {
+      label: "Certames ativos",
+      value: activeProcurements,
+      description: "Processos ainda em andamento ou passíveis de vínculo.",
+      routeName: "procurement-processes",
+      actionLabel: "Ver certames",
+    },
+  ];
+});
+
+const procurementOverview = computed(() => {
+  const counts = new Map<string, number>();
+
+  procurementProcesses.value.forEach((item) => {
+    counts.set(item.status, (counts.get(item.status) ?? 0) + 1);
+  });
+
+  return Array.from(counts.entries())
+    .map(([status, count]) => ({
+      status: labelForProcurementStatus(status),
+      count,
+    }))
+    .sort((left, right) => right.count - left.count);
+});
+
 const roleActionsTitle = computed(() =>
   auth.role === "ADMIN" ? "Minhas últimas ações" : "Sua sessão atual",
 );
@@ -137,6 +146,18 @@ const roleActionsDescription = computed(() =>
     ? "Eventos recentes registrados para o seu usuário na trilha de auditoria."
     : "A auditoria detalhada permanece disponível apenas para administradores.",
 );
+
+const dashboardStatusMessage = computed(() => {
+  if (isLoading.value) {
+    return "Atualizando indicadores operacionais do painel.";
+  }
+
+  if (upcomingExpirations.value.length > 0) {
+    return `${upcomingExpirations.value.length} contratos exigem atenção de vigência.`;
+  }
+
+  return "Nenhuma vigência próxima identificada no momento.";
+});
 
 function setFeedback(message: string) {
   feedbackMessage.value = message;
@@ -180,17 +201,15 @@ async function loadDashboard() {
   feedbackMessage.value = "";
 
   try {
-    const requests = [
-      apiRequest<Contract[]>("/contracts", { token: auth.accessToken }),
-      apiRequest<Partner[]>("/partners", { token: auth.accessToken }),
-      apiRequest<Product[]>("/products", { token: auth.accessToken }),
-      apiRequest<ProcurementProcess[]>("/procurement-processes", {
-        token: auth.accessToken,
-      }),
-    ] as const;
-
     const [loadedContracts, loadedPartners, loadedProducts, loadedProcesses] =
-      await Promise.all(requests);
+      await Promise.all([
+        apiRequest<Contract[]>("/contracts", { token: auth.accessToken }),
+        apiRequest<Partner[]>("/partners", { token: auth.accessToken }),
+        apiRequest<Product[]>("/products", { token: auth.accessToken }),
+        apiRequest<ProcurementProcess[]>("/procurement-processes", {
+          token: auth.accessToken,
+        }),
+      ]);
 
     contracts.value = loadedContracts;
     partners.value = loadedPartners;
@@ -232,11 +251,7 @@ onMounted(loadDashboard);
       </div>
       <div class="dashboard-hero__panel">
         <span>{{ isLoading ? "Atualizando dados do painel" : "Situação da base" }}</span>
-        <strong>
-          {{ upcomingExpirations.length > 0
-            ? `${upcomingExpirations.length} contratos exigem atenção de vigência.`
-            : "Nenhuma vigência próxima identificada no momento." }}
-        </strong>
+        <strong>{{ dashboardStatusMessage }}</strong>
       </div>
     </section>
 
@@ -249,10 +264,14 @@ onMounted(loadDashboard);
         v-for="card in dashboardSummary"
         :key="card.label"
         class="summary-card"
+        :class="{ 'summary-card--loading': isLoading }"
       >
         <p>{{ card.label }}</p>
-        <h4>{{ card.value }}</h4>
-        <span>{{ card.description }}</span>
+        <h4>{{ isLoading ? "..." : card.value }}</h4>
+        <span>{{ isLoading ? "Atualizando informações do indicador." : card.description }}</span>
+        <RouterLink class="summary-card__link" :to="{ name: card.routeName }">
+          {{ card.actionLabel }}
+        </RouterLink>
       </article>
     </section>
 
@@ -263,7 +282,11 @@ onMounted(loadDashboard);
           <h4>Contratos que merecem atenção nos próximos {{ upcomingWindowDays }} dias</h4>
         </div>
 
-        <div v-if="upcomingExpirations.length === 0" class="users-empty-state">
+        <div v-if="isLoading" class="users-empty-state">
+          Atualizando contratos com vigência próxima...
+        </div>
+
+        <div v-else-if="upcomingExpirations.length === 0" class="users-empty-state">
           Nenhum contrato ativo ou suspenso com encerramento próximo.
         </div>
 
@@ -283,6 +306,10 @@ onMounted(loadDashboard);
             <em>{{ contract.daysRemaining }} dias</em>
           </div>
         </div>
+
+        <RouterLink class="ghost-button dashboard-card-link" :to="{ name: 'contracts' }">
+          Ver contratos
+        </RouterLink>
       </article>
 
       <article class="panel-card panel-card--accent">
@@ -291,7 +318,11 @@ onMounted(loadDashboard);
           <h4>Distribuição atual dos certames e dos cadastros operacionais</h4>
         </div>
 
-        <div class="module-stack">
+        <div v-if="isLoading" class="users-empty-state">
+          Consolidando panorama da base e das fases dos certames...
+        </div>
+
+        <div v-else class="module-stack">
           <div class="module-item">
             <div>
               <strong>Parceiros</strong>
@@ -319,7 +350,18 @@ onMounted(loadDashboard);
             </div>
             <em>{{ item.count }}</em>
           </div>
+
+          <div v-if="procurementOverview.length === 0" class="users-empty-state">
+            Nenhum certame cadastrado para compor a visão por fase.
+          </div>
         </div>
+
+        <RouterLink
+          class="ghost-button dashboard-card-link"
+          :to="{ name: 'procurement-processes' }"
+        >
+          Ver certames
+        </RouterLink>
       </article>
     </section>
 
@@ -330,7 +372,11 @@ onMounted(loadDashboard);
           <h4>{{ roleActionsDescription }}</h4>
         </div>
 
-        <div v-if="auth.role !== 'ADMIN'" class="users-empty-state">
+        <div v-if="isLoading" class="users-empty-state">
+          Carregando o histórico recente da sua sessão...
+        </div>
+
+        <div v-else-if="auth.role !== 'ADMIN'" class="users-empty-state">
           Seu perfil atual é <strong>{{ auth.role }}</strong>. O painel segue
           mostrando a situação geral da base, e a auditoria detalhada permanece
           acessível apenas para administradores.
@@ -353,6 +399,14 @@ onMounted(loadDashboard);
             <em>{{ formatDateTime(item.timestamp) }}</em>
           </div>
         </div>
+
+        <RouterLink
+          v-if="auth.role === 'ADMIN'"
+          class="ghost-button dashboard-card-link"
+          :to="{ name: 'audit-logs' }"
+        >
+          Ir para auditoria
+        </RouterLink>
       </article>
 
       <article class="panel-card">
@@ -363,9 +417,9 @@ onMounted(loadDashboard);
 
         <ol class="roadmap-list">
           <li>Transformar certames e contratos em fluxos ainda mais guiados e menos interrompidos.</li>
-          <li>Adicionar criação contextual rápida para não quebrar o cadastro principal.</li>
-          <li>Expandir o dashboard com indicadores gerenciais e alertas adicionais.</li>
+          <li>Reforçar o dashboard com visões filtradas e saídas úteis para relatórios.</li>
           <li>Preparar armazenamento real de documentos e integrações de apoio operacional.</li>
+          <li>Consolidar a experiência por perfil com menos ruído e mais foco na tarefa.</li>
         </ol>
       </article>
     </section>

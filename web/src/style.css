@@ -362,6 +362,66 @@ a {
   color: #0f766e;
 }
 
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background: rgba(15, 39, 68, 0.46);
+  backdrop-filter: blur(6px);
+}
+
+.modal-card {
+  width: min(32rem, 100%);
+  padding: 1.4rem;
+  border-radius: 28px;
+  border: 1px solid rgba(18, 49, 87, 0.12);
+  background: var(--paper-strong);
+  box-shadow: var(--shadow-soft);
+}
+
+.modal-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.modal-card__close {
+  border: 0;
+  background: transparent;
+  color: rgba(18, 49, 87, 0.64);
+  font-size: 1.6rem;
+  line-height: 1;
+  padding: 0.15rem 0.35rem;
+}
+
+.modal-card__close:hover {
+  color: var(--navy-950);
+}
+
+.modal-card__eyebrow--danger {
+  color: #b42318;
+}
+
+.modal-card__body {
+  margin-top: 1rem;
+}
+
+.modal-card__actions {
+  margin-top: 1.2rem;
+  justify-content: flex-end;
+}
+
+.primary-button--danger {
+  color: white;
+  background: linear-gradient(135deg, #c2410c, #dc2626);
+  box-shadow: 0 18px 34px rgba(220, 38, 38, 0.22);
+}
+
 .password-layout {
   min-height: 100vh;
   background:
@@ -464,7 +524,23 @@ a {
 .shell__nav {
   display: flex;
   flex-direction: column;
+  gap: 1rem;
+}
+
+.shell__nav-group {
+  display: flex;
+  flex-direction: column;
   gap: 0.65rem;
+}
+
+.shell__nav-group-label {
+  margin: 0;
+  padding-left: 0.35rem;
+  color: rgba(255, 255, 255, 0.58);
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
 .nav-link {
@@ -642,6 +718,30 @@ a {
   gap: 0.7rem;
 }
 
+.summary-card--loading {
+  opacity: 0.84;
+}
+
+.summary-card__link,
+.dashboard-card-link {
+  width: fit-content;
+  margin-top: 0.35rem;
+  color: var(--navy-700);
+  font-size: 0.92rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.summary-card__link:hover,
+.dashboard-card-link:hover {
+  color: var(--navy-950);
+  text-decoration: underline;
+}
+
+.dashboard-card-link {
+  margin-top: 1rem;
+}
+
 .content-grid {
   margin-top: 1rem;
   display: grid;
@@ -731,6 +831,10 @@ a {
   display: grid;
   grid-template-columns: 1.35fr 0.85fr;
   gap: 1rem;
+}
+
+.users-layout--single {
+  grid-template-columns: 1fr;
 }
 
 .users-feedback {

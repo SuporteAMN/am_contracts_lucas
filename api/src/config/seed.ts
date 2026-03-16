@@ -2,7 +2,7 @@ import "dotenv/config";
 import bcrypt from "bcrypt";
 import { PrismaClient } from "../generated/prisma/client.js";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { Role } from "../generated/prisma/enums.js";
+import { PartnerType, Role } from "../generated/prisma/enums.js";
 import { validatePasswordComplexity } from "../utils/passwordPolicy.js";
 
 const prisma = new PrismaClient({
@@ -13,6 +13,40 @@ async function main() {
   const adminName = process.env.SEED_ADMIN_NAME ?? "Administrador";
   const adminEmail = process.env.SEED_ADMIN_EMAIL ?? "admin@contracts.local";
   const adminPassword = process.env.SEED_ADMIN_PASSWORD ?? "Admin@123456";
+  const institutionalPartnerName =
+    process.env.DEFAULT_CONTRACTING_PARTNER_NAME ??
+    "Associação Abrigo do Marinheiro - AMN";
+
+  const existingInstitutionalPartner = await prisma.partner.findFirst({
+    where: { name: institutionalPartnerName },
+  });
+
+  if (!existingInstitutionalPartner) {
+    const institutionalPartner = await prisma.partner.create({
+      data: {
+        name: institutionalPartnerName,
+        type: PartnerType.ENTIDADE,
+        active: true,
+        notes: "Parceiro institucional padrão utilizado como contratante nos contratos principais.",
+      },
+    });
+
+    console.log("Parceiro institucional seed executado com sucesso:");
+    console.log({
+      id: institutionalPartner.id,
+      name: institutionalPartner.name,
+      type: institutionalPartner.type,
+      active: institutionalPartner.active,
+    });
+  } else {
+    console.log("Parceiro institucional mantido sem alterar dados existentes:");
+    console.log({
+      id: existingInstitutionalPartner.id,
+      name: existingInstitutionalPartner.name,
+      type: existingInstitutionalPartner.type,
+      active: existingInstitutionalPartner.active,
+    });
+  }
 
   const existingAdmin = await prisma.user.findUnique({
     where: { email: adminEmail },

@@ -33,6 +33,7 @@ const isSubmitting = ref(false);
 const feedbackMessage = ref("");
 const feedbackTone = ref<"success" | "error">("success");
 const selectedServiceId = ref<string | null>(null);
+const isFormPanelOpen = ref(false);
 
 const draft = reactive({
   name: "",
@@ -54,10 +55,10 @@ const sortState = reactive({
 const canEdit = computed(() => auth.role === "ADMIN" || auth.role === "EDITOR");
 const isEditing = computed(() => Boolean(selectedServiceId.value));
 const selectedService = computed(
-  () => products.value.find((product) => product.id === selectedServiceId.value) ?? null,
+  () => products.value.find((product) => product.id === selectedServiceId.value) || null,
 );
 const identityLocked = computed(
-  () => (selectedService.value?.contractLinksCount ?? 0) > 0,
+  () => (selectedService.value?.contractLinksCount || 0) > 0,
 );
 
 const filteredProducts = computed(() => {
@@ -120,9 +121,10 @@ const serviceGuidance = computed(() => {
 
 const isFormActive = computed(
   () =>
-    isEditing.value ||
-    Boolean(draft.name.trim()) ||
-    Boolean(draft.notes.trim()),
+    isFormPanelOpen.value &&
+    (isEditing.value ||
+      Boolean(draft.name.trim()) ||
+      Boolean(draft.notes.trim())),
 );
 
 function setFeedback(message: string, tone: "success" | "error" = "success") {
@@ -138,7 +140,7 @@ function exportProductsCsv() {
       { header: "Nome", value: (product) => product.name },
       { header: "Categoria", value: (product) => labelForProductCategory(product.category) },
       { header: "Status", value: (product) => (product.active ? "Ativo" : "Inativo") },
-      { header: "Observações", value: (product) => product.notes ?? "" },
+      { header: "Observa??es", value: (product) => product.notes || "" },
       { header: "Atualizado em", value: (product) => formatDateTime(product.updatedAt) },
     ],
   );
@@ -173,18 +175,21 @@ function resetForm() {
 function cancelEditing() {
   resetForm();
   feedbackMessage.value = "";
+  isFormPanelOpen.value = false;
 }
 
 function startCreateService() {
   resetForm();
   feedbackMessage.value = "";
+  isFormPanelOpen.value = true;
 }
 
 function editService(product: Product) {
+  isFormPanelOpen.value = true;
   selectedServiceId.value = product.id;
   draft.name = product.name;
   draft.category = product.category;
-  draft.notes = product.notes ?? "";
+  draft.notes = product.notes || "";
   draft.active = product.active;
   feedbackMessage.value = "";
 }
@@ -254,6 +259,7 @@ async function saveProduct() {
       products.value = [created, ...products.value];
       setFeedback("Serviço cadastrado com sucesso.");
       resetForm();
+      isFormPanelOpen.value = false;
     }
   } catch (error) {
     setFeedback(
@@ -301,7 +307,7 @@ onMounted(loadProducts);
       </article>
     </section>
 
-    <section class="users-layout">
+    <section class="users-layout" :class="{ 'users-layout--single': !isFormPanelOpen }">
       <article class="panel-card users-table-card">
         <div class="users-table-header">
           <div>
@@ -405,6 +411,7 @@ onMounted(loadProducts);
       </article>
 
       <aside
+        v-if="isFormPanelOpen"
         class="panel-card users-form-card"
         :class="{ 'users-form-card--active': isFormActive }"
       >
@@ -414,6 +421,15 @@ onMounted(loadProducts);
           </p>
           <h4>{{ canEdit ? "Cadastro operacional" : "Consulta somente leitura" }}</h4>
           <span>{{ serviceGuidance.title }}</span>
+        </div>
+
+        <div class="inline-action-bar">
+          <span>
+            {{ isEditing ? "Revise categoria, status e observações antes de salvar." : "Preencha os dados mínimos para incluir um novo serviço no catálogo." }}
+          </span>
+          <button class="ghost-button ghost-button--warning" type="button" @click="cancelEditing">
+            Fechar painel
+          </button>
         </div>
 
         <div class="detail-subsection">
