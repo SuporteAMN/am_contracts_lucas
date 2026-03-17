@@ -372,6 +372,7 @@ a {
   padding: 1.5rem;
   background: rgba(15, 39, 68, 0.46);
   backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
 }
 
 .modal-card {
