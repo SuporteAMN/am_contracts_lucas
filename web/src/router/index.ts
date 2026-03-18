@@ -10,6 +10,7 @@ import ContractsView from "../views/ContractsView.vue";
 import ContractDetailView from "../views/ContractDetailView.vue";
 import UsersView from "../views/UsersView.vue";
 import AuditLogsView from "../views/AuditLogsView.vue";
+import { canAccessAdminArea } from "../utils/permissions";
 
 const router = createRouter({
   history: createWebHistory(),
@@ -36,13 +37,13 @@ const router = createRouter({
       path: "/users",
       name: "users",
       component: UsersView,
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, adminOnly: true },
     },
     {
       path: "/audit-logs",
       name: "audit-logs",
       component: AuditLogsView,
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, adminOnly: true },
     },
     {
       path: "/partners",
@@ -101,6 +102,10 @@ router.beforeEach(async (to) => {
   }
 
   if (!auth.mustUpdatePassword && to.name === "change-password") {
+    return { name: "home" };
+  }
+
+  if (to.meta.adminOnly && !canAccessAdminArea(auth.role)) {
     return { name: "home" };
   }
 

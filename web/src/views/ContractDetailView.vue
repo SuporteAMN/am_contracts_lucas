@@ -27,6 +27,7 @@ import {
   productCategoryOptions,
   toIsoDateStartOfDay,
 } from "../utils/domain";
+import { canOperateDomain } from "../utils/permissions";
 
 type Contract = {
   id: string;
@@ -114,7 +115,7 @@ type DocumentDraft = {
 const route = useRoute();
 const auth = useAuthStore();
 const contractId = computed(() => route.params.id as string);
-const canEdit = computed(() => auth.role === "ADMIN" || auth.role === "EDITOR");
+const canEdit = computed(() => canOperateDomain(auth.role));
 const activeTab = ref<"overview" | "parties" | "products" | "amendments" | "documents">("overview");
 
 const contract = ref<Contract | null>(null);
@@ -949,7 +950,7 @@ onMounted(loadDetail);
       </article>
     </section>
 
-    <section v-if="activeTab === 'parties'" class="users-layout">
+    <section v-if="activeTab === 'parties'" class="users-layout" :class="{ 'users-layout--single': !canEdit }">
       <article class="panel-card users-table-card">
         <div class="users-table-header">
           <div>
@@ -1120,7 +1121,7 @@ onMounted(loadDetail);
           </div>
         </form>
       </aside>
-      <aside v-else class="panel-card users-form-card">
+      <aside v-else-if="false" class="panel-card users-form-card">
         <div class="panel-card__header">
           <p class="users-section-label">Modo consulta</p>
           <h4>Partes contratuais em leitura</h4>
@@ -1132,7 +1133,7 @@ onMounted(loadDetail);
       </aside>
     </section>
 
-    <section v-if="activeTab === 'products'" class="users-layout">
+    <section v-if="activeTab === 'products'" class="users-layout" :class="{ 'users-layout--single': !canEdit }">
       <article class="panel-card users-table-card">
         <div class="users-table-header">
           <div>
@@ -1277,7 +1278,7 @@ onMounted(loadDetail);
           </div>
         </form>
       </aside>
-      <aside v-else class="panel-card users-form-card">
+      <aside v-else-if="false" class="panel-card users-form-card">
         <div class="panel-card__header">
           <p class="users-section-label">Modo consulta</p>
           <h4>Serviços vinculados em leitura</h4>
@@ -1289,7 +1290,7 @@ onMounted(loadDetail);
       </aside>
     </section>
 
-    <section v-if="activeTab === 'amendments'" class="users-layout">
+    <section v-if="activeTab === 'amendments'" class="users-layout" :class="{ 'users-layout--single': !canEdit }">
       <article class="panel-card users-table-card">
         <div class="users-table-header">
           <div>
@@ -1461,7 +1462,7 @@ onMounted(loadDetail);
           </div>
         </form>
       </aside>
-      <aside v-else class="panel-card users-form-card">
+      <aside v-else-if="false" class="panel-card users-form-card">
         <div class="panel-card__header">
           <p class="users-section-label">Modo consulta</p>
           <h4>Aditivos e documentos em leitura</h4>
@@ -1473,7 +1474,7 @@ onMounted(loadDetail);
       </aside>
     </section>
 
-    <section v-if="activeTab === 'documents'" class="users-layout">
+    <section v-if="activeTab === 'documents'" class="users-layout" :class="{ 'users-layout--single': !canEdit }">
       <article class="panel-card users-table-card">
         <div class="users-table-header">
           <div>
@@ -1567,7 +1568,7 @@ onMounted(loadDetail);
           </button>
         </form>
       </aside>
-      <aside v-else class="panel-card users-form-card">
+      <aside v-else-if="false" class="panel-card users-form-card">
         <div class="panel-card__header">
           <p class="users-section-label">Modo consulta</p>
           <h4>Acervo documental em leitura</h4>

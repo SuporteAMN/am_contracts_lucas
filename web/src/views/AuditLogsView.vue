@@ -5,6 +5,7 @@ import AppShell from "../components/AppShell.vue";
 import { ApiError, apiRequest } from "../services/api";
 import { useAuthStore } from "../stores/auth";
 import { downloadCsv } from "../utils/csv";
+import { canAccessAdminArea } from "../utils/permissions";
 import { formatDateTime } from "../utils/domain";
 
 type AuditAction =
@@ -85,7 +86,7 @@ const sortState = reactive({
   direction: "desc" as SortDirection,
 });
 
-const isAdmin = computed(() => auth.role === "ADMIN");
+const isAdmin = computed(() => canAccessAdminArea(auth.role));
 const selectedLog = computed(
   () => auditLogs.value.find((item) => item.id === selectedLogId.value) || null,
 );

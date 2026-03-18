@@ -6,6 +6,7 @@ import AppShell from "../components/AppShell.vue";
 import { ApiError, apiRequest, type AuthUser } from "../services/api";
 import { useAuthStore } from "../stores/auth";
 import { downloadCsv } from "../utils/csv";
+import { canAccessAdminArea } from "../utils/permissions";
 
 type UserRole = "ADMIN" | "EDITOR" | "VIEWER";
 type SortDirection = "asc" | "desc";
@@ -54,7 +55,7 @@ const sortState = reactive({
   direction: "desc" as SortDirection,
 });
 
-const isAdmin = computed(() => auth.role === "ADMIN");
+const isAdmin = computed(() => canAccessAdminArea(auth.role));
 const isEditing = computed(() => Boolean(selectedUserId.value));
 const selectedUser = computed(
   () => users.value.find((user) => user.id === selectedUserId.value) || null,

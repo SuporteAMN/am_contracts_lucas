@@ -3,6 +3,7 @@ import { computed } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 
 import { useAuthStore } from "../stores/auth";
+import { canAccessAdminArea } from "../utils/permissions";
 
 const auth = useAuthStore();
 const route = useRoute();
@@ -67,7 +68,7 @@ const activeRouteNames = computed(() => {
 });
 
 const visibleModuleGroups = computed(() =>
-  moduleGroups.filter((group) => !group.adminOnly || auth.role === "ADMIN"),
+  moduleGroups.filter((group) => !group.adminOnly || canAccessAdminArea(auth.role)),
 );
 
 async function handleLogout() {

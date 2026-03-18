@@ -5,6 +5,7 @@ import AppShell from "../components/AppShell.vue";
 import { ApiError, apiRequest } from "../services/api";
 import { useAuthStore } from "../stores/auth";
 import { downloadCsv } from "../utils/csv";
+import { canOperateDomain } from "../utils/permissions";
 import {
   formatDateTime,
   labelForPartnerType,
@@ -54,7 +55,7 @@ const draft = reactive({
   active: true,
 });
 
-const canEdit = computed(() => auth.role === "ADMIN" || auth.role === "EDITOR");
+const canEdit = computed(() => canOperateDomain(auth.role));
 const isEditing = computed(() => Boolean(selectedPartnerId.value));
 const selectedPartner = computed(
   () => partners.value.find((partner) => partner.id === selectedPartnerId.value) || null,
@@ -395,9 +396,9 @@ onMounted(loadPartners);
                 <td>{{ formatDateTime(partner.updatedAt) }}</td>
                 <td class="users-actions">
                   <button
+                    v-if="canEdit"
                     class="table-action"
                     type="button"
-                    :disabled="!canEdit"
                     @click="editPartner(partner)"
                   >
                     Editar
@@ -415,7 +416,7 @@ onMounted(loadPartners);
       </article>
 
       <aside
-        v-if="isFormPanelOpen"
+        v-if="canEdit && isFormPanelOpen"
         class="panel-card users-form-card"
         :class="{ 'users-form-card--active': isFormActive }"
       >
@@ -423,7 +424,7 @@ onMounted(loadPartners);
           <p class="users-section-label">
             {{ isEditing ? "Editar parceiro" : "Novo parceiro" }}
           </p>
-          <h4>{{ canEdit ? "Cadastro operacional" : "Consulta somente leitura" }}</h4>
+          <h4>Cadastro operacional</h4>
           <span>{{ partnerGuidance.title }}</span>
         </div>
 

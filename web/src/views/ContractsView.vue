@@ -5,6 +5,7 @@ import AppShell from "../components/AppShell.vue";
 import { ApiError, apiRequest } from "../services/api";
 import { useAuthStore } from "../stores/auth";
 import { downloadCsv } from "../utils/csv";
+import { canOperateDomain } from "../utils/permissions";
 import {
   contractStatusOptions,
   contractTypeOptions,
@@ -131,7 +132,7 @@ const relationFilters = reactive({
   parentContractSearch: "",
 });
 
-const canEdit = computed(() => auth.role === "ADMIN" || auth.role === "EDITOR");
+const canEdit = computed(() => canOperateDomain(auth.role));
 const isEditing = computed(() => Boolean(selectedContractId.value));
 const selectedContract = computed(
   () => contracts.value.find((item) => item.id === selectedContractId.value) || null,
@@ -690,7 +691,7 @@ onMounted(loadContracts);
           <p class="users-section-label">
             {{ isEditing ? "Editar contrato" : "Novo contrato" }}
           </p>
-          <h4>{{ canEdit ? activeGuidance.title : "Consulta somente leitura" }}</h4>
+          <h4>{{ activeGuidance.title }}</h4>
         </div>
 
         <div class="inline-action-bar">
@@ -1051,7 +1052,7 @@ onMounted(loadContracts);
         </div>
       </aside>
 
-      <aside v-else-if="!canEdit" class="panel-card users-form-card">
+      <aside v-else-if="false" class="panel-card users-form-card">
         <div class="panel-card__header">
           <p class="users-section-label">Modo consulta</p>
           <h4>Visualização contratual para leitura e acompanhamento</h4>

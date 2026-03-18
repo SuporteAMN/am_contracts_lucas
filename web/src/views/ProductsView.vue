@@ -5,6 +5,7 @@ import AppShell from "../components/AppShell.vue";
 import { ApiError, apiRequest } from "../services/api";
 import { useAuthStore } from "../stores/auth";
 import { downloadCsv } from "../utils/csv";
+import { canOperateDomain } from "../utils/permissions";
 import {
   formatDateTime,
   labelForProductCategory,
@@ -52,7 +53,7 @@ const sortState = reactive({
   direction: "asc" as SortDirection,
 });
 
-const canEdit = computed(() => auth.role === "ADMIN" || auth.role === "EDITOR");
+const canEdit = computed(() => canOperateDomain(auth.role));
 const isEditing = computed(() => Boolean(selectedServiceId.value));
 const selectedService = computed(
   () => products.value.find((product) => product.id === selectedServiceId.value) || null,
@@ -391,9 +392,9 @@ onMounted(loadProducts);
                 <td>{{ formatDateTime(product.updatedAt) }}</td>
                 <td class="users-actions">
                   <button
+                    v-if="canEdit"
                     class="table-action"
                     type="button"
-                    :disabled="!canEdit"
                     @click="editService(product)"
                   >
                     Editar
@@ -411,7 +412,7 @@ onMounted(loadProducts);
       </article>
 
       <aside
-        v-if="isFormPanelOpen"
+        v-if="canEdit && isFormPanelOpen"
         class="panel-card users-form-card"
         :class="{ 'users-form-card--active': isFormActive }"
       >
@@ -419,7 +420,7 @@ onMounted(loadProducts);
           <p class="users-section-label">
             {{ isEditing ? "Editar serviço" : "Novo serviço" }}
           </p>
-          <h4>{{ canEdit ? "Cadastro operacional" : "Consulta somente leitura" }}</h4>
+          <h4>Cadastro operacional</h4>
           <span>{{ serviceGuidance.title }}</span>
         </div>
 

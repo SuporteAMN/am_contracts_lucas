@@ -6,6 +6,7 @@ import AppShell from "../components/AppShell.vue";
 import { ApiError, apiRequest } from "../services/api";
 import { useAuthStore } from "../stores/auth";
 import { downloadCsv } from "../utils/csv";
+import { canOperateDomain } from "../utils/permissions";
 import {
   formatDate,
   labelForProcurementModality,
@@ -111,7 +112,7 @@ const sortState = reactive({
   direction: "asc" as SortDirection,
 });
 
-const canEdit = computed(() => auth.role === "ADMIN" || auth.role === "EDITOR");
+const canEdit = computed(() => canOperateDomain(auth.role));
 const isEditing = computed(() => Boolean(selectedProcessId.value));
 const selectedProcess = computed(
   () => processes.value.find((process) => process.id === selectedProcessId.value) ?? null,
@@ -848,7 +849,7 @@ onMounted(loadProcesses);
         </form>
       </aside>
 
-      <aside v-else-if="!canEdit" class="panel-card users-form-card">
+      <aside v-else-if="false" class="panel-card users-form-card">
         <div class="panel-card__header">
           <p class="users-section-label">Modo consulta</p>
           <h4>Acompanhamento dos certames sem edição direta</h4>
