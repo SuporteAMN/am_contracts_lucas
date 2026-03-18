@@ -315,18 +315,19 @@ onMounted(loadProducts);
             <p class="users-section-label">Catálogo de serviços</p>
             <h4>{{ isLoading ? "Carregando..." : `${filteredProducts.length} registros` }}</h4>
           </div>
-          <button class="ghost-button" type="button" @click="exportProductsCsv">
-            Exportar CSV
-          </button>
-
-          <button
-            v-if="canEdit"
-            class="primary-button"
-            type="button"
-            @click="startCreateService"
-          >
-            Novo serviço
-          </button>
+          <div class="users-actions">
+            <button
+              v-if="canEdit"
+              class="primary-button"
+              type="button"
+              @click="startCreateService"
+            >
+              Novo serviço
+            </button>
+            <button class="ghost-button" type="button" @click="exportProductsCsv">
+              Exportar CSV
+            </button>
+          </div>
         </div>
 
         <div class="users-toolbar">

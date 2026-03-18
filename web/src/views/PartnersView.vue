@@ -323,18 +323,19 @@ onMounted(loadPartners);
             <p class="users-section-label">Base de parceiros</p>
             <h4>{{ isLoading ? "Carregando..." : `${filteredPartners.length} registros` }}</h4>
           </div>
-          <button class="ghost-button" type="button" @click="exportPartnersCsv">
-            Exportar CSV
-          </button>
-
-          <button
-            v-if="canEdit"
-            class="primary-button"
-            type="button"
-            @click="startCreatePartner"
-          >
-            Novo parceiro
-          </button>
+          <div class="users-actions">
+            <button
+              v-if="canEdit"
+              class="primary-button"
+              type="button"
+              @click="startCreatePartner"
+            >
+              Novo parceiro
+            </button>
+            <button class="ghost-button" type="button" @click="exportPartnersCsv">
+              Exportar CSV
+            </button>
+          </div>
         </div>
 
         <div class="users-toolbar">

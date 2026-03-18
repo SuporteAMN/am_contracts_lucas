@@ -401,9 +401,6 @@ onMounted(loadUsers);
           continuidade operacional.
         </span>
       </div>
-      <button class="ghost-button" type="button" @click="openCreateForm">
-        Novo usuário
-      </button>
     </section>
 
     <section v-if="!isAdmin" class="panel-card users-locked">
@@ -447,11 +444,11 @@ onMounted(loadUsers);
               </h4>
             </div>
             <div class="users-actions">
+              <button class="primary-button" type="button" @click="openCreateForm">
+                Novo usuário
+              </button>
               <button class="ghost-button" type="button" @click="exportUsersCsv">
                 Exportar CSV
-              </button>
-              <button class="ghost-button" type="button" @click="openCreateForm">
-                Criar usuário
               </button>
             </div>
           </div>
@@ -647,7 +644,7 @@ onMounted(loadUsers);
                     ? "Salvando..."
                     : isEditing
                       ? "Salvar alterações"
-                      : "Criar usuário"
+                      : "Cadastrar usuário"
                 }}
               </button>
               <button
