@@ -1,6 +1,7 @@
 import jwt from "jsonwebtoken";
 import { Request, Response, NextFunction } from "express";
 import { userRepository } from "../modules/User/userRepository.js";
+import { isPasswordExpired } from "../utils/passwordPolicy.js";
 
 export async function authMiddleware(
   req: Request,
@@ -29,6 +30,14 @@ export async function authMiddleware(
       typeof decoded === "object" && decoded !== null && "sub" in decoded
         ? String(decoded.sub)
         : undefined;
+    const issuedAtSeconds =
+      typeof decoded === "object" && decoded !== null && "iat" in decoded
+        ? Number(decoded.iat)
+        : undefined;
+    const passwordVersion =
+      typeof decoded === "object" && decoded !== null && "pwd" in decoded
+        ? Number(decoded.pwd)
+        : undefined;
 
     if (!userId) {
       return res.status(401).json({ message: "Invalid token" });
@@ -40,6 +49,22 @@ export async function authMiddleware(
 
     if (!user || !user.active) {
       return res.status(401).json({ message: "Invalid token" });
+    }
+
+    if (passwordVersion !== undefined) {
+      if (passwordVersion !== user.passwordChangedAt.getTime()) {
+        return res.status(401).json({ message: "Invalid token" });
+      }
+    } else if (
+      issuedAtSeconds !== undefined &&
+      user.passwordChangedAt.getTime() > (issuedAtSeconds + 1) * 1000
+    ) {
+      return res.status(401).json({ message: "Invalid token" });
+    }
+
+    if (user.mustChangePassword || isPasswordExpired(user.passwordChangedAt)) {
+      (req as any).user = user;
+      return next();
     }
 
     (req as any).user = user;

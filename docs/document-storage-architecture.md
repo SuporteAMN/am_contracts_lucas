@@ -68,7 +68,7 @@ ready for future providers such as AWS S3, Cloudflare R2, or Supabase Storage.
 ## Upload Flow
 
 1. The backend receives the multipart upload.
-2. It validates MIME type and maximum size.
+2. It validates MIME type, maximum size, and a basic PDF file signature.
 3. It calculates a checksum.
 4. It generates an internal storage key.
 5. It uploads the binary content to MinIO.
@@ -79,7 +79,12 @@ ready for future providers such as AWS S3, Cloudflare R2, or Supabase Storage.
 ## Download Flow
 
 For the current stage, document retrieval is served by the backend through
-authenticated streaming.
+authenticated streaming, with:
+
+- role-based access checks
+- password freshness enforcement
+- sanitized `Content-Disposition`
+- lightweight rate limiting for repeated artifact access
 
 ## Infrastructure
 

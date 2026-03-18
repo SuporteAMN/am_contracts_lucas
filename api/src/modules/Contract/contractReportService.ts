@@ -26,7 +26,9 @@ function formatTodayForFileName() {
 }
 
 function getDaysRemaining(endDate: Date, today: Date) {
-  return Math.ceil((endDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+  return Math.ceil(
+    (endDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24),
+  );
 }
 
 function toneForDaysRemaining(daysRemaining: number) {
@@ -66,8 +68,7 @@ export const contractReportService = {
       .map((contract) => ({
         contractNumber: contract.contractNumber ?? "Sem número",
         title: contract.title,
-        contractedParty:
-          contract.parties[0]?.partner.name ?? "Não informado",
+        contractedParty: contract.parties[0]?.partner.name ?? "Não informado",
         endDate: contract.endDate,
         daysRemaining: getDaysRemaining(contract.endDate, today),
       }))
@@ -101,7 +102,13 @@ export const contractReportService = {
     subtitleCell.alignment = { vertical: "middle", horizontal: "left" };
 
     const headerRow = worksheet.getRow(4);
-    headerRow.values = ["Numero", "Titulo", "Contratado", "Vencimento", "Dias restantes"];
+    headerRow.values = [
+      "Numero",
+      "Titulo",
+      "Contratado",
+      "Vencimento",
+      "Dias restantes",
+    ];
     headerRow.font = { bold: true, color: { argb: "FFFFFFFF" } };
     headerRow.fill = {
       type: "pattern",
@@ -144,7 +151,10 @@ export const contractReportService = {
         };
       });
 
-      excelRow.getCell(5).alignment = { vertical: "middle", horizontal: "center" };
+      excelRow.getCell(5).alignment = {
+        vertical: "middle",
+        horizontal: "center",
+      };
     });
 
     worksheet.autoFilter = {

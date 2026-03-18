@@ -12,6 +12,7 @@ import {
   replaceDocumentSchema,
   uploadDocumentFormSchema,
 } from "./documentSchemas.js";
+import { sanitizeDownloadFileName } from "./documentUpload.js";
 
 const documentErrorMap = {
   "Contract not found": 404,
@@ -26,6 +27,7 @@ const documentErrorMap = {
   "Document file is required": 400,
   "Unsupported document mime type": 400,
   "Document exceeds maximum allowed size": 400,
+  "Invalid PDF file": 400,
 };
 
 function getActorUserId(req: Request) {
@@ -142,7 +144,7 @@ export const documentController = {
       res.setHeader("Content-Type", payload.contentType ?? payload.document.mimeType);
       res.setHeader(
         "Content-Disposition",
-        `inline; filename="${payload.document.originalFileName}"`,
+        `inline; filename="${sanitizeDownloadFileName(payload.document.originalFileName)}"; filename*=UTF-8''${encodeURIComponent(payload.document.originalFileName)}`,
       );
 
       if (payload.contentLength !== undefined) {
@@ -171,7 +173,7 @@ export const documentController = {
       res.setHeader("Content-Type", payload.contentType ?? payload.document.mimeType);
       res.setHeader(
         "Content-Disposition",
-        `inline; filename="${payload.document.originalFileName}"`,
+        `inline; filename="${sanitizeDownloadFileName(payload.document.originalFileName)}"; filename*=UTF-8''${encodeURIComponent(payload.document.originalFileName)}`,
       );
 
       if (payload.contentLength !== undefined) {

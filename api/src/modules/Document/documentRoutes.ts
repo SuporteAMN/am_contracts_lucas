@@ -1,6 +1,7 @@
 import { Router } from "express";
 import multer from "multer";
 import { authMiddleware } from "../../middlewares/authMiddleware.js";
+import { artifactRateLimit } from "../../middlewares/artifactRateLimit.js";
 import { requireRole } from "../../middlewares/requireRole.js";
 import { requireUpToDatePassword } from "../../middlewares/requireUpToDatePassword.js";
 import { documentController } from "./documentController.js";
@@ -55,13 +56,15 @@ documentRoutes.get("/:documentId", requireRole("ADMIN", "EDITOR", "VIEWER"), (re
   return documentController.findByIdForContract(req, res);
 });
 
-documentRoutes.get("/:documentId/file", requireRole("ADMIN", "EDITOR", "VIEWER"), (req, res) => {
-  if ("amendmentId" in req.params) {
-    return documentController.downloadForAmendment(req, res);
-  }
+documentRoutes.get("/:documentId/file", requireRole("ADMIN", "EDITOR", "VIEWER"), (req, res) =>
+  artifactRateLimit(req, res, () => {
+    if ("amendmentId" in req.params) {
+      return documentController.downloadForAmendment(req, res);
+    }
 
-  return documentController.downloadForContract(req, res);
-});
+    return documentController.downloadForContract(req, res);
+  }),
+);
 
 documentRoutes.patch("/:documentId/archive", requireRole("EDITOR"), (req, res) => {
   if ("amendmentId" in req.params) {

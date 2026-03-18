@@ -23,6 +23,10 @@ export function buildDocumentChecksum(fileBuffer: Buffer) {
   return crypto.createHash("sha256").update(fileBuffer).digest("base64");
 }
 
+export function isPdfBuffer(fileBuffer: Buffer) {
+  return fileBuffer.subarray(0, 5).toString("utf-8") === "%PDF-";
+}
+
 export function sanitizeDocumentFileName(fileName: string) {
   const normalized = fileName
     .normalize("NFD")
@@ -32,4 +36,9 @@ export function sanitizeDocumentFileName(fileName: string) {
     .replace(/^-|-$/g, "");
 
   return normalized || "document.pdf";
+}
+
+export function sanitizeDownloadFileName(fileName: string) {
+  const safeName = sanitizeDocumentFileName(fileName).replace(/"/g, "");
+  return safeName || "document.pdf";
 }

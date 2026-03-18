@@ -15,7 +15,11 @@ import { contractRepository } from "../Contract/contractRepository.js";
 import { contractAmendmentRepository } from "../ContractAmendment/contractAmendmentRepository.js";
 import { getStorageProvider } from "../../storage/documentStorage.js";
 import type { CreateDocumentInput, ReplaceDocumentInput } from "./documentSchemas.js";
-import { buildDocumentChecksum, sanitizeDocumentFileName } from "./documentUpload.js";
+import {
+  buildDocumentChecksum,
+  isPdfBuffer,
+  sanitizeDocumentFileName,
+} from "./documentUpload.js";
 import { documentRepository } from "./documentRepository.js";
 
 type UploadedDocumentFile = {
@@ -60,6 +64,10 @@ function ensureUploadFile(file: UploadedDocumentFile | undefined) {
 
   if (file.size > documentStorageConfig.maxUploadSize) {
     throw new Error("Document exceeds maximum allowed size");
+  }
+
+  if (file.mimetype === "application/pdf" && !isPdfBuffer(file.buffer)) {
+    throw new Error("Invalid PDF file");
   }
 
   return file;

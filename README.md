@@ -1,35 +1,168 @@
 # AdMirabilis Contracts
 
-Evolução do sistema de gestão contratual da AMN, com foco em consistência arquitetural, segurança de autenticação e evolução progressiva para um produto interno utilizável.
+Sistema interno de gestão contratual, com foco em governança, rastreabilidade, aditivos estruturados, documentos em object storage e operação administrativa real.
 
 ## Visão geral
 
-Este repositório representa uma nova variação do projeto original, criada para consolidar uma base técnica mais coerente antes da continuidade das próximas funcionalidades.
+O projeto está organizado como um monorepo com:
 
-O sistema está sendo estruturado como uma aplicação de gestão contratual com suporte a:
+- backend em Node.js, Express, TypeScript e Prisma
+- frontend em Vue 3, Vite, Pinia e Vue Router
+- PostgreSQL para dados transacionais e estruturados
+- MinIO para armazenamento binário de documentos
+- documentação arquitetural e planejamento no próprio repositório
+
+O sistema já cobre:
 
 - autenticação e autorização por perfil
-- cadastro e gestão de usuários
+- usuários
 - parceiros e serviços
-- certames e processos de seleção
+- certames
 - contratos principais e vinculados
-- partes e serviços associados ao contrato
-- aditivos contratuais
-- documentos contratuais
-- auditoria operacional e administrativa
-- documentação arquitetural centralizada
+- partes e serviços do contrato
+- aditivos com efeitos estruturados
+- histórico contratual por eventos
+- documentos contratuais e de aditivos
+- auditoria administrativa
+- relatórios operacionais
 
-## Objetivos desta variação
+## Estado atual
 
-- padronizar os módulos já implementados
-- reduzir divergências entre controllers, services e repositories
-- fortalecer regras de domínio e integridade
-- preparar o backend para crescimento dos módulos restantes
-- introduzir renovação de sessão com refresh token
-- evoluir o frontend para um painel operacional interno
-- manter uma base mais segura para evolução futura
+### Backend já implementado
 
-## Stack atual
+- autenticação com JWT
+- refresh token com rotação
+- troca obrigatória e periódica de senha
+- invalidação de tokens antigos após troca ou reset de senha
+- rate limit em autenticação e em artefatos sensíveis
+- gestão de usuários
+- parceiros
+- serviços
+- certames com ciclo de vida controlado
+- contratos principais e vinculados
+- partes do contrato
+- serviços vinculados ao contrato
+- aditivos estruturados com `Amendment`, `AmendmentAdjust` e `ContractEvent`
+- documentos com metadados no PostgreSQL e binários no MinIO
+- abertura autenticada de documentos
+- auditoria administrativa
+- headers de hardening e tratamento de erro mais defensivo
+- testes automatizados para fluxos centrais
+
+### Frontend já implementado
+
+- login funcional
+- fluxo de troca obrigatória de senha
+- shell autenticado
+- dashboard operacional refinado
+- usuários
+- parceiros
+- serviços
+- certames
+- contratos
+- detalhe do contrato com partes, serviços, aditivos e documentos
+- auditoria para `ADMIN`
+- ordenação nas tabelas principais
+- exportação CSV das listas visíveis
+- exportação Excel formatada de contratos vigentes
+- quick create contextual de certame, parceiro e serviço
+- cards de cadastro recolhidos por padrão nos módulos operacionais
+- limpeza rápida de filtros
+- paginação local da auditoria
+- refinamento final da tela de login
+
+### Ainda em evolução
+
+- drill-down adicional no dashboard
+- exportações dedicadas no backend para outros módulos críticos
+- CNPJ e endereço em parceiros
+- segregação por domínio ou setor
+- observabilidade e logging centralizado
+- integrações externas
+- decomposição do número do contrato em sequencial e ano
+
+## Modelo contratual adotado
+
+O contrato não é tratado como entidade versionada.
+
+O domínio atual segue esta lógica:
+
+- `Contract` é a entidade principal
+- alterações formais ocorrem por `Amendment`
+- efeitos estruturados do aditivo são representados por `AmendmentAdjust`
+- rastreabilidade histórica ocorre por `ContractEvent`
+- `Document` representa a evidência documental do contrato original ou do aditivo
+
+Essa decisão preserva a semântica jurídica do contrato original e evita um modelo simplista de “editar contrato diretamente e pronto”.
+
+Documentação relacionada:
+
+- `docs/contract-domain-model.md`
+- `docs/system-architecture.md`
+- `docs/architecture-as-is-to-be.md`
+
+## Estratégia documental
+
+O sistema não armazena PDFs no PostgreSQL.
+
+Responsabilidades:
+
+- PostgreSQL:
+  - metadados do documento
+  - vínculo com contrato ou aditivo
+  - status
+  - histórico de substituição
+  - uploader
+  - referência de storage
+- MinIO:
+  - conteúdo binário
+
+O upload atual:
+
+1. recebe multipart no backend
+2. valida MIME type, tamanho e assinatura básica de PDF
+3. calcula checksum
+4. envia o binário para o MinIO
+5. persiste os metadados no PostgreSQL
+6. compensa removendo o objeto do storage se a persistência falhar
+
+O download atual é feito por stream autenticado via backend.
+
+Documentação relacionada:
+
+- `docs/document-storage-architecture.md`
+
+## Relatório operacional de vigências
+
+O sistema gera uma planilha Excel sob demanda para apoio à reunião mensal de acompanhamento contratual.
+
+Essa exportação:
+
+- considera contratos principais ativos ou suspensos
+- ordena por vencimento mais próximo
+- destaca criticidade por faixa de prazo
+- inclui número, título, contratado, vencimento e dias restantes
+- não persiste arquivo em banco
+
+## Segurança já incorporada
+
+Nesta baseline, o projeto já conta com:
+
+- autenticação com JWT
+- refresh token com rotação
+- invalidação de access token após troca de senha
+- verificação de usuário ativo no middleware
+- controle por role no backend e no frontend
+- obrigatoriedade de troca de senha em primeiro acesso ou senha expirada
+- rate limit para autenticação
+- rate limit para downloads e relatórios
+- validação defensiva de upload PDF
+- sanitização de filename em `Content-Disposition`
+- `helmet` no backend
+- CORS com whitelist configurável
+- deleção lógica de usuário, preservando auditoria
+
+## Stack
 
 ### Backend
 
@@ -41,12 +174,6 @@ O sistema está sendo estruturado como uma aplicação de gestão contratual com
 - Zod
 - JWT
 
-### Infra local
-
-- Docker Compose
-- PostgreSQL
-- MinIO
-
 ### Frontend
 
 - Vue 3
@@ -54,208 +181,21 @@ O sistema está sendo estruturado como uma aplicação de gestão contratual com
 - Pinia
 - Vue Router
 
-## Estado atual
+### Infra local
 
-Já implementado no backend:
+- Docker Compose
+- PostgreSQL
+- MinIO
 
-- autenticação com JWT
-- renovação de sessão com refresh token
-- troca de senha própria e administrativa
-- perfis `ADMIN`, `EDITOR` e `VIEWER`
-- módulo de usuários
-- módulo de parceiros
-- módulo de serviços
-- módulo de certames e processos de seleção
-- módulo de contratos
-- módulo de partes do contrato
-- módulo de serviços do contrato
-- módulo de aditivos contratuais com ajustes estruturados
-- histórico estruturado de contratos (`ContractEvent`)
-- módulo de documentos contratuais
-- módulo de auditoria com filtros para `ADMIN`
-- criação automática da AMN como parte contratante em contratos principais
-- testes automatizados para fluxos centrais
+## Como rodar
 
-Já implementado no frontend:
-
-- login funcional
-- troca obrigatória de senha
-- shell autenticado
-- dashboard operacional refinado com foco em vencimentos, base ativa e apoio a reports
-- usuários
-- parceiros
-- serviços
-- certames
-- contratos
-- detalhe do contrato com partes, serviços, aditivos e documentos
-- upload real de documentos para MinIO com metadados em PostgreSQL
-- auditoria para `ADMIN`
-- ordenação nas tabelas principais
-- exportação CSV das listas visíveis
-- exportação Excel formatada de contratos vigentes para apoio operacional
-- criação rápida contextual de certame, parceiro e serviço
-- cards de cadastro recolhidos por padrão nos módulos operacionais principais
-- dashboard e detalhe do contrato com estados de carregamento e vazio mais claros
-- limpeza rápida de filtros nas listagens principais
-- paginação local inicial na auditoria
-- refinamento final da tela de login com microcopy e mostrar/ocultar senha
-
-Ainda em evolução:
-
-- dashboard com drill-down e relatórios adicionais
-- integrações externas
-- segregação por domínio ou setor
-- exportação dedicada no backend para módulos críticos
-- decomposição do número do contrato em sequencial e ano para validação, filtro e ordenação mais precisos
-- revisão completa de segurança da informação e programação defensiva
-
-No módulo de documentos, o backend agora recebe upload multipart, valida o
-arquivo, calcula checksum, persiste o binário no MinIO e grava no PostgreSQL
-apenas os metadados e a referência ao objeto armazenado.
-
-Nos contratos principais, o backend já pode incluir automaticamente a AMN como
-parte contratante principal, desde que o parceiro institucional
-`Associação Abrigo do Marinheiro - AMN` exista na base. O `seed.ts` agora
-garante essa entidade institucional por padrão.
-
-Nos aditivos contratuais, o frontend já opera `signedAt` e `effectiveDate` como
-datas civis (sem horário implícito), alinhando essa experiência ao restante do
-domínio administrativo.
-
-Nos certames, o ciclo de vida atual contempla:
-
-`PLANNED -> PUBLISHED -> OPEN -> EVALUATION -> AWARDED -> APPROVED -> CLOSED`
-
-com possibilidade de cancelamento controlado. Contratos podem ser vinculados a processos fechados, mas não a processos cancelados.
-
-## Exportação CSV
-
-No estado atual do MVP, a exportação CSV é realizada no frontend a partir da lista já carregada na tela, respeitando os filtros e a ordenação visíveis para o usuário.
-
-Essa decisão atende bem ao objetivo de exportar rapidamente "o que estou vendo agora", com baixo acoplamento e boa aderência ao uso operacional do MVP.
-
-Essa abordagem é adequada para:
-
-- volume pequeno ou médio de registros
-- exportação do conjunto já listado na interface
-- uso operacional imediato no MVP
-
-Como evolução futura, os módulos mais críticos devem ganhar exportação dedicada no backend, especialmente:
-
-- contratos
-- certames
-- auditoria
-
-Isso permitirá tratar bases maiores com mais eficiência, reforçar governança de colunas e permissões e suportar exportações institucionais mais robustas.
-
-## Relatório operacional de vigências
-
-O sistema também oferece exportação em Excel formatado para contratos vigentes,
-gerada sob demanda no backend e entregue diretamente ao usuário.
-
-Essa exportação:
-
-- considera contratos principais ativos ou suspensos
-- ordena por vencimento mais próximo
-- destaca faixas de criticidade visual por prazo
-- inclui contratado, vencimento e dias restantes
-- não persiste arquivo em banco, apenas entrega o download local
-
-## Arquitetura
-
-O backend segue uma organização modular por domínio:
-
-```text
-routes -> controller -> service -> repository -> Prisma/PostgreSQL
-```
-
-Documentos de apoio:
-
-- `docs/system-architecture.md`
-- `docs/system-architecture-diagram.md`
-- `docs/architecture-as-is-to-be.md`
-- `docs/contract-domain-model.md`
-- `docs/document-storage-architecture.md`
-- `docs/frontend-ux-review.md`
-
-## Decisão de domínio contratual
-
-O contrato não é tratado como entidade versionada no estilo `v1`, `v2` ou
-`v3`.
-
-No estado atual do domínio:
-
-- `Contract` é a entidade principal
-- mudanças formais ocorrem por `Amendment`
-- efeitos estruturados do aditivo são representados por `AmendmentAdjust`
-- a rastreabilidade histórica do contrato ocorre por `ContractEvent`
-- `Document` representa a evidência documental do contrato original ou do aditivo
-- os binários ficam em object storage, e o banco guarda apenas metadados
-
-Isso permite preservar a semântica jurídica do contrato original sem cair em um
-modelo simplista de “editar contrato diretamente e pronto”.
-
-O detalhamento completo dessa decisão está em
-`docs/contract-domain-model.md`.
-
-## Autenticação
-
-O login retorna:
-
-- `token`
-- `accessToken`
-- `refreshToken`
-- `mustChangePassword`
-- `passwordExpired`
-
-Fluxo atual:
-
-1. O usuário faz login e recebe `accessToken` e `refreshToken`.
-2. O `accessToken` é usado nas rotas autenticadas.
-3. Quando ele expira, o cliente chama `POST /auth/refresh` com o `refreshToken`.
-4. O backend revoga o refresh token anterior e emite um novo par de tokens.
-5. O logout revoga o refresh token atual.
-6. Se a senha estiver vencida ou marcada para troca obrigatória, o sistema bloqueia as rotas de negócio até a atualização da senha.
-
-## Política de senhas
-
-- senhas devem ter no mínimo 8 caracteres
-- senhas devem conter ao menos uma letra maiúscula, um número e um caractere especial
-- usuários novos recebem senha temporária aleatória
-- a senha inicial deve ser trocada no primeiro acesso
-- o sistema exige troca periódica de senha
-- a nova senha não pode ser igual à senha atual nem à imediatamente anterior
-- `ADMIN` pode alterar a senha de qualquer usuário
-- reset administrativo de senha exige nova troca no primeiro acesso seguinte
-- todo usuário pode alterar a própria senha
-- `ADMIN` pode excluir usuários
-
-## Principais rotas de autenticação
-
-- `POST /auth/login`
-- `POST /auth/refresh`
-- `POST /auth/logout`
-- `POST /auth/change-password`
-- `GET /auth/me`
-
-## Principais rotas de usuários
-
-- `POST /users`
-- `GET /users`
-- `PATCH /users/:id`
-- `PATCH /users/:id/password`
-- `DELETE /users/:id`
-- `GET /audit-logs`
-
-## Como rodar o projeto
-
-### 1. Subir a infraestrutura
+### Infraestrutura
 
 ```bash
 docker compose up -d
 ```
 
-### 2. Instalar e subir a API
+### API
 
 ```bash
 cd api
@@ -265,14 +205,14 @@ npx prisma migrate dev
 npm run dev
 ```
 
-### 3. Rodar os testes da API
+### Testes da API
 
 ```bash
 cd api
 npm test
 ```
 
-### 4. Instalar e subir o frontend
+### Frontend
 
 ```bash
 cd web
@@ -280,9 +220,9 @@ npm install
 npm run dev
 ```
 
-## Variáveis de ambiente esperadas
+## Variáveis de ambiente
 
-Exemplo de variáveis importantes para a API:
+Exemplo principal da API:
 
 ```env
 DATABASE_URL=
@@ -292,48 +232,45 @@ REFRESH_TOKEN_TTL_DAYS=30
 PASSWORD_MAX_AGE_DAYS=90
 AUTH_RATE_LIMIT_WINDOW_MS=60000
 AUTH_RATE_LIMIT_MAX_REQUESTS=10
+ARTIFACT_RATE_LIMIT_WINDOW_MS=60000
+ARTIFACT_RATE_LIMIT_MAX_REQUESTS=30
 CORS_ALLOWED_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
 DOCUMENT_STORAGE_PROVIDER=MINIO
 MINIO_ENDPOINT=localhost
 MINIO_PORT=9000
-MINIO_ACCESS_KEY=minioadmin
-MINIO_SECRET_KEY=minioadmin123
+MINIO_ACCESS_KEY=change-this-minio-access-key
+MINIO_SECRET_KEY=change-this-minio-secret-key
 MINIO_BUCKET=contracts-documents
 MAX_UPLOAD_SIZE=10485760
 ALLOWED_DOCUMENT_MIME_TYPES=application/pdf
 ```
 
-Use `api/.env.example` como base para criar o `.env` local da API e `web/.env.example` para o frontend.
+Use:
 
-## CORS
+- `api/.env.example` para a API
+- `web/.env.example` para o frontend
+- `SETUP-NOVA-MAQUINA.md` para bootstrap de ambiente local
 
-O backend usa whitelist de origens para navegadores.
+## Documentação principal
 
-- por padrão em desenvolvimento, aceita `http://localhost:5173` e `http://127.0.0.1:5173`
-- para outros ambientes, configure `CORS_ALLOWED_ORIGINS` com uma lista separada por vírgula
-- chamadas sem header `Origin`, como Postman, Insomnia e scripts server-to-server, continuam permitidas
+- `docs/system-architecture.md`
+- `docs/system-architecture-diagram.md`
+- `docs/architecture-as-is-to-be.md`
+- `docs/contract-domain-model.md`
+- `docs/document-storage-architecture.md`
+- `docs/frontend-ux-review.md`
+- `SETUP-NOVA-MAQUINA.md`
 
-## Diretrizes desta baseline
+## Próximos passos recomendados
 
-Esta variação prioriza:
-
-- consistência antes de volume de features
-- regras de domínio explícitas
-- contrato HTTP previsível
-- modularidade para crescimento futuro
-- frontend operacional orientado a fluxo
-- documentação suficiente para facilitar continuidade
-
-## Próximos passos sugeridos
-
-- conduzir revisão de segurança da informação e programação defensiva
-- ampliar validações e imutabilidades conforme o uso real
-- preparar estratégia de deploy
-- expandir a segregação de acesso por domínio ou setor
-- migrar exportações críticas para endpoints dedicados no backend
+- consolidar checklist final de homologação
+- preparar `v0.4.0` como pre-release
+- expandir o endurecimento de segurança conforme exposição real
+- evoluir exportações e relatórios institucionais
+- retomar backlog estrutural por risco, esforço e dependências
 
 ## Status
 
 Projeto em desenvolvimento ativo.
 
-Esta baseline representa a fundação da nova linha evolutiva do sistema e a base da versão `v0.3.0-mvp`.
+O sistema já está em patamar de produto implementável e se aproxima da baseline `v0.4.0`, ainda com caráter de pre-release até a consolidação final da fase de segurança e homologação.

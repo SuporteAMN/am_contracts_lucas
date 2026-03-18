@@ -16,11 +16,13 @@ export function handleServiceError(
     error instanceof Error ? error.message : "Internal server error";
 
   const statusCode = statusMap[message] ?? fallbackStatusCode;
+  const safeMessage =
+    statusCode >= 500 ? "Internal server error" : message;
 
   return {
     statusCode,
     body: {
-      message,
+      message: safeMessage,
     },
   };
 }

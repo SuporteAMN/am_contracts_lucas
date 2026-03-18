@@ -40,7 +40,12 @@ function hashRefreshToken(token: string) {
   return crypto.createHash("sha256").update(token).digest("hex");
 }
 
-function createAccessToken(user: { id: string; email: string; role: Role }) {
+function createAccessToken(user: {
+  id: string;
+  email: string;
+  role: Role;
+  passwordChangedAt: Date;
+}) {
   const signOptions: jwt.SignOptions = {};
   signOptions.expiresIn = ACCESS_TOKEN_EXPIRES_IN;
 
@@ -49,6 +54,7 @@ function createAccessToken(user: { id: string; email: string; role: Role }) {
       sub: user.id,
       email: user.email,
       role: user.role,
+      pwd: user.passwordChangedAt.getTime(),
     },
     process.env.JWT_SECRET as string,
     signOptions,
@@ -246,16 +252,22 @@ export const userService = {
       }
     }
 
-    await auditLogRepository.deleteByUserId(id);
-    const deletedUser = await userRepository.delete(id);
+    await userRepository.revokeAllRefreshTokensByUserId(id);
+    const deletedUser = await userRepository.update(id, {
+      active: false,
+      mustChangePassword: true,
+    });
 
     await auditLogRepository.create({
       entityType: AuditEntityType.USER,
       entityId: deletedUser.id,
       action: AuditAction.DELETE,
       userId: actorUserId,
-      description: "User deleted",
-      changes: deletedUser,
+      description: "User deactivated logically",
+      changes: {
+        previous: existingUser,
+        current: deletedUser,
+      },
     });
 
     return deletedUser;
@@ -328,13 +340,9 @@ export const userService = {
       throw new Error("Invalid credentials");
     }
 
-    if (!user.active) {
-      throw new Error("User is inactive");
-    }
-
     const passwordMatch = await bcrypt.compare(password, user.passwordHash);
 
-    if (!passwordMatch) {
+    if (!passwordMatch || !user.active) {
       throw new Error("Invalid credentials");
     }
 

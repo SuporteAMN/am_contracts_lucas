@@ -35,6 +35,10 @@
 - password rotation support with refresh tokens
 - mandatory password change enforcement for first access and expired passwords
 - basic rate limiting on authentication endpoints
+- lightweight rate limiting on artifact-heavy endpoints such as document downloads and operational reports
+- access-token invalidation after password change or administrative reset
+- `helmet` applied at the API layer
+- defensive upload validation for PDF files beyond client-declared MIME type
 - audit logging for sensitive user and session actions
 
 ### Frontend Shape
@@ -59,7 +63,7 @@
 - more localized empty/loading states in dashboard and contract detail
 - quick filter reset actions in the main list screens
 - local pagination on audit log visualization
-- AMN branding with AdMirabilis product signature
+- institutional shell and refined operational UX
 
 ### Quality and Verification
 
@@ -94,6 +98,7 @@ The contract domain is now explicitly modeled as:
 - harden the application through an explicit security and defensive-programming review
 - deepen dashboard and navigation coverage for contract governance
 - migrate critical CSV exports from frontend convenience flows to dedicated backend endpoints
+- prepare the system for homologation with stronger operational controls and safer defaults
 
 ### Business Expansion
 
@@ -129,4 +134,4 @@ transition is not architectural replacement, but architectural completion:
 2. Refine the dashboard and remove remaining presentation-oriented UX.
 3. Extend automated tests around contract-centered business rules and permissions.
 4. Expand the MinIO-backed storage layer, email delivery, and richer audit logging.
-5. Define deployment, monitoring, and integration boundaries for production use.
+5. Define deployment, monitoring, and integration boundaries for homologation and production use.

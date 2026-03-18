@@ -121,8 +121,7 @@ async function handleLogout() {
     <main class="shell__content">
       <header class="shell__header">
         <div>
-          <p class="shell__eyebrow">Painel interno</p>
-          <h2 class="shell__headline">Base contratual, vencimentos e atividade recente</h2>
+          <h2 class="shell__headline">Sistema de Gestão de Contratos</h2>
         </div>
 
         <div class="shell__profile">

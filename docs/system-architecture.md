@@ -49,7 +49,7 @@ Recently implemented and now part of the architecture:
 Cross-cutting backend areas:
 
 - `config/` for environment and Prisma setup
-- `middlewares/` for authentication and role authorization
+- `middlewares/` for authentication, authorization, password freshness and lightweight abuse protection
 - `routes/` for route aggregation
 - `utils/` for shared helpers such as error formatting
 
@@ -90,9 +90,12 @@ Local infrastructure is intentionally simple:
 - JWT authentication with role-based authorization
 - enforced password lifecycle policy with mandatory change and expiration checks
 - lightweight authentication rate limiting for external request hardening
+- artifact rate limiting for document downloads and operational reports
+- access-token invalidation tied to password versioning
+- `helmet` for HTTP hardening
 - audit logging for sensitive authentication and user-management events
 - Zod as the standard input validation layer
-- Stable service error messages mapped to HTTP at controller level
+- controller-level mapping of stable business errors with generic fallback for internal failures
 - automated integration tests covering authentication, documents, and procurement workflows
 
 ## Frontend Snapshot
@@ -158,7 +161,7 @@ Expected future capabilities include:
 
 ## Main Gaps
 
-- dashboard still needs to evolve from presentational home to operational cockpit
+- dashboard still has room for deeper drill-down and richer report navigation
 - audit logging is present but not yet enforced as a full cross-cutting concern across all modules
 - no observability stack or background processing yet
 - CSV export is currently frontend-based and should later move to dedicated backend endpoints for high-volume institutional use

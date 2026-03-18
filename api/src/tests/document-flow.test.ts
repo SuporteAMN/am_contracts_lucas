@@ -98,6 +98,18 @@ test("document flow for contract and amendment", async (t) => {
 
   assert.equal(invalidTextDocumentResponse.status, 400);
 
+  const fakePdfDocumentResponse = await request(app)
+    .post(`/contracts/${contract.id}/documents`)
+    .set("Authorization", `Bearer ${editorToken}`)
+    .field("type", "ORIGINAL_CONTRACT")
+    .attach("file", Buffer.from("not-a-pdf"), {
+      filename: "contrato.pdf",
+      contentType: "application/pdf",
+    });
+
+  assert.equal(fakePdfDocumentResponse.status, 400);
+  assert.equal(fakePdfDocumentResponse.body.message, "Invalid PDF file");
+
   const contractDocumentResponse = await request(app)
     .post(`/contracts/${contract.id}/documents`)
     .set("Authorization", `Bearer ${editorToken}`)

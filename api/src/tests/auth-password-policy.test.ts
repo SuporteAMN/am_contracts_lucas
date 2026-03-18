@@ -104,6 +104,13 @@ test("auth and password policy flow", async (t) => {
   assert.equal(adminChangePasswordResponse.body.mustChangePassword, false);
   assert.equal(adminChangePasswordResponse.body.passwordExpired, false);
 
+  const staleAdminTokenResponse = await request(app)
+    .get("/users")
+    .set("Authorization", `Bearer ${adminSeedAccessToken}`);
+
+  assert.equal(staleAdminTokenResponse.status, 401);
+  assert.equal(staleAdminTokenResponse.body.message, "Invalid token");
+
   const adminAccessToken = adminChangePasswordResponse.body.accessToken as string;
   const admin = await prisma.user.findUnique({
     where: {
@@ -196,6 +203,13 @@ test("auth and password policy flow", async (t) => {
   assert.equal(adminResetPasswordResponse.body.id, createdUserId);
   assert.equal(adminResetPasswordResponse.body.mustChangePassword, true);
 
+  const staleUserTokenAfterResetResponse = await request(app)
+    .get("/partners")
+    .set("Authorization", `Bearer ${createdUserAccessToken}`);
+
+  assert.equal(staleUserTokenAfterResetResponse.status, 401);
+  assert.equal(staleUserTokenAfterResetResponse.body.message, "Invalid token");
+
   const oldRefreshAfterResetResponse = await request(app)
     .post("/auth/refresh")
     .send({
@@ -234,6 +248,20 @@ test("auth and password policy flow", async (t) => {
 
   assert.equal(deleteUserResponse.status, 204);
 
-  createdUserIds.splice(createdUserIds.indexOf(createdUserId), 1);
-  createdUserEmails.splice(createdUserEmails.indexOf(userEmail), 1);
+  const logicallyDeletedUser = await prisma.user.findUnique({
+    where: {
+      id: createdUserId,
+    },
+  });
+
+  assert.ok(logicallyDeletedUser);
+  assert.equal(logicallyDeletedUser.active, false);
+
+  const preservedAuditLogs = await prisma.auditLog.count({
+    where: {
+      userId: createdUserId,
+    },
+  });
+
+  assert.ok(preservedAuditLogs > 0);
 });

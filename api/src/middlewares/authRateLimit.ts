@@ -15,11 +15,7 @@ type RateLimitEntry = {
 const authRateLimitStore = new Map<string, RateLimitEntry>();
 
 function buildKey(req: Request) {
-  const forwardedFor = req.headers["x-forwarded-for"];
-  const ip =
-    typeof forwardedFor === "string"
-      ? forwardedFor.split(",")[0]?.trim()
-      : req.ip ?? "unknown";
+  const ip = req.ip ?? req.socket.remoteAddress ?? "unknown";
 
   return `${req.path}:${ip}`;
 }

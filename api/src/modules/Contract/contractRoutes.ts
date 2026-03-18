@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { contractController } from "./contractController.js";
 import { authMiddleware } from "../../middlewares/authMiddleware.js";
+import { artifactRateLimit } from "../../middlewares/artifactRateLimit.js";
 import { requireRole } from "../../middlewares/requireRole.js";
 import { requireUpToDatePassword } from "../../middlewares/requireUpToDatePassword.js";
 import contractPartyRoutes from "../ContractParty/contractPartyRoutes.js";
@@ -25,6 +26,7 @@ contractRoutes.get(
 contractRoutes.get(
   "/reports/expiring-workbook",
   requireRole("ADMIN", "EDITOR", "VIEWER"),
+  artifactRateLimit,
   contractController.downloadExpiringWorkbook,
 );
 
