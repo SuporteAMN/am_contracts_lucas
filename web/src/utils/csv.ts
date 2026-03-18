@@ -1,11 +1,11 @@
 type CsvColumn<Row> = {
   header: string;
   value: (row: Row) => string | number | boolean | null | undefined;
+  preserveAsTextForExcel?: boolean;
 };
 
-function escapeCsvValue(value: string | number | boolean | null | undefined) {
-  const normalized = value === null || value === undefined ? "" : String(value);
-  const escaped = normalized.replaceAll('"', '""');
+function escapeCsvCell(value: string) {
+  const escaped = value.replaceAll('"', '""');
 
   if (/[",;\n]/.test(escaped)) {
     return `"${escaped}"`;
@@ -14,14 +14,35 @@ function escapeCsvValue(value: string | number | boolean | null | undefined) {
   return escaped;
 }
 
+function formatCsvValue(
+  value: string | number | boolean | null | undefined,
+  options?: { preserveAsTextForExcel?: boolean },
+) {
+  const normalized = value === null || value === undefined ? "" : String(value);
+
+  if (options?.preserveAsTextForExcel) {
+    // Excel costuma converter identificadores como "123-2026" em data.
+    // Enviamos esse campo como fórmula textual apenas para colunas confiáveis.
+    return escapeCsvCell(`="${normalized.replaceAll('"', '""')}"`);
+  }
+
+  return escapeCsvCell(normalized);
+}
+
 export function downloadCsv<Row>(
   filename: string,
   rows: Row[],
   columns: CsvColumn<Row>[],
 ) {
-  const header = columns.map((column) => escapeCsvValue(column.header)).join(";");
+  const header = columns.map((column) => formatCsvValue(column.header)).join(";");
   const content = rows.map((row) =>
-    columns.map((column) => escapeCsvValue(column.value(row))).join(";"),
+    columns
+      .map((column) =>
+        formatCsvValue(column.value(row), {
+          preserveAsTextForExcel: column.preserveAsTextForExcel,
+        }),
+      )
+      .join(";"),
   );
 
   const csv = [header, ...content].join("\n");

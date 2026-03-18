@@ -291,7 +291,11 @@ function exportContractsCsv() {
     "contratos.csv",
     filteredContracts.value,
     [
-      { header: "Número", value: (contract) => contract.contractNumber },
+      {
+        header: "Número",
+        value: (contract) => contract.contractNumber,
+        preserveAsTextForExcel: true,
+      },
       { header: "Título", value: (contract) => contract.title },
       {
         header: "Tipo",
