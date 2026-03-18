@@ -15,6 +15,7 @@ const form = reactive({
 
 const isSubmitting = ref(false);
 const errorMessage = ref("");
+const showPassword = ref(false);
 
 async function submit() {
   errorMessage.value = "";
@@ -73,12 +74,21 @@ async function submit() {
 
         <label class="field">
           <span>Senha</span>
-          <input
-            v-model="form.password"
-            type="password"
-            placeholder="Sua senha atual"
-            required
-          />
+          <div class="password-input-wrap">
+            <input
+              v-model="form.password"
+              :type="showPassword ? 'text' : 'password'"
+              placeholder="Sua senha atual"
+              required
+            />
+            <button
+              class="password-toggle"
+              type="button"
+              @click="showPassword = !showPassword"
+            >
+              {{ showPassword ? "Ocultar" : "Mostrar" }}
+            </button>
+          </div>
         </label>
 
         <p v-if="errorMessage" class="feedback feedback--error">

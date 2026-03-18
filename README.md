@@ -81,7 +81,7 @@ Já implementado no frontend:
 - login funcional
 - troca obrigatória de senha
 - shell autenticado
-- dashboard operacional inicial
+- dashboard operacional refinado com foco em vencimentos, base ativa e apoio a reports
 - usuários
 - parceiros
 - serviços
@@ -92,17 +92,22 @@ Já implementado no frontend:
 - auditoria para `ADMIN`
 - ordenação nas tabelas principais
 - exportação CSV das listas visíveis
+- exportação Excel formatada de contratos vigentes para apoio operacional
 - criação rápida contextual de certame, parceiro e serviço
 - cards de cadastro recolhidos por padrão nos módulos operacionais principais
 - dashboard e detalhe do contrato com estados de carregamento e vazio mais claros
+- limpeza rápida de filtros nas listagens principais
+- paginação local inicial na auditoria
+- refinamento final da tela de login com microcopy e mostrar/ocultar senha
 
 Ainda em evolução:
 
-- dashboard com visão gerencial e operacional mais rica
+- dashboard com drill-down e relatórios adicionais
 - integrações externas
 - segregação por domínio ou setor
 - exportação dedicada no backend para módulos críticos
 - decomposição do número do contrato em sequencial e ano para validação, filtro e ordenação mais precisos
+- revisão completa de segurança da informação e programação defensiva
 
 No módulo de documentos, o backend agora recebe upload multipart, valida o
 arquivo, calcula checksum, persiste o binário no MinIO e grava no PostgreSQL
@@ -142,6 +147,19 @@ Como evolução futura, os módulos mais críticos devem ganhar exportação ded
 - auditoria
 
 Isso permitirá tratar bases maiores com mais eficiência, reforçar governança de colunas e permissões e suportar exportações institucionais mais robustas.
+
+## Relatório operacional de vigências
+
+O sistema também oferece exportação em Excel formatado para contratos vigentes,
+gerada sob demanda no backend e entregue diretamente ao usuário.
+
+Essa exportação:
+
+- considera contratos principais ativos ou suspensos
+- ordena por vencimento mais próximo
+- destaca faixas de criticidade visual por prazo
+- inclui contratado, vencimento e dias restantes
+- não persiste arquivo em banco, apenas entrega o download local
 
 ## Arquitetura
 
@@ -308,7 +326,7 @@ Esta variação prioriza:
 
 ## Próximos passos sugeridos
 
-- aprofundar o dashboard operacional
+- conduzir revisão de segurança da informação e programação defensiva
 - ampliar validações e imutabilidades conforme o uso real
 - preparar estratégia de deploy
 - expandir a segregação de acesso por domínio ou setor

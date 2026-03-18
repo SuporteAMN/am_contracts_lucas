@@ -287,6 +287,25 @@ a {
     box-shadow 0.2s ease;
 }
 
+.password-input-wrap {
+  position: relative;
+}
+
+.password-input-wrap input {
+  padding-right: 5.8rem;
+}
+
+.password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 0.6rem;
+  transform: translateY(-50%);
+  border: 0;
+  background: transparent;
+  color: var(--navy-700);
+  font-weight: 700;
+}
+
 .field textarea {
   width: 100%;
   border: 1px solid rgba(18, 49, 87, 0.16);
@@ -1050,6 +1069,23 @@ a {
   border-radius: 18px;
   background: rgba(18, 49, 87, 0.05);
   color: rgba(18, 49, 87, 0.7);
+}
+
+.table-pagination {
+  margin-top: 1rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.table-pagination > span {
+  color: rgba(18, 49, 87, 0.7);
+}
+
+.table-pagination__field {
+  min-width: 8rem;
 }
 
 .users-actions {

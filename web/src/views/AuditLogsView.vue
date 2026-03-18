@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from "vue";
+import { computed, onMounted, reactive, ref, watch } from "vue";
 
 import AppShell from "../components/AppShell.vue";
 import { ApiError, apiRequest } from "../services/api";
 import { useAuthStore } from "../stores/auth";
 import { downloadCsv } from "../utils/csv";
-import { canAccessAdminArea } from "../utils/permissions";
 import { formatDateTime } from "../utils/domain";
+import { canAccessAdminArea } from "../utils/permissions";
 
 type AuditAction =
   | "CREATE"
@@ -43,6 +43,7 @@ type AuditLog = {
     role: "ADMIN" | "EDITOR" | "VIEWER";
   };
 };
+
 type SortDirection = "asc" | "desc";
 type AuditSortKey = "action" | "entityType" | "user" | "timestamp";
 
@@ -52,6 +53,8 @@ const isLoading = ref(false);
 const feedbackMessage = ref("");
 const feedbackTone = ref<"success" | "error">("success");
 const selectedLogId = ref<string | null>(null);
+const currentPage = ref(1);
+const pageSize = ref(20);
 
 const entityTypeOptions: AuditEntityType[] = [
   "USER",
@@ -81,6 +84,7 @@ const filters = reactive({
   from: "",
   to: "",
 });
+
 const sortState = reactive({
   key: "timestamp" as AuditSortKey,
   direction: "desc" as SortDirection,
@@ -96,6 +100,7 @@ const summary = computed(() => ({
   logins: auditLogs.value.filter((item) => item.action === "LOGIN").length,
   changes: auditLogs.value.filter((item) => item.action !== "LOGIN").length,
 }));
+
 const sortedAuditLogs = computed(() =>
   [...auditLogs.value].sort((left, right) => {
     const factor = sortState.direction === "asc" ? 1 : -1;
@@ -116,6 +121,16 @@ const sortedAuditLogs = computed(() =>
     }
   }),
 );
+
+const totalPages = computed(() =>
+  Math.max(1, Math.ceil(sortedAuditLogs.value.length / pageSize.value)),
+);
+
+const paginatedAuditLogs = computed(() => {
+  const start = (currentPage.value - 1) * pageSize.value;
+  const end = start + pageSize.value;
+  return sortedAuditLogs.value.slice(start, end);
+});
 
 const changePreview = computed(() => {
   if (!selectedLog.value?.changes) {
@@ -160,21 +175,17 @@ function labelForEntityType(entityType: AuditEntityType) {
 }
 
 function exportAuditLogsCsv() {
-  downloadCsv(
-    "auditoria.csv",
-    sortedAuditLogs.value,
-    [
-      { header: "Quando", value: (log) => formatDateTime(log.timestamp) },
-      { header: "Ação", value: (log) => labelForAction(log.action) },
-      { header: "Entidade", value: (log) => labelForEntityType(log.entityType) },
-      {
-        header: "Descrição",
-        value: (log) => log.description || "Evento sem descri??o complementar",
-      },
-      { header: "Responsável", value: (log) => log.user.name },
-      { header: "E-mail", value: (log) => log.user.email },
-    ],
-  );
+  downloadCsv("auditoria.csv", sortedAuditLogs.value, [
+    { header: "Quando", value: (log) => formatDateTime(log.timestamp) },
+    { header: "Ação", value: (log) => labelForAction(log.action) },
+    { header: "Entidade", value: (log) => labelForEntityType(log.entityType) },
+    {
+      header: "Descrição",
+      value: (log) => log.description || "Evento sem descrição complementar",
+    },
+    { header: "Responsável", value: (log) => log.user.name },
+    { header: "E-mail", value: (log) => log.user.email },
+  ]);
 }
 
 function clearFilters() {
@@ -183,6 +194,7 @@ function clearFilters() {
   filters.action = "ALL";
   filters.from = "";
   filters.to = "";
+  currentPage.value = 1;
 }
 
 function toggleSort(key: AuditSortKey) {
@@ -263,6 +275,36 @@ async function loadAuditLogs() {
   }
 }
 
+function goToPreviousPage() {
+  currentPage.value = Math.max(1, currentPage.value - 1);
+}
+
+function goToNextPage() {
+  currentPage.value = Math.min(totalPages.value, currentPage.value + 1);
+}
+
+watch(
+  () => [
+    filters.search,
+    filters.entityType,
+    filters.action,
+    filters.from,
+    filters.to,
+    sortState.key,
+    sortState.direction,
+    pageSize.value,
+  ],
+  () => {
+    currentPage.value = 1;
+  },
+);
+
+watch(totalPages, (value) => {
+  if (currentPage.value > value) {
+    currentPage.value = value;
+  }
+});
+
 onMounted(loadAuditLogs);
 </script>
 
@@ -308,7 +350,7 @@ onMounted(loadAuditLogs);
           <div class="users-table-header">
             <div>
               <p class="users-section-label">Eventos registrados</p>
-              <h4>{{ isLoading ? "Carregando..." : `${auditLogs.length} registros` }}</h4>
+              <h4>{{ isLoading ? "Carregando..." : `${sortedAuditLogs.length} registros` }}</h4>
             </div>
 
             <div class="users-actions">
@@ -338,7 +380,11 @@ onMounted(loadAuditLogs);
               <span>Entidade</span>
               <select v-model="filters.entityType" class="select-field">
                 <option value="ALL">Todas</option>
-                <option v-for="entityType in entityTypeOptions" :key="entityType" :value="entityType">
+                <option
+                  v-for="entityType in entityTypeOptions"
+                  :key="entityType"
+                  :value="entityType"
+                >
                   {{ labelForEntityType(entityType) }}
                 </option>
               </select>
@@ -369,15 +415,51 @@ onMounted(loadAuditLogs);
             <table class="users-table">
               <thead>
                 <tr>
-                   <th><button class="table-sort-button" :class="{ 'table-sort-button--active': sortState.key === 'action' }" type="button" @click="toggleSort('action')">{{ sortLabel("action", "Evento") }}</button></th>
-                   <th><button class="table-sort-button" :class="{ 'table-sort-button--active': sortState.key === 'entityType' }" type="button" @click="toggleSort('entityType')">{{ sortLabel("entityType", "Entidade") }}</button></th>
-                   <th><button class="table-sort-button" :class="{ 'table-sort-button--active': sortState.key === 'user' }" type="button" @click="toggleSort('user')">{{ sortLabel("user", "Responsável") }}</button></th>
-                   <th><button class="table-sort-button" :class="{ 'table-sort-button--active': sortState.key === 'timestamp' }" type="button" @click="toggleSort('timestamp')">{{ sortLabel("timestamp", "Quando") }}</button></th>
+                  <th>
+                    <button
+                      class="table-sort-button"
+                      :class="{ 'table-sort-button--active': sortState.key === 'action' }"
+                      type="button"
+                      @click="toggleSort('action')"
+                    >
+                      {{ sortLabel("action", "Evento") }}
+                    </button>
+                  </th>
+                  <th>
+                    <button
+                      class="table-sort-button"
+                      :class="{ 'table-sort-button--active': sortState.key === 'entityType' }"
+                      type="button"
+                      @click="toggleSort('entityType')"
+                    >
+                      {{ sortLabel("entityType", "Entidade") }}
+                    </button>
+                  </th>
+                  <th>
+                    <button
+                      class="table-sort-button"
+                      :class="{ 'table-sort-button--active': sortState.key === 'user' }"
+                      type="button"
+                      @click="toggleSort('user')"
+                    >
+                      {{ sortLabel("user", "Responsável") }}
+                    </button>
+                  </th>
+                  <th>
+                    <button
+                      class="table-sort-button"
+                      :class="{ 'table-sort-button--active': sortState.key === 'timestamp' }"
+                      type="button"
+                      @click="toggleSort('timestamp')"
+                    >
+                      {{ sortLabel("timestamp", "Quando") }}
+                    </button>
+                  </th>
                   <th>Ações</th>
                 </tr>
               </thead>
               <tbody>
-                 <tr v-for="log in sortedAuditLogs" :key="log.id">
+                <tr v-for="log in paginatedAuditLogs" :key="log.id">
                   <td>
                     <strong>{{ labelForAction(log.action) }}</strong>
                     <span>{{ log.description || "Evento sem descrição complementar" }}</span>
@@ -400,8 +482,41 @@ onMounted(loadAuditLogs);
               </tbody>
             </table>
 
-             <div v-if="!isLoading && sortedAuditLogs.length === 0" class="users-empty-state">
+            <div v-if="!isLoading && sortedAuditLogs.length === 0" class="users-empty-state">
               Nenhum evento encontrado com os filtros atuais.
+            </div>
+
+            <div v-else-if="sortedAuditLogs.length > 0" class="table-pagination">
+              <span>
+                Página {{ currentPage }} de {{ totalPages }} · {{ sortedAuditLogs.length }} registros filtrados
+              </span>
+
+              <div class="users-actions">
+                <label class="field table-pagination__field">
+                  <span>Por página</span>
+                  <select v-model="pageSize" class="select-field">
+                    <option :value="10">10</option>
+                    <option :value="20">20</option>
+                    <option :value="50">50</option>
+                  </select>
+                </label>
+                <button
+                  class="ghost-button"
+                  type="button"
+                  :disabled="currentPage === 1"
+                  @click="goToPreviousPage"
+                >
+                  Anterior
+                </button>
+                <button
+                  class="ghost-button"
+                  type="button"
+                  :disabled="currentPage === totalPages"
+                  @click="goToNextPage"
+                >
+                  Próxima
+                </button>
+              </div>
             </div>
           </div>
         </article>

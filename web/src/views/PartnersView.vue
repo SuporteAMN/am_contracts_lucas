@@ -100,12 +100,6 @@ const filteredPartners = computed(() => {
   });
 });
 
-const partnerSummary = computed(() => ({
-  total: partners.value.length,
-  active: partners.value.filter((partner) => partner.active).length,
-  inactive: partners.value.filter((partner) => !partner.active).length,
-}));
-
 const partnerGuidance = computed(() => {
   if (isEditing.value) {
     return {
@@ -148,6 +142,12 @@ function exportPartnersCsv() {
       { header: "Atualizado em", value: (partner) => formatDateTime(partner.updatedAt) },
     ],
   );
+}
+
+function clearFilters() {
+  filters.search = "";
+  filters.status = "ALL";
+  filters.type = "ALL";
 }
 
 function toggleSort(key: PartnerSortKey) {
@@ -298,24 +298,6 @@ onMounted(loadPartners);
       </div>
     </section>
 
-    <section class="users-summary-grid">
-      <article class="summary-card">
-        <p>Base cadastrada</p>
-        <h4>{{ partnerSummary.total }}</h4>
-        <span>Entidades prontas para pesquisa e vínculo contratual.</span>
-      </article>
-      <article class="summary-card">
-        <p>Parceiros ativos</p>
-        <h4>{{ partnerSummary.active }}</h4>
-        <span>Disponíveis para novas vinculações.</span>
-      </article>
-      <article class="summary-card">
-        <p>Parceiros inativos</p>
-        <h4>{{ partnerSummary.inactive }}</h4>
-        <span>Preservados no histórico, mas fora de novas operações.</span>
-      </article>
-    </section>
-
     <section class="users-layout" :class="{ 'users-layout--single': !isFormPanelOpen }">
       <article class="panel-card users-table-card">
         <div class="users-table-header">
@@ -334,6 +316,9 @@ onMounted(loadPartners);
             </button>
             <button class="ghost-button" type="button" @click="exportPartnersCsv">
               Exportar CSV
+            </button>
+            <button class="ghost-button" type="button" @click="clearFilters">
+              Limpar filtros
             </button>
           </div>
         </div>

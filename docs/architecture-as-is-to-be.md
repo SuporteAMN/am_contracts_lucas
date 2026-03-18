@@ -43,6 +43,7 @@
 - login and mandatory password change flow
 - protected shell
 - dashboard home
+- dashboard operacional refinado
 - user management screen
 - partners screen
 - services screen
@@ -52,9 +53,12 @@
 - audit log screen for administrators
 - sortable tables in the main list screens
 - client-side CSV export for visible filtered lists
+- backend-generated Excel report for expiring principal contracts
 - contextual quick-create flows in contract-centered operations
 - collapsible side cards in the main operational CRUD screens
 - more localized empty/loading states in dashboard and contract detail
+- quick filter reset actions in the main list screens
+- local pagination on audit log visualization
 - AMN branding with AdMirabilis product signature
 
 ### Quality and Verification
@@ -87,6 +91,7 @@ The contract domain is now explicitly modeled as:
 - expand the existing Vue 3 application in `web/`
 - refine the existing procurement, contracts, and contract detail screens
 - evolve the dashboard into a functional operational panel
+- harden the application through an explicit security and defensive-programming review
 - deepen dashboard and navigation coverage for contract governance
 - migrate critical CSV exports from frontend convenience flows to dedicated backend endpoints
 

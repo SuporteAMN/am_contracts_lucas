@@ -329,6 +329,12 @@ function exportContractsCsv() {
   );
 }
 
+function clearFilters() {
+  filters.search = "";
+  filters.status = "ALL";
+  filters.contractType = "ALL";
+}
+
 async function exportContractsWorkbook() {
   if (!auth.accessToken) {
     return;
@@ -639,6 +645,9 @@ onMounted(loadContracts);
             </button>
             <button class="ghost-button" type="button" @click="exportContractsWorkbook">
               Exportar Excel
+            </button>
+            <button class="ghost-button" type="button" @click="clearFilters">
+              Limpar filtros
             </button>
           </div>
         </div>

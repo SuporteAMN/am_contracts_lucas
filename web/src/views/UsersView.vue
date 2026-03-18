@@ -232,6 +232,12 @@ function exportUsersCsv() {
   );
 }
 
+function clearFilters() {
+  filters.search = "";
+  filters.role = "ALL";
+  filters.status = "ALL";
+}
+
 async function loadUsers() {
   if (!auth.accessToken || !isAdmin.value) {
     return;
@@ -449,6 +455,9 @@ onMounted(loadUsers);
               </button>
               <button class="ghost-button" type="button" @click="exportUsersCsv">
                 Exportar CSV
+              </button>
+              <button class="ghost-button" type="button" @click="clearFilters">
+                Limpar filtros
               </button>
             </div>
           </div>

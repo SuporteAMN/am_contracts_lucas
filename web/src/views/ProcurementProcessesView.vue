@@ -237,6 +237,12 @@ function exportProcessesCsv() {
   ]);
 }
 
+function clearFilters() {
+  filters.search = "";
+  filters.status = "ALL";
+  filters.modality = "ALL";
+}
+
 function toggleSort(key: ProcurementSortKey) {
   if (sortState.key === key) {
     sortState.direction = sortState.direction === "asc" ? "desc" : "asc";
@@ -558,6 +564,9 @@ onMounted(loadProcesses);
             </button>
             <button class="ghost-button" type="button" @click="exportProcessesCsv">
               Exportar CSV
+            </button>
+            <button class="ghost-button" type="button" @click="clearFilters">
+              Limpar filtros
             </button>
           </div>
         </div>

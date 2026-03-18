@@ -98,12 +98,6 @@ const filteredProducts = computed(() => {
   });
 });
 
-const serviceSummary = computed(() => ({
-  total: products.value.length,
-  active: products.value.filter((product) => product.active).length,
-  inactive: products.value.filter((product) => !product.active).length,
-}));
-
 const serviceGuidance = computed(() => {
   if (isEditing.value) {
     return {
@@ -145,6 +139,12 @@ function exportProductsCsv() {
       { header: "Atualizado em", value: (product) => formatDateTime(product.updatedAt) },
     ],
   );
+}
+
+function clearFilters() {
+  filters.search = "";
+  filters.category = "ALL";
+  filters.status = "ALL";
 }
 
 function toggleSort(key: ProductSortKey) {
@@ -290,24 +290,6 @@ onMounted(loadProducts);
       </div>
     </section>
 
-    <section class="users-summary-grid">
-      <article class="summary-card">
-        <p>Catálogo cadastrado</p>
-        <h4>{{ serviceSummary.total }}</h4>
-        <span>Serviços disponíveis para consulta e composição contratual.</span>
-      </article>
-      <article class="summary-card">
-        <p>Serviços ativos</p>
-        <h4>{{ serviceSummary.active }}</h4>
-        <span>Prontos para novos vínculos em contratos.</span>
-      </article>
-      <article class="summary-card">
-        <p>Serviços inativos</p>
-        <h4>{{ serviceSummary.inactive }}</h4>
-        <span>Preservados no histórico, sem uso em novas inclusões.</span>
-      </article>
-    </section>
-
     <section class="users-layout" :class="{ 'users-layout--single': !isFormPanelOpen }">
       <article class="panel-card users-table-card">
         <div class="users-table-header">
@@ -326,6 +308,9 @@ onMounted(loadProducts);
             </button>
             <button class="ghost-button" type="button" @click="exportProductsCsv">
               Exportar CSV
+            </button>
+            <button class="ghost-button" type="button" @click="clearFilters">
+              Limpar filtros
             </button>
           </div>
         </div>
