@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import {
   AuditAction,
   AuditEntityType,
@@ -5,16 +6,24 @@ import {
   DocumentStatus,
   DocumentType,
   ReferenceType,
+  StorageProvider,
 } from "../../generated/prisma/enums.js";
+import { documentStorageConfig } from "../../config/documentStorage.js";
 import { auditLogRepository } from "../AuditLog/auditLogRepository.js";
 import { contractEventRepository } from "../ContractEvent/contractEventRepository.js";
 import { contractRepository } from "../Contract/contractRepository.js";
 import { contractAmendmentRepository } from "../ContractAmendment/contractAmendmentRepository.js";
+import { getStorageProvider } from "../../storage/documentStorage.js";
+import type { CreateDocumentInput, ReplaceDocumentInput } from "./documentSchemas.js";
+import { buildDocumentChecksum, sanitizeDocumentFileName } from "./documentUpload.js";
 import { documentRepository } from "./documentRepository.js";
-import type {
-  CreateDocumentInput,
-  ReplaceDocumentInput,
-} from "./documentSchemas.js";
+
+type UploadedDocumentFile = {
+  buffer: Buffer;
+  mimetype: string;
+  originalname: string;
+  size: number;
+};
 
 function mapActiveAmendmentDocumentConstraint(error: unknown): never {
   if (
@@ -27,16 +36,9 @@ function mapActiveAmendmentDocumentConstraint(error: unknown): never {
   throw error;
 }
 
-function validateDocumentContext(
-  type: DocumentType,
-  amendmentId?: string | undefined,
-) {
-  const requiresAmendment =
-    type === DocumentType.CONTRACT_AMENDMENT ||
-    type === DocumentType.AMENDMENT_ATTACHMENT;
-
-  const forbidsAmendment =
-    type === DocumentType.CONTRACT || type === DocumentType.CONTRACT_ATTACHMENT;
+function validateDocumentContext(type: DocumentType, amendmentId?: string) {
+  const requiresAmendment = type === DocumentType.AMENDMENT;
+  const forbidsAmendment = type === DocumentType.ORIGINAL_CONTRACT;
 
   if (requiresAmendment && !amendmentId) {
     throw new Error("Document type requires an amendmentId");
@@ -47,10 +49,23 @@ function validateDocumentContext(
   }
 }
 
-async function validateContractAndAmendment(
-  contractId: string,
-  amendmentId?: string | undefined,
-) {
+function ensureUploadFile(file: UploadedDocumentFile | undefined) {
+  if (!file) {
+    throw new Error("Document file is required");
+  }
+
+  if (!documentStorageConfig.allowedMimeTypes.includes(file.mimetype)) {
+    throw new Error("Unsupported document mime type");
+  }
+
+  if (file.size > documentStorageConfig.maxUploadSize) {
+    throw new Error("Document exceeds maximum allowed size");
+  }
+
+  return file;
+}
+
+async function validateContractAndAmendment(contractId: string, amendmentId?: string) {
   const contract = await contractRepository.findById(contractId);
 
   if (!contract) {
@@ -70,25 +85,19 @@ async function validateContractAndAmendment(
   return { contract, amendment };
 }
 
-async function ensureSingleActiveAmendmentDocument(
-  amendmentId: string,
-  documentType: DocumentType,
-) {
-  if (documentType !== DocumentType.CONTRACT_AMENDMENT) {
+async function ensureSingleActiveAmendmentDocument(amendmentId: string, documentType: DocumentType) {
+  if (documentType !== DocumentType.AMENDMENT) {
     return;
   }
 
-  const existingDocument =
-    await documentRepository.findActiveAmendmentMainDocument(amendmentId);
+  const existingDocument = await documentRepository.findActiveAmendmentMainDocument(amendmentId);
 
   if (existingDocument) {
     throw new Error("Contract amendment already has an active main document");
   }
 }
 
-function ensureDocumentIsAccessible(
-  document: Awaited<ReturnType<typeof documentRepository.findById>>,
-) {
+function ensureDocumentIsAccessible(document: Awaited<ReturnType<typeof documentRepository.findById>>) {
   if (!document || document.status === DocumentStatus.DELETED) {
     throw new Error("Document not found");
   }
@@ -96,82 +105,164 @@ function ensureDocumentIsAccessible(
   return document;
 }
 
+function buildStorageKey(contractId: string, fileName: string, documentId: string, amendmentId?: string) {
+  if (amendmentId) {
+    return `contracts/${contractId}/amendments/${amendmentId}/documents/${documentId}/${fileName}`;
+  }
+
+  return `contracts/${contractId}/documents/${documentId}/${fileName}`;
+}
+
+function buildDownloadPath(contractId: string, documentId: string, amendmentId?: string) {
+  if (amendmentId) {
+    return `/contracts/${contractId}/amendments/${amendmentId}/documents/${documentId}/file`;
+  }
+
+  return `/contracts/${contractId}/documents/${documentId}/file`;
+}
+
+function buildContractEventDescription(
+  contractNumberOrId: string,
+  amendmentNumber?: number,
+) {
+  if (amendmentNumber !== undefined) {
+    return `Documento formal anexado ao aditivo A-${String(amendmentNumber).padStart(3, "0")} do contrato ${contractNumberOrId}.`;
+  }
+
+  return `Documento anexado ao contrato ${contractNumberOrId}.`;
+}
+
+function presentDocument<T extends {
+  id: string;
+  contractId: string | null;
+  amendmentId: string | null;
+  originalFileName: string;
+  notes: string | null;
+}>(document: T) {
+  const contractId = document.contractId ?? "";
+  const downloadPath = buildDownloadPath(contractId, document.id, document.amendmentId ?? undefined);
+
+  return {
+    ...document,
+    fileName: document.originalFileName,
+    description: document.notes,
+    downloadPath,
+    fileUrl: downloadPath,
+  };
+}
+
+async function uploadDocumentObject(
+  contractId: string,
+  file: UploadedDocumentFile,
+  amendmentId?: string,
+) {
+  const storageProvider = getStorageProvider();
+  const documentId = crypto.randomUUID();
+  const safeFileName = sanitizeDocumentFileName(file.originalname);
+  const storageKey = buildStorageKey(contractId, safeFileName, documentId, amendmentId);
+  const checksum = buildDocumentChecksum(file.buffer);
+
+  const storageResult = await storageProvider.upload({
+    bucketName: documentStorageConfig.minio.bucket,
+    key: storageKey,
+    body: file.buffer,
+    contentType: file.mimetype,
+    checksum,
+  });
+
+  return {
+    id: documentId,
+    fileName: safeFileName,
+    originalFileName: file.originalname,
+    mimeType: file.mimetype,
+    fileSize: file.size,
+    storageProvider: storageProvider.providerName as StorageProvider,
+    bucketName: storageResult.bucketName,
+    storageKey: storageResult.key,
+    checksum: storageResult.checksum ?? checksum,
+  };
+}
+
 export const documentService = {
   async create(
     contractId: string,
     data: CreateDocumentInput,
+    file: UploadedDocumentFile | undefined,
     uploadedByUserId: string,
     amendmentId?: string,
   ) {
     validateDocumentContext(data.type, amendmentId);
-    const { contract, amendment } = await validateContractAndAmendment(
-      contractId,
-      amendmentId,
-    );
+    const uploadFile = ensureUploadFile(file);
+    const { contract, amendment } = await validateContractAndAmendment(contractId, amendmentId);
 
     if (amendmentId) {
       await ensureSingleActiveAmendmentDocument(amendmentId, data.type);
     }
 
-    const document = await documentRepository
-      .create({
-        contractId,
-        uploadedByUserId,
-        ...(amendmentId !== undefined && { amendmentId }),
-        ...data,
-      })
-      .catch(mapActiveAmendmentDocumentConstraint);
+    const uploadedObject = await uploadDocumentObject(contractId, uploadFile, amendmentId);
 
-    await Promise.all([
-      auditLogRepository.create({
-        entityType: AuditEntityType.DOCUMENT,
-        entityId: document.id,
-        action: AuditAction.CREATE,
-        userId: uploadedByUserId,
-        description: "Document created",
-        changes: {
-          contractId: document.contractId,
-          amendmentId: document.amendmentId,
-          type: document.type,
-          status: document.status,
-        },
-      }),
-      contractEventRepository.create({
-        contractId,
-        type: ContractEventType.DOCUMENT_ATTACHED,
-        referenceType: ReferenceType.DOCUMENT,
-        referenceId: document.id,
-        description: amendment
-          ? `Documento formal anexado ao aditivo A-${String(
-              amendment.amendmentNumber,
-            ).padStart(3, "0")} do contrato ${
-              contract.contractNumber ?? contract.id
-            }.`
-          : `Documento anexado ao contrato ${
-              contract.contractNumber ?? contract.id
-            }.`,
-      }),
-    ]);
+    try {
+      const document = await documentRepository
+        .create({
+          ...uploadedObject,
+          contractId,
+          ...(amendmentId ? { amendmentId } : {}),
+          uploadedByUserId,
+          type: data.type,
+          ...(data.notes ? { notes: data.notes } : {}),
+        })
+        .catch(mapActiveAmendmentDocumentConstraint);
 
-    return document;
+      await Promise.all([
+        auditLogRepository.create({
+          entityType: AuditEntityType.DOCUMENT,
+          entityId: document.id,
+          action: AuditAction.UPLOAD,
+          userId: uploadedByUserId,
+          description: "Document uploaded to object storage",
+          changes: {
+            contractId: document.contractId,
+            amendmentId: document.amendmentId,
+            type: document.type,
+            bucketName: document.bucketName,
+            storageKey: document.storageKey,
+            status: document.status,
+          },
+        }),
+        contractEventRepository.create({
+          contractId,
+          type: ContractEventType.DOCUMENT_ATTACHED,
+          referenceType: ReferenceType.DOCUMENT,
+          referenceId: document.id,
+          description: buildContractEventDescription(
+            contract.contractNumber ?? contract.id,
+            amendment?.amendmentNumber,
+          ),
+        }),
+      ]);
+
+      return presentDocument(document);
+    } catch (error) {
+      await getStorageProvider().delete(uploadedObject.bucketName, uploadedObject.storageKey).catch(() => undefined);
+      throw error;
+    }
   },
 
   async listByContractId(contractId: string) {
     await validateContractAndAmendment(contractId);
-    return documentRepository.findAllByContractId(contractId);
+    const documents = await documentRepository.findAllByContractId(contractId);
+    return documents.map(presentDocument);
   },
 
   async listByAmendmentId(contractId: string, amendmentId: string) {
     await validateContractAndAmendment(contractId, amendmentId);
-    return documentRepository.findAllByAmendmentId(contractId, amendmentId);
+    const documents = await documentRepository.findAllByAmendmentId(contractId, amendmentId);
+    return documents.map(presentDocument);
   },
 
   async findById(contractId: string, documentId: string, amendmentId?: string) {
     await validateContractAndAmendment(contractId, amendmentId);
-
-    const document = ensureDocumentIsAccessible(
-      await documentRepository.findById(documentId),
-    );
+    const document = ensureDocumentIsAccessible(await documentRepository.findById(documentId));
 
     if (document.contractId !== contractId) {
       throw new Error("Document not found");
@@ -181,16 +272,45 @@ export const documentService = {
       throw new Error("Document not found");
     }
 
-    return document;
+    return presentDocument(document);
   },
 
-  async archive(
-    contractId: string,
-    documentId: string,
-    actorUserId: string,
-    amendmentId?: string,
-  ) {
-    const document = await this.findById(contractId, documentId, amendmentId);
+  async getDownloadPayload(contractId: string, documentId: string, amendmentId?: string) {
+    await validateContractAndAmendment(contractId, amendmentId);
+    const document = ensureDocumentIsAccessible(await documentRepository.findById(documentId));
+
+    if (document.contractId !== contractId) {
+      throw new Error("Document not found");
+    }
+
+    if (amendmentId !== undefined && document.amendmentId !== amendmentId) {
+      throw new Error("Document not found");
+    }
+
+    if (document.storageProvider === StorageProvider.OTHER) {
+      return {
+        document,
+        redirectTo: document.storageKey,
+      };
+    }
+
+    const streamResult = await getStorageProvider().getObjectStream(
+      document.bucketName,
+      document.storageKey,
+    );
+
+    return {
+      document,
+      redirectTo: null,
+      stream: streamResult.stream,
+      contentType: streamResult.contentType ?? document.mimeType,
+      contentLength: streamResult.contentLength ?? document.fileSize,
+    };
+  },
+
+  async archive(contractId: string, documentId: string, actorUserId: string, amendmentId?: string) {
+    await this.findById(contractId, documentId, amendmentId);
+    const document = ensureDocumentIsAccessible(await documentRepository.findById(documentId));
 
     if (document.status === DocumentStatus.ARCHIVED) {
       throw new Error("Document is already archived");
@@ -213,16 +333,12 @@ export const documentService = {
       },
     });
 
-    return archivedDocument;
+    return presentDocument(archivedDocument);
   },
 
-  async softDelete(
-    contractId: string,
-    documentId: string,
-    actorUserId: string,
-    amendmentId?: string,
-  ) {
-    const document = await this.findById(contractId, documentId, amendmentId);
+  async softDelete(contractId: string, documentId: string, actorUserId: string, amendmentId?: string) {
+    await this.findById(contractId, documentId, amendmentId);
+    const document = ensureDocumentIsAccessible(await documentRepository.findById(documentId));
 
     if (document.status === DocumentStatus.DELETED) {
       throw new Error("Document not found");
@@ -241,58 +357,74 @@ export const documentService = {
       },
     });
 
-    return deletedDocument;
+    return presentDocument(deletedDocument);
   },
 
   async replace(
     contractId: string,
     documentId: string,
     data: ReplaceDocumentInput,
+    file: UploadedDocumentFile | undefined,
     actorUserId: string,
     amendmentId?: string,
   ) {
-    const document = await this.findById(contractId, documentId, amendmentId);
+    const currentDocumentView = await this.findById(contractId, documentId, amendmentId);
+    const currentDocument = ensureDocumentIsAccessible(await documentRepository.findById(currentDocumentView.id));
+    const uploadFile = ensureUploadFile(file);
 
-    if (
-      document.type === DocumentType.CONTRACT_AMENDMENT &&
-      !document.amendmentId
-    ) {
+    if (currentDocument.type === DocumentType.AMENDMENT && !currentDocument.amendmentId) {
       throw new Error("Document type requires an amendmentId");
     }
 
-    if (document.type === DocumentType.CONTRACT_AMENDMENT && document.amendmentId) {
-      const activeMainDocument =
-        await documentRepository.findActiveAmendmentMainDocument(
-          document.amendmentId,
-        );
+    if (currentDocument.type === DocumentType.AMENDMENT && currentDocument.amendmentId) {
+      const activeMainDocument = await documentRepository.findActiveAmendmentMainDocument(
+        currentDocument.amendmentId,
+      );
 
-      if (activeMainDocument && activeMainDocument.id !== document.id) {
+      if (activeMainDocument && activeMainDocument.id !== currentDocument.id) {
         throw new Error("Contract amendment already has an active main document");
       }
     }
 
     if (
-      document.status === DocumentStatus.REPLACED ||
-      document.status === DocumentStatus.DELETED
+      currentDocument.status === DocumentStatus.REPLACED ||
+      currentDocument.status === DocumentStatus.DELETED
     ) {
       throw new Error("Document cannot be replaced");
     }
 
-    const nextDocument = await documentRepository
-      .replace(document.id, actorUserId, data)
-      .catch(mapActiveAmendmentDocumentConstraint);
+    const uploadedObject = await uploadDocumentObject(
+      contractId,
+      uploadFile,
+      currentDocument.amendmentId ?? undefined,
+    );
 
-    await auditLogRepository.create({
-      entityType: AuditEntityType.DOCUMENT,
-      entityId: document.id,
-      action: AuditAction.UPDATE,
-      userId: actorUserId,
-      description: "Document replaced",
-      changes: {
-        replacedByDocumentId: nextDocument.id,
-      },
-    });
+    try {
+      const nextDocument = await documentRepository
+        .replace({
+          nextDocumentId: uploadedObject.id,
+          currentDocumentId: currentDocument.id,
+          uploadedByUserId: actorUserId,
+          ...uploadedObject,
+          ...(data.notes ? { notes: data.notes } : {}),
+        })
+        .catch(mapActiveAmendmentDocumentConstraint);
 
-    return nextDocument;
+      await auditLogRepository.create({
+        entityType: AuditEntityType.DOCUMENT,
+        entityId: currentDocument.id,
+        action: AuditAction.UPDATE,
+        userId: actorUserId,
+        description: "Document replaced",
+        changes: {
+          replacedByDocumentId: nextDocument.id,
+        },
+      });
+
+      return presentDocument(nextDocument);
+    } catch (error) {
+      await getStorageProvider().delete(uploadedObject.bucketName, uploadedObject.storageKey).catch(() => undefined);
+      throw error;
+    }
   },
 };

@@ -1,23 +1,25 @@
 import { z } from "zod";
 import { DocumentType } from "../../generated/prisma/enums.js";
 
-const pdfMimeType = "application/pdf";
-
-const pdfFileNameSchema = z
-  .string()
-  .trim()
-  .min(1, "fileName is required")
-  .refine((value) => value.toLowerCase().endsWith(".pdf"), {
-    message: "fileName must end with .pdf",
+const createDocumentTypeSchema = z
+  .nativeEnum(DocumentType)
+  .refine((value) => value !== DocumentType.OTHER, {
+    message: "Use a supported document type for uploads",
   });
 
 export const contractDocumentParamsSchema = z.object({
   id: z.string().cuid("Invalid contract id"),
 });
 
+const documentIdSchema = z
+  .string()
+  .refine((value) => z.uuid().safeParse(value).success || z.cuid().safeParse(value).success, {
+    message: "Invalid document id",
+  });
+
 export const contractDocumentByIdParamsSchema = z.object({
   id: z.string().cuid("Invalid contract id"),
-  documentId: z.string().cuid("Invalid document id"),
+  documentId: documentIdSchema,
 });
 
 export const contractAmendmentDocumentParamsSchema = z.object({
@@ -28,27 +30,23 @@ export const contractAmendmentDocumentParamsSchema = z.object({
 export const contractAmendmentDocumentByIdParamsSchema = z.object({
   id: z.string().cuid("Invalid contract id"),
   amendmentId: z.string().cuid("Invalid contract amendment id"),
-  documentId: z.string().cuid("Invalid document id"),
+  documentId: documentIdSchema,
 });
 
 export const createDocumentSchema = z.object({
-  fileUrl: z.string().trim().min(1, "fileUrl is required").url(),
-  fileName: pdfFileNameSchema,
-  mimeType: z.literal(pdfMimeType, {
-    message: "mimeType must be application/pdf",
-  }),
-  type: z.nativeEnum(DocumentType),
-  description: z.string().trim().max(2000).optional(),
+  type: createDocumentTypeSchema,
+  notes: z.string().trim().max(2000).optional(),
 });
 
 export const replaceDocumentSchema = z.object({
-  fileUrl: z.string().trim().min(1, "fileUrl is required").url(),
-  fileName: pdfFileNameSchema,
-  mimeType: z.literal(pdfMimeType, {
-    message: "mimeType must be application/pdf",
-  }),
-  description: z.string().trim().max(2000).optional(),
+  notes: z.string().trim().max(2000).optional(),
+});
+
+export const uploadDocumentFormSchema = z.object({
+  type: z.string().trim(),
+  notes: z.string().trim().optional(),
 });
 
 export type CreateDocumentInput = z.infer<typeof createDocumentSchema>;
 export type ReplaceDocumentInput = z.infer<typeof replaceDocumentSchema>;
+export type UploadDocumentFormInput = z.infer<typeof uploadDocumentFormSchema>;

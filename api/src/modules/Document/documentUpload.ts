@@ -1,0 +1,35 @@
+import crypto from "node:crypto";
+import multer from "multer";
+import { documentStorageConfig } from "../../config/documentStorage.js";
+
+const memoryStorage = multer.memoryStorage();
+
+export const documentUploadMiddleware = multer({
+  storage: memoryStorage,
+  limits: {
+    fileSize: documentStorageConfig.maxUploadSize,
+  },
+  fileFilter: (_req, file, callback) => {
+    if (!documentStorageConfig.allowedMimeTypes.includes(file.mimetype)) {
+      callback(new Error("Unsupported document mime type"));
+      return;
+    }
+
+    callback(null, true);
+  },
+});
+
+export function buildDocumentChecksum(fileBuffer: Buffer) {
+  return crypto.createHash("sha256").update(fileBuffer).digest("base64");
+}
+
+export function sanitizeDocumentFileName(fileName: string) {
+  const normalized = fileName
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-zA-Z0-9._-]/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "");
+
+  return normalized || "document.pdf";
+}

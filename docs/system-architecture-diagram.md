@@ -48,7 +48,7 @@ flowchart LR
     end
 
     DB["PostgreSQL"]
-    Storage["File Storage Service (planned)"]
+    Storage["MinIO Object Storage"]
     Legacy["Institutional Legacy System (future)"]
 
     Admin --> Web
@@ -87,6 +87,6 @@ flowchart LR
     API --> ContractEvent
     API --> Document
 
-    API -. documents .-> Storage
+    API --> Storage
     API -. future integration .-> Legacy
 ```

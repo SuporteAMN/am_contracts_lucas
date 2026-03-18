@@ -14,7 +14,7 @@ cd F:\dev\projects\javascript\codex-contracts-manager
 
 Antes de seguir, confirme que o Docker Desktop está iniciado.
 
-## 3. Subir o PostgreSQL local
+## 3. Subir a infraestrutura local
 
 Na raiz do projeto:
 
@@ -31,6 +31,7 @@ docker ps
 O container esperado é:
 
 - `codex_contracts_manager_db`
+- `codex_contracts_manager_minio`
 
 ## 5. Revisar o arquivo de ambiente da API
 
@@ -84,13 +85,22 @@ O seed garante:
 - usuário admin inicial, se ainda não existir
 - parceiro institucional `Associação Abrigo do Marinheiro - AMN`, se ainda não existir
 
-## 10. Subir a API
+## 10. Validar o MinIO local
+
+- API S3: `http://localhost:9000`
+- Console: `http://localhost:9001`
+
+Bucket esperado:
+
+- `contracts-documents`
+
+## 11. Subir a API
 
 ```powershell
 npm run dev
 ```
 
-## 11. Instalar dependências do frontend
+## 12. Instalar dependências do frontend
 
 Em outro terminal:
 
@@ -99,18 +109,20 @@ cd F:\dev\projects\javascript\codex-contracts-manager\web
 npm install
 ```
 
-## 12. Subir o frontend
+## 13. Subir o frontend
 
 ```powershell
 npm run dev
 ```
 
-## 13. Validar URLs locais
+## 14. Validar URLs locais
 
 - API: `http://localhost:3000`
 - frontend: `http://localhost:5173`
+- MinIO API: `http://localhost:9000`
+- MinIO Console: `http://localhost:9001`
 
-## 14. Testar login
+## 15. Testar login
 
 Use o usuário de seed, caso ele tenha sido criado:
 

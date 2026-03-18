@@ -10,6 +10,7 @@ import {
   contractDocumentParamsSchema,
   createDocumentSchema,
   replaceDocumentSchema,
+  uploadDocumentFormSchema,
 } from "./documentSchemas.js";
 
 const documentErrorMap = {
@@ -22,61 +23,70 @@ const documentErrorMap = {
   "Document is already archived": 409,
   "Replaced documents cannot be archived": 409,
   "Document cannot be replaced": 409,
+  "Document file is required": 400,
+  "Unsupported document mime type": 400,
+  "Document exceeds maximum allowed size": 400,
 };
 
 function getActorUserId(req: Request) {
   return (req as any).user.id as string;
 }
 
+function parseCreatePayload(req: Request) {
+  const formData = uploadDocumentFormSchema.parse(req.body);
+  return createDocumentSchema.parse(formData);
+}
+
+function parseReplacePayload(req: Request) {
+  const formData = uploadDocumentFormSchema.partial({ type: true }).parse(req.body);
+  return replaceDocumentSchema.parse(formData);
+}
+
+function handleDocumentError(error: unknown, res: Response) {
+  if (error instanceof ZodError) {
+    return res.status(400).json({
+      message: "Validation error",
+      errors: formatZodError(error),
+    });
+  }
+
+  const handled = handleServiceError(error, documentErrorMap, 500);
+  return res.status(handled.statusCode).json(handled.body);
+}
+
 export const documentController = {
   async createForContract(req: Request, res: Response) {
     try {
       const { id } = contractDocumentParamsSchema.parse(req.params);
-      const data = createDocumentSchema.parse(req.body);
+      const data = parseCreatePayload(req);
       const document = await documentService.create(
         id,
         data,
+        req.file,
         getActorUserId(req),
       );
 
       return res.status(201).json(document);
     } catch (error) {
-      if (error instanceof ZodError) {
-        return res.status(400).json({
-          message: "Validation error",
-          errors: formatZodError(error),
-        });
-      }
-
-      const handled = handleServiceError(error, documentErrorMap, 500);
-      return res.status(handled.statusCode).json(handled.body);
+      return handleDocumentError(error, res);
     }
   },
 
   async createForAmendment(req: Request, res: Response) {
     try {
-      const { id, amendmentId } = contractAmendmentDocumentParamsSchema.parse(
-        req.params,
-      );
-      const data = createDocumentSchema.parse(req.body);
+      const { id, amendmentId } = contractAmendmentDocumentParamsSchema.parse(req.params);
+      const data = parseCreatePayload(req);
       const document = await documentService.create(
         id,
         data,
+        req.file,
         getActorUserId(req),
         amendmentId,
       );
 
       return res.status(201).json(document);
     } catch (error) {
-      if (error instanceof ZodError) {
-        return res.status(400).json({
-          message: "Validation error",
-          errors: formatZodError(error),
-        });
-      }
-
-      const handled = handleServiceError(error, documentErrorMap, 500);
-      return res.status(handled.statusCode).json(handled.body);
+      return handleDocumentError(error, res);
     }
   },
 
@@ -84,238 +94,182 @@ export const documentController = {
     try {
       const { id } = contractDocumentParamsSchema.parse(req.params);
       const documents = await documentService.listByContractId(id);
-
       return res.status(200).json(documents);
     } catch (error) {
-      if (error instanceof ZodError) {
-        return res.status(400).json({
-          message: "Validation error",
-          errors: formatZodError(error),
-        });
-      }
-
-      const handled = handleServiceError(error, documentErrorMap, 500);
-      return res.status(handled.statusCode).json(handled.body);
+      return handleDocumentError(error, res);
     }
   },
 
   async findAllByAmendment(req: Request, res: Response) {
     try {
-      const { id, amendmentId } = contractAmendmentDocumentParamsSchema.parse(
-        req.params,
-      );
+      const { id, amendmentId } = contractAmendmentDocumentParamsSchema.parse(req.params);
       const documents = await documentService.listByAmendmentId(id, amendmentId);
-
       return res.status(200).json(documents);
     } catch (error) {
-      if (error instanceof ZodError) {
-        return res.status(400).json({
-          message: "Validation error",
-          errors: formatZodError(error),
-        });
-      }
-
-      const handled = handleServiceError(error, documentErrorMap, 500);
-      return res.status(handled.statusCode).json(handled.body);
+      return handleDocumentError(error, res);
     }
   },
 
   async findByIdForContract(req: Request, res: Response) {
     try {
-      const { id, documentId } = contractDocumentByIdParamsSchema.parse(
-        req.params,
-      );
+      const { id, documentId } = contractDocumentByIdParamsSchema.parse(req.params);
       const document = await documentService.findById(id, documentId);
-
       return res.status(200).json(document);
     } catch (error) {
-      if (error instanceof ZodError) {
-        return res.status(400).json({
-          message: "Validation error",
-          errors: formatZodError(error),
-        });
-      }
-
-      const handled = handleServiceError(error, documentErrorMap, 500);
-      return res.status(handled.statusCode).json(handled.body);
+      return handleDocumentError(error, res);
     }
   },
 
   async findByIdForAmendment(req: Request, res: Response) {
     try {
-      const { id, amendmentId, documentId } =
-        contractAmendmentDocumentByIdParamsSchema.parse(req.params);
-      const document = await documentService.findById(
-        id,
-        documentId,
-        amendmentId,
-      );
-
+      const { id, amendmentId, documentId } = contractAmendmentDocumentByIdParamsSchema.parse(req.params);
+      const document = await documentService.findById(id, documentId, amendmentId);
       return res.status(200).json(document);
     } catch (error) {
-      if (error instanceof ZodError) {
-        return res.status(400).json({
-          message: "Validation error",
-          errors: formatZodError(error),
-        });
+      return handleDocumentError(error, res);
+    }
+  },
+
+  async downloadForContract(req: Request, res: Response) {
+    try {
+      const { id, documentId } = contractDocumentByIdParamsSchema.parse(req.params);
+      const payload = await documentService.getDownloadPayload(id, documentId);
+
+      if (payload.redirectTo) {
+        return res.redirect(payload.redirectTo);
       }
 
-      const handled = handleServiceError(error, documentErrorMap, 500);
-      return res.status(handled.statusCode).json(handled.body);
+      res.setHeader("Content-Type", payload.contentType ?? payload.document.mimeType);
+      res.setHeader(
+        "Content-Disposition",
+        `inline; filename="${payload.document.originalFileName}"`,
+      );
+
+      if (payload.contentLength !== undefined) {
+        res.setHeader("Content-Length", String(payload.contentLength));
+      }
+
+      if (!payload.stream) {
+        throw new Error("Stored document stream is unavailable");
+      }
+
+      payload.stream.pipe(res);
+    } catch (error) {
+      return handleDocumentError(error, res);
+    }
+  },
+
+  async downloadForAmendment(req: Request, res: Response) {
+    try {
+      const { id, amendmentId, documentId } = contractAmendmentDocumentByIdParamsSchema.parse(req.params);
+      const payload = await documentService.getDownloadPayload(id, documentId, amendmentId);
+
+      if (payload.redirectTo) {
+        return res.redirect(payload.redirectTo);
+      }
+
+      res.setHeader("Content-Type", payload.contentType ?? payload.document.mimeType);
+      res.setHeader(
+        "Content-Disposition",
+        `inline; filename="${payload.document.originalFileName}"`,
+      );
+
+      if (payload.contentLength !== undefined) {
+        res.setHeader("Content-Length", String(payload.contentLength));
+      }
+
+      if (!payload.stream) {
+        throw new Error("Stored document stream is unavailable");
+      }
+
+      payload.stream.pipe(res);
+    } catch (error) {
+      return handleDocumentError(error, res);
     }
   },
 
   async archiveForContract(req: Request, res: Response) {
     try {
-      const { id, documentId } = contractDocumentByIdParamsSchema.parse(
-        req.params,
-      );
-      const document = await documentService.archive(
-        id,
-        documentId,
-        getActorUserId(req),
-      );
-
+      const { id, documentId } = contractDocumentByIdParamsSchema.parse(req.params);
+      const document = await documentService.archive(id, documentId, getActorUserId(req));
       return res.status(200).json(document);
     } catch (error) {
-      if (error instanceof ZodError) {
-        return res.status(400).json({
-          message: "Validation error",
-          errors: formatZodError(error),
-        });
-      }
-
-      const handled = handleServiceError(error, documentErrorMap, 500);
-      return res.status(handled.statusCode).json(handled.body);
+      return handleDocumentError(error, res);
     }
   },
 
   async archiveForAmendment(req: Request, res: Response) {
     try {
-      const { id, amendmentId, documentId } =
-        contractAmendmentDocumentByIdParamsSchema.parse(req.params);
+      const { id, amendmentId, documentId } = contractAmendmentDocumentByIdParamsSchema.parse(req.params);
       const document = await documentService.archive(
         id,
         documentId,
         getActorUserId(req),
         amendmentId,
       );
-
       return res.status(200).json(document);
     } catch (error) {
-      if (error instanceof ZodError) {
-        return res.status(400).json({
-          message: "Validation error",
-          errors: formatZodError(error),
-        });
-      }
-
-      const handled = handleServiceError(error, documentErrorMap, 500);
-      return res.status(handled.statusCode).json(handled.body);
+      return handleDocumentError(error, res);
     }
   },
 
   async deleteForContract(req: Request, res: Response) {
     try {
-      const { id, documentId } = contractDocumentByIdParamsSchema.parse(
-        req.params,
-      );
-      const document = await documentService.softDelete(
-        id,
-        documentId,
-        getActorUserId(req),
-      );
-
+      const { id, documentId } = contractDocumentByIdParamsSchema.parse(req.params);
+      const document = await documentService.softDelete(id, documentId, getActorUserId(req));
       return res.status(200).json(document);
     } catch (error) {
-      if (error instanceof ZodError) {
-        return res.status(400).json({
-          message: "Validation error",
-          errors: formatZodError(error),
-        });
-      }
-
-      const handled = handleServiceError(error, documentErrorMap, 500);
-      return res.status(handled.statusCode).json(handled.body);
+      return handleDocumentError(error, res);
     }
   },
 
   async deleteForAmendment(req: Request, res: Response) {
     try {
-      const { id, amendmentId, documentId } =
-        contractAmendmentDocumentByIdParamsSchema.parse(req.params);
+      const { id, amendmentId, documentId } = contractAmendmentDocumentByIdParamsSchema.parse(req.params);
       const document = await documentService.softDelete(
         id,
         documentId,
         getActorUserId(req),
         amendmentId,
       );
-
       return res.status(200).json(document);
     } catch (error) {
-      if (error instanceof ZodError) {
-        return res.status(400).json({
-          message: "Validation error",
-          errors: formatZodError(error),
-        });
-      }
-
-      const handled = handleServiceError(error, documentErrorMap, 500);
-      return res.status(handled.statusCode).json(handled.body);
+      return handleDocumentError(error, res);
     }
   },
 
   async replaceForContract(req: Request, res: Response) {
     try {
-      const { id, documentId } = contractDocumentByIdParamsSchema.parse(
-        req.params,
-      );
-      const data = replaceDocumentSchema.parse(req.body);
+      const { id, documentId } = contractDocumentByIdParamsSchema.parse(req.params);
+      const data = parseReplacePayload(req);
       const document = await documentService.replace(
         id,
         documentId,
         data,
+        req.file,
         getActorUserId(req),
       );
-
       return res.status(201).json(document);
     } catch (error) {
-      if (error instanceof ZodError) {
-        return res.status(400).json({
-          message: "Validation error",
-          errors: formatZodError(error),
-        });
-      }
-
-      const handled = handleServiceError(error, documentErrorMap, 500);
-      return res.status(handled.statusCode).json(handled.body);
+      return handleDocumentError(error, res);
     }
   },
 
   async replaceForAmendment(req: Request, res: Response) {
     try {
-      const { id, amendmentId, documentId } =
-        contractAmendmentDocumentByIdParamsSchema.parse(req.params);
-      const data = replaceDocumentSchema.parse(req.body);
+      const { id, amendmentId, documentId } = contractAmendmentDocumentByIdParamsSchema.parse(req.params);
+      const data = parseReplacePayload(req);
       const document = await documentService.replace(
         id,
         documentId,
         data,
+        req.file,
         getActorUserId(req),
         amendmentId,
       );
-
       return res.status(201).json(document);
     } catch (error) {
-      if (error instanceof ZodError) {
-        return res.status(400).json({
-          message: "Validation error",
-          errors: formatZodError(error),
-        });
-      }
-
-      const handled = handleServiceError(error, documentErrorMap, 500);
-      return res.status(handled.statusCode).json(handled.body);
+      return handleDocumentError(error, res);
     }
   },
 };

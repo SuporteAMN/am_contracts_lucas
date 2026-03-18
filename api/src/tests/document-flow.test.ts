@@ -14,6 +14,7 @@ import { app } from "../app.js";
 const editorEmail = `editor.documents.${Date.now()}@contracts.local`;
 const editorPassword = "Editor@123";
 const contractNumber = `CT-${Date.now()}`;
+const pdfBuffer = Buffer.from("%PDF-1.4\n% Document test\n", "utf-8");
 
 test("document flow for contract and amendment", async (t) => {
   const passwordHash = await bcrypt.hash(editorPassword, 10);
@@ -89,11 +90,10 @@ test("document flow for contract and amendment", async (t) => {
   const invalidTextDocumentResponse = await request(app)
     .post(`/contracts/${contract.id}/documents`)
     .set("Authorization", `Bearer ${editorToken}`)
-    .send({
-      fileUrl: "https://files.example.com/contrato.txt",
-      fileName: "contrato.txt",
-      mimeType: "text/plain",
-      type: "CONTRACT",
+    .field("type", "ORIGINAL_CONTRACT")
+    .attach("file", Buffer.from("invalid"), {
+      filename: "contrato.txt",
+      contentType: "text/plain",
     });
 
   assert.equal(invalidTextDocumentResponse.status, 400);
@@ -101,12 +101,11 @@ test("document flow for contract and amendment", async (t) => {
   const contractDocumentResponse = await request(app)
     .post(`/contracts/${contract.id}/documents`)
     .set("Authorization", `Bearer ${editorToken}`)
-    .send({
-      fileUrl: "https://files.example.com/contrato.pdf",
-      fileName: "contrato.pdf",
-      mimeType: "application/pdf",
-      type: "CONTRACT",
-      description: "Contrato principal assinado",
+    .field("type", "ORIGINAL_CONTRACT")
+    .field("notes", "Contrato principal assinado")
+    .attach("file", pdfBuffer, {
+      filename: "contrato.pdf",
+      contentType: "application/pdf",
     });
 
   assert.equal(contractDocumentResponse.status, 201);
@@ -116,12 +115,11 @@ test("document flow for contract and amendment", async (t) => {
   const amendmentDocumentResponse = await request(app)
     .post(`/contracts/${contract.id}/amendments/${amendment.id}/documents`)
     .set("Authorization", `Bearer ${editorToken}`)
-    .send({
-      fileUrl: "https://files.example.com/aditivo-1.pdf",
-      fileName: "aditivo-1.pdf",
-      mimeType: "application/pdf",
-      type: "CONTRACT_AMENDMENT",
-      description: "Primeiro termo aditivo assinado",
+    .field("type", "AMENDMENT")
+    .field("notes", "Primeiro termo aditivo assinado")
+    .attach("file", pdfBuffer, {
+      filename: "aditivo-1.pdf",
+      contentType: "application/pdf",
     });
 
   assert.equal(amendmentDocumentResponse.status, 201);
@@ -134,11 +132,10 @@ test("document flow for contract and amendment", async (t) => {
   const duplicatedMainAmendmentDocumentResponse = await request(app)
     .post(`/contracts/${contract.id}/amendments/${amendment.id}/documents`)
     .set("Authorization", `Bearer ${editorToken}`)
-    .send({
-      fileUrl: "https://files.example.com/aditivo-1-v2.pdf",
-      fileName: "aditivo-1-v2.pdf",
-      mimeType: "application/pdf",
-      type: "CONTRACT_AMENDMENT",
+    .field("type", "AMENDMENT")
+    .attach("file", pdfBuffer, {
+      filename: "aditivo-1-v2.pdf",
+      contentType: "application/pdf",
     });
 
   assert.equal(duplicatedMainAmendmentDocumentResponse.status, 409);
@@ -152,11 +149,10 @@ test("document flow for contract and amendment", async (t) => {
       `/contracts/${contract.id}/amendments/${amendment.id}/documents/${amendmentDocumentResponse.body.id}/replace`,
     )
     .set("Authorization", `Bearer ${editorToken}`)
-    .send({
-      fileUrl: "https://files.example.com/aditivo-1-substituto.pdf",
-      fileName: "aditivo-1-substituto.pdf",
-      mimeType: "application/pdf",
-      description: "Documento substituto do aditivo",
+    .field("notes", "Documento substituto do aditivo")
+    .attach("file", pdfBuffer, {
+      filename: "aditivo-1-substituto.pdf",
+      contentType: "application/pdf",
     });
 
   assert.equal(replaceAmendmentDocumentResponse.status, 201);
@@ -198,4 +194,11 @@ test("document flow for contract and amendment", async (t) => {
   assert.equal(amendmentDocumentsResponse.status, 200);
   assert.equal(amendmentDocumentsResponse.body.length, 1);
   assert.equal(amendmentDocumentsResponse.body[0].status, "REPLACED");
+
+  const contractDownloadResponse = await request(app)
+    .get(`/contracts/${contract.id}/documents/${contractDocumentResponse.body.id}/file`)
+    .set("Authorization", `Bearer ${editorToken}`);
+
+  assert.equal(contractDownloadResponse.status, 200);
+  assert.equal(contractDownloadResponse.headers["content-type"], "application/pdf");
 });

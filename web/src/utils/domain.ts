@@ -86,11 +86,12 @@ export const amendmentAdjustTypeOptions = [
 ] as const;
 
 export const documentTypeOptions = [
-  "CONTRACT",
-  "CONTRACT_ATTACHMENT",
-  "CONTRACT_AMENDMENT",
-  "AMENDMENT_ATTACHMENT",
-  "OUTRO",
+  "ORIGINAL_CONTRACT",
+  "AMENDMENT",
+  "ATTACHMENT",
+  "SUPPORTING_DOCUMENT",
+  "SIGNED_DOCUMENT",
+  "OTHER",
 ] as const;
 
 export function labelForPartnerType(value: string) {
@@ -220,11 +221,12 @@ export function labelForAmendmentAdjustType(value: string) {
 
 export function labelForDocumentType(value: string) {
   const labels: Record<string, string> = {
-    CONTRACT: "Contrato principal",
-    CONTRACT_ATTACHMENT: "Anexo de contrato",
-    CONTRACT_AMENDMENT: "Termo aditivo",
-    AMENDMENT_ATTACHMENT: "Anexo de aditivo",
-    OUTRO: "Outro",
+    ORIGINAL_CONTRACT: "Contrato original",
+    AMENDMENT: "Termo aditivo",
+    ATTACHMENT: "Anexo",
+    SUPPORTING_DOCUMENT: "Documento de suporte",
+    SIGNED_DOCUMENT: "Documento assinado",
+    OTHER: "Outro",
   };
 
   return labels[value] ?? value;

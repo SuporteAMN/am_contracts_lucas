@@ -3,7 +3,7 @@ import { computed, onMounted, reactive, ref, watch } from "vue";
 import { RouterLink, useRoute } from "vue-router";
 import ActionModal from "../components/ActionModal.vue";
 import AppShell from "../components/AppShell.vue";
-import { ApiError, apiRequest } from "../services/api";
+import { ApiError, apiMultipartRequest, apiRequest } from "../services/api";
 import { useAuthStore } from "../stores/auth";
 import {
   contractAmendmentTypeOptions,
@@ -92,11 +92,18 @@ type DocumentItem = {
   amendmentId?: string | null;
   fileUrl: string;
   fileName: string;
+  originalFileName?: string;
   type: string;
   status: string;
   uploadedAt: string;
   description?: string | null;
   uploadedBy: { name: string };
+};
+
+type DocumentDraft = {
+  file: File | null;
+  type: string;
+  description: string;
 };
 
 const route = useRoute();
@@ -186,15 +193,13 @@ const amendmentAdjustDrafts = ref<AmendmentAdjustDraft[]>([
 ]);
 
 const documentDraft = reactive({
-  fileUrl: "",
-  fileName: "",
-  type: "CONTRACT_ATTACHMENT",
+  file: null as File | null,
+  type: "ATTACHMENT",
   description: "",
 });
 
 const amendmentDocumentDrafts = reactive<Record<string, {
-  fileUrl: string;
-  fileName: string;
+  file: File | null;
   type: string;
   description: string;
 }>>({});
@@ -355,12 +360,42 @@ function toggleQuickProductCreate() {
 function ensureAmendmentDraft(amendmentId: string) {
   if (!amendmentDocumentDrafts[amendmentId]) {
     amendmentDocumentDrafts[amendmentId] = {
-      fileUrl: "",
-      fileName: "",
-      type: "AMENDMENT_ATTACHMENT",
+      file: null,
+      type: "ATTACHMENT",
       description: "",
     };
   }
+}
+
+function updateDocumentDraftFile(
+  target: "contract" | "amendment",
+  event: Event,
+  amendmentId?: string,
+) {
+  const input = event.target as HTMLInputElement;
+  const selectedFile = input.files?.[0] ?? null;
+
+  if (target === "contract") {
+    documentDraft.file = selectedFile;
+    return;
+  }
+
+  if (amendmentId) {
+    ensureAmendmentDraft(amendmentId);
+    amendmentDocumentDrafts[amendmentId].file = selectedFile;
+  }
+}
+
+function buildDocumentFormData(draft: DocumentDraft) {
+  const formData = new FormData();
+  if (draft.file) {
+    formData.append("file", draft.file);
+  }
+  formData.append("type", draft.type);
+  if (draft.description.trim()) {
+    formData.append("notes", draft.description.trim());
+  }
+  return formData;
 }
 
 async function loadDetail() {
@@ -712,23 +747,16 @@ async function createDocument(target: "contract" | "amendment", amendmentId?: st
         ? `/contracts/${contractId.value}/documents`
         : `/contracts/${contractId.value}/amendments/${amendmentId}/documents`;
 
-    const created = await apiRequest<DocumentItem>(path, {
+    const created = await apiMultipartRequest<DocumentItem>(path, {
       method: "POST",
       token: auth.accessToken,
-      body: {
-        fileUrl: draft.fileUrl,
-        fileName: draft.fileName,
-        mimeType: "application/pdf",
-        type: draft.type,
-        description: draft.description || undefined,
-      },
+      formData: buildDocumentFormData(draft),
     });
 
     if (target === "contract") {
       documents.value = [created, ...documents.value];
-      documentDraft.fileUrl = "";
-      documentDraft.fileName = "";
-      documentDraft.type = "CONTRACT_ATTACHMENT";
+      documentDraft.file = null;
+      documentDraft.type = "ATTACHMENT";
       documentDraft.description = "";
       setFeedback("Documento do contrato cadastrado.");
     } else if (amendmentId) {
@@ -737,9 +765,8 @@ async function createDocument(target: "contract" | "amendment", amendmentId?: st
         [amendmentId]: [created, ...(amendmentDocuments.value[amendmentId] || [])],
       };
       amendmentDocumentDrafts[amendmentId] = {
-        fileUrl: "",
-        fileName: "",
-        type: "AMENDMENT_ATTACHMENT",
+        file: null,
+        type: "ATTACHMENT",
         description: "",
       };
       setFeedback("Documento do aditivo cadastrado.");
@@ -1263,7 +1290,7 @@ onMounted(loadDetail);
                   <tr v-for="document in amendmentDocuments[amendment.id] || []" :key="document.id">
                     <td>
                       <strong>{{ document.fileName }}</strong>
-                      <span>{{ document.description || document.fileUrl }}</span>
+                      <span>{{ document.description || "Documento armazenado no repositório institucional." }}</span>
                     </td>
                     <td>{{ labelForDocumentType(document.type) }}</td>
                     <td>{{ labelForDocumentStatus(document.status) }}</td>
@@ -1291,26 +1318,31 @@ onMounted(loadDetail);
                 <h4>PDF do aditivo</h4>
               </div>
               <label class="field">
-                <span>Arquivo (URL)</span>
-                <input v-model="amendmentDocumentDrafts[amendment.id].fileUrl" type="url" required :disabled="!canEdit" />
-              </label>
-              <label class="field">
-                <span>Nome do arquivo</span>
-                <input v-model="amendmentDocumentDrafts[amendment.id].fileName" type="text" placeholder="aditivo.pdf" required :disabled="!canEdit" />
+                <span>Arquivo PDF</span>
+                <input
+                  type="file"
+                  accept="application/pdf"
+                  required
+                  :disabled="!canEdit"
+                  @change="updateDocumentDraftFile('amendment', $event, amendment.id)"
+                />
+                <small v-if="amendmentDocumentDrafts[amendment.id].file">
+                  {{ amendmentDocumentDrafts[amendment.id].file?.name }}
+                </small>
               </label>
               <label class="field">
                 <span>Tipo documental</span>
                 <select v-model="amendmentDocumentDrafts[amendment.id].type" class="select-field" :disabled="!canEdit">
-                  <option value="CONTRACT_AMENDMENT">Termo aditivo</option>
-                  <option value="AMENDMENT_ATTACHMENT">Anexo de aditivo</option>
-                  <option value="OTHER">Outro</option>
+                  <option value="AMENDMENT">Termo aditivo</option>
+                  <option value="ATTACHMENT">Anexo de aditivo</option>
+                  <option value="SUPPORTING_DOCUMENT">Documento de suporte</option>
                 </select>
               </label>
               <label class="field">
                 <span>Descrição</span>
                 <textarea v-model="amendmentDocumentDrafts[amendment.id].description" rows="2" :disabled="!canEdit" />
               </label>
-              <button class="ghost-button" type="submit" :disabled="submitting.amendmentDocumentId === amendment.id || !canEdit">
+              <button class="ghost-button" type="submit" :disabled="submitting.amendmentDocumentId === amendment.id || !canEdit || !amendmentDocumentDrafts[amendment.id].file">
                 {{ submitting.amendmentDocumentId === amendment.id ? "Registrando..." : "Registrar documento do aditivo" }}
               </button>
             </form>
@@ -1412,7 +1444,7 @@ onMounted(loadDetail);
               <tr v-for="document in documents" :key="document.id">
                 <td>
                   <strong>{{ document.fileName }}</strong>
-                  <span>{{ document.description || document.fileUrl }}</span>
+                  <span>{{ document.description || "Documento armazenado no repositório institucional." }}</span>
                 </td>
                 <td>{{ labelForDocumentType(document.type) }}</td>
                 <td>{{ labelForDocumentStatus(document.status) }}</td>
@@ -1451,26 +1483,30 @@ onMounted(loadDetail);
         </div>
         <form class="users-form" @submit.prevent="createDocument('contract')">
           <label class="field">
-            <span>Arquivo (URL)</span>
-            <input v-model="documentDraft.fileUrl" type="url" required :disabled="!canEdit" />
-          </label>
-          <label class="field">
-            <span>Nome do arquivo</span>
-            <input v-model="documentDraft.fileName" type="text" placeholder="contrato.pdf" required :disabled="!canEdit" />
+            <span>Arquivo PDF</span>
+            <input
+              type="file"
+              accept="application/pdf"
+              required
+              :disabled="!canEdit"
+              @change="updateDocumentDraftFile('contract', $event)"
+            />
+            <small v-if="documentDraft.file">{{ documentDraft.file?.name }}</small>
           </label>
           <label class="field">
             <span>Tipo documental</span>
             <select v-model="documentDraft.type" class="select-field" :disabled="!canEdit">
-              <option value="CONTRACT">Contrato principal</option>
-              <option value="CONTRACT_ATTACHMENT">Anexo de contrato</option>
-              <option value="OTHER">Outro</option>
+              <option value="ORIGINAL_CONTRACT">Contrato original</option>
+              <option value="ATTACHMENT">Anexo de contrato</option>
+              <option value="SIGNED_DOCUMENT">Documento assinado</option>
+              <option value="SUPPORTING_DOCUMENT">Documento de suporte</option>
             </select>
           </label>
           <label class="field">
             <span>Descrição</span>
             <textarea v-model="documentDraft.description" rows="2" :disabled="!canEdit" />
           </label>
-          <button class="primary-button" type="submit" :disabled="submitting.contractDocument || !canEdit">
+          <button class="primary-button" type="submit" :disabled="submitting.contractDocument || !canEdit || !documentDraft.file">
             {{ submitting.contractDocument ? "Registrando..." : "Registrar documento" }}
           </button>
         </form>

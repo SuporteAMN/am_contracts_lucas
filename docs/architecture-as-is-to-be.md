@@ -8,6 +8,7 @@
 - Backend implemented in `api/`
 - Frontend MVP implemented in `web/`
 - Local PostgreSQL container in `docker-compose.yml`
+- Local MinIO container in `docker-compose.yml`
 
 ### Backend Shape
 
@@ -68,6 +69,7 @@ The database model already covers more than the HTTP surface. In addition to the
 implemented modules, the schema already anticipates:
 
 - documents
+- MinIO-backed document repository with PostgreSQL metadata
 - audit logs
 
 The contract domain is now explicitly modeled as:
@@ -99,7 +101,7 @@ The contract domain is now explicitly modeled as:
 
 ### Integration and Infrastructure
 
-- external file storage provider
+- provider-substitutable object storage beyond the initial MinIO provider
 - email delivery for onboarding credentials or activation links
 - postal code lookup integration for partner addresses
 - optional institutional legacy integration via API
@@ -121,5 +123,5 @@ transition is not architectural replacement, but architectural completion:
 1. Expand the frontend with procurement, contracts, and contract detail flows.
 2. Refine the dashboard and remove remaining presentation-oriented UX.
 3. Extend automated tests around contract-centered business rules and permissions.
-4. Add document storage abstraction, email delivery, and richer audit logging.
+4. Expand the MinIO-backed storage layer, email delivery, and richer audit logging.
 5. Define deployment, monitoring, and integration boundaries for production use.

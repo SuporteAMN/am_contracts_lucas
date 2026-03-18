@@ -45,6 +45,7 @@ O sistema está sendo estruturado como uma aplicação de gestão contratual com
 
 - Docker Compose
 - PostgreSQL
+- MinIO
 
 ### Frontend
 
@@ -87,6 +88,7 @@ Já implementado no frontend:
 - certames
 - contratos
 - detalhe do contrato com partes, serviços, aditivos e documentos
+- upload real de documentos para MinIO com metadados em PostgreSQL
 - auditoria para `ADMIN`
 - ordenação nas tabelas principais
 - exportação CSV das listas visíveis
@@ -97,13 +99,14 @@ Já implementado no frontend:
 Ainda em evolução:
 
 - dashboard com visão gerencial e operacional mais rica
-- upload e armazenamento real de arquivos
 - integrações externas
 - segregação por domínio ou setor
 - exportação dedicada no backend para módulos críticos
 - decomposição do número do contrato em sequencial e ano para validação, filtro e ordenação mais precisos
 
-No módulo de documentos, a validação de PDF é atualmente `metadata-first`: o backend valida `mimeType` e extensão do `fileName`, mas a verificação real do conteúdo do arquivo dependerá da futura integração de upload e storage.
+No módulo de documentos, o backend agora recebe upload multipart, valida o
+arquivo, calcula checksum, persiste o binário no MinIO e grava no PostgreSQL
+apenas os metadados e a referência ao objeto armazenado.
 
 Nos contratos principais, o backend já pode incluir automaticamente a AMN como
 parte contratante principal, desde que o parceiro institucional
@@ -154,6 +157,7 @@ Documentos de apoio:
 - `docs/system-architecture-diagram.md`
 - `docs/architecture-as-is-to-be.md`
 - `docs/contract-domain-model.md`
+- `docs/document-storage-architecture.md`
 - `docs/frontend-ux-review.md`
 
 ## Decisão de domínio contratual
@@ -168,6 +172,7 @@ No estado atual do domínio:
 - efeitos estruturados do aditivo são representados por `AmendmentAdjust`
 - a rastreabilidade histórica do contrato ocorre por `ContractEvent`
 - `Document` representa a evidência documental do contrato original ou do aditivo
+- os binários ficam em object storage, e o banco guarda apenas metadados
 
 Isso permite preservar a semântica jurídica do contrato original sem cair em um
 modelo simplista de “editar contrato diretamente e pronto”.
@@ -270,6 +275,14 @@ PASSWORD_MAX_AGE_DAYS=90
 AUTH_RATE_LIMIT_WINDOW_MS=60000
 AUTH_RATE_LIMIT_MAX_REQUESTS=10
 CORS_ALLOWED_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
+DOCUMENT_STORAGE_PROVIDER=MINIO
+MINIO_ENDPOINT=localhost
+MINIO_PORT=9000
+MINIO_ACCESS_KEY=minioadmin
+MINIO_SECRET_KEY=minioadmin123
+MINIO_BUCKET=contracts-documents
+MAX_UPLOAD_SIZE=10485760
+ALLOWED_DOCUMENT_MIME_TYPES=application/pdf
 ```
 
 Use `api/.env.example` como base para criar o `.env` local da API e `web/.env.example` para o frontend.
@@ -297,7 +310,6 @@ Esta variação prioriza:
 
 - aprofundar o dashboard operacional
 - ampliar validações e imutabilidades conforme o uso real
-- definir integração com armazenamento de arquivos
 - preparar estratégia de deploy
 - expandir a segregação de acesso por domínio ou setor
 - migrar exportações críticas para endpoints dedicados no backend

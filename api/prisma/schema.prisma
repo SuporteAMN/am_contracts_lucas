@@ -134,11 +134,17 @@ enum ReferenceType {
 }
 
 enum DocumentType {
-  CONTRACT
-  CONTRACT_ATTACHMENT
-  CONTRACT_AMENDMENT
-  AMENDMENT_ATTACHMENT
-  OUTRO
+  ORIGINAL_CONTRACT
+  AMENDMENT
+  ATTACHMENT
+  SUPPORTING_DOCUMENT
+  SIGNED_DOCUMENT
+  OTHER
+}
+
+enum StorageProvider {
+  MINIO
+  OTHER
 }
 
 enum DocumentStatus {
@@ -394,21 +400,26 @@ model ContractEvent {
 
 model Document {
   id                   String         @id @default(cuid())
-  contractId           String
+  contractId           String?
   amendmentId          String?        @map("contractAmendmentId")
   replacedByDocumentId String?
-  fileUrl              String
   fileName             String
+  originalFileName     String
   mimeType             String
+  fileSize             Int
+  storageProvider      StorageProvider
+  bucketName           String
+  storageKey           String
+  checksum             String?
   type                 DocumentType
   status               DocumentStatus @default(ACTIVE)
   uploadedByUserId     String
   uploadedAt           DateTime       @default(now())
-  description          String?
+  notes                String?
   createdAt            DateTime       @default(now())
   updatedAt            DateTime       @updatedAt
 
-  contract          Contract           @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  contract          Contract?          @relation(fields: [contractId], references: [id], onDelete: Cascade)
   amendment         Amendment?         @relation(fields: [amendmentId], references: [id], onDelete: SetNull)
   uploadedBy        User               @relation(fields: [uploadedByUserId], references: [id], onDelete: Restrict)
   replacedBy        Document?          @relation("DocumentReplacement", fields: [replacedByDocumentId], references: [id], onDelete: SetNull)
@@ -419,6 +430,8 @@ model Document {
   @@index([uploadedByUserId])
   @@index([type])
   @@index([status])
+  @@index([storageProvider, bucketName])
+  @@index([bucketName, storageKey])
   @@map("documents")
 }
 

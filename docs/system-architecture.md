@@ -11,6 +11,7 @@ The repository currently contains:
 - a backend API implemented in Node.js, Express, TypeScript, and Prisma
 - a Vue 3 frontend MVP implemented in `web/`
 - a PostgreSQL local infrastructure setup via Docker Compose
+- a MinIO local document storage setup via Docker Compose
 - architectural guidance and planning documents
 
 ## Current Architecture
@@ -68,6 +69,7 @@ already supports:
 - amendment adjusts
 - contract events
 - documents
+- document metadata in PostgreSQL plus object storage references
 - audit logs
 
 ### Infrastructure
@@ -75,6 +77,7 @@ already supports:
 Local infrastructure is intentionally simple:
 
 - PostgreSQL 16 via Docker Compose
+- MinIO via Docker Compose for document binaries
 - API process started independently in `api/`
 - frontend process started independently in `web/`
 
@@ -119,6 +122,7 @@ The contract module now follows a non-versioned legal model:
 - structured amendment effects are represented by amendment adjusts
 - historical domain traceability is stored in contract events
 - documents may belong either to the original contract or to a specific amendment
+- document metadata is stored in PostgreSQL while binaries live in MinIO
 
 The current frontend strategy is iterative delivery, with additional business
 screens being added on top of the backend modules already available.
@@ -130,7 +134,7 @@ The planning documents point to a broader target architecture with:
 - a Vue 3 frontend in `web/`
 - API backend as the central business container
 - PostgreSQL as the operational database
-- a document storage service referenced by `Document.fileUrl`
+- an object storage layer abstracted behind the document storage service
 - optional future integration with the institutional legacy system
 
 Expected future capabilities include:
@@ -156,7 +160,7 @@ Expected future capabilities include:
 
 - dashboard still needs to evolve from presentational home to operational cockpit
 - audit logging is present but not yet enforced as a full cross-cutting concern across all modules
-- no observability stack, background processing, or external storage integration
+- no observability stack or background processing yet
 - CSV export is currently frontend-based and should later move to dedicated backend endpoints for high-volume institutional use
 
 ## Recommended Next Architectural Moves
@@ -164,6 +168,6 @@ Expected future capabilities include:
 - evolve the dashboard into an operational overview with upcoming expirations and recent actions
 - extend automated tests for remaining contract-centered business flows
 - introduce backend-driven CSV export for critical modules such as contracts, procurement, and audit
-- introduce document storage abstraction for real file handling
+- evolve the MinIO-backed storage abstraction to support provider substitution and stronger operational controls
 - broaden audit logging on create/update/delete flows across more modules
 - define a deployment architecture for non-local environments

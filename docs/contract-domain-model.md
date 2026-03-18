@@ -88,6 +88,10 @@ This allows the system to answer questions such as:
 The document model continues to support logical deletion, archival, and
 replacement history.
 
+Its binary content is stored in object storage, while PostgreSQL keeps the
+metadata, the storage reference, and the domain links to the contract or the
+amendment.
+
 ## Main Relationships
 
 ```mermaid

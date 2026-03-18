@@ -8,6 +8,13 @@ type RequestOptions = {
   retryOnAuthFailure?: boolean;
 };
 
+type MultipartRequestOptions = {
+  method?: string;
+  formData: FormData;
+  token?: string | null;
+  retryOnAuthFailure?: boolean;
+};
+
 type TokenRefreshHandler = () => Promise<string | null>;
 
 let tokenRefreshHandler: TokenRefreshHandler | null = null;
@@ -46,6 +53,55 @@ export async function apiRequest<T>(
         ...(resolvedToken ? { Authorization: `Bearer ${resolvedToken}` } : {}),
       },
       ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+    });
+
+  let response = await sendRequest(token);
+
+  if (
+    response.status === 401 &&
+    token &&
+    retryOnAuthFailure &&
+    tokenRefreshHandler
+  ) {
+    const refreshedToken = await tokenRefreshHandler();
+
+    if (refreshedToken) {
+      response = await sendRequest(refreshedToken);
+    }
+  }
+
+  const hasJsonBody =
+    response.headers.get("content-type")?.includes("application/json") ?? false;
+  const responseBody = hasJsonBody ? await response.json() : null;
+
+  if (!response.ok) {
+    throw new ApiError(
+      responseBody?.message ?? "Unexpected API error",
+      response.status,
+    );
+  }
+
+  return responseBody as T;
+}
+
+export async function apiMultipartRequest<T>(
+  path: string,
+  {
+    method = "POST",
+    formData,
+    token,
+    retryOnAuthFailure = true,
+  }: MultipartRequestOptions,
+) {
+  const requestUrl = `${API_BASE_URL}${path}`;
+
+  const sendRequest = async (resolvedToken?: string | null) =>
+    fetch(requestUrl, {
+      method,
+      headers: {
+        ...(resolvedToken ? { Authorization: `Bearer ${resolvedToken}` } : {}),
+      },
+      body: formData,
     });
 
   let response = await sendRequest(token);

@@ -14,6 +14,7 @@ import { app } from "../app.js";
 const editorEmail = `editor.amendments.${Date.now()}@contracts.local`;
 const editorPassword = "Editor@123";
 const contractNumber = `CT-${Date.now()}`;
+const pdfBuffer = Buffer.from("%PDF-1.4\n% Amendment flow test\n", "utf-8");
 const institutionalPartnerName = "Associação Abrigo do Marinheiro - AMN";
 
 test("contract amendment flow applies structured adjusts and records events", async (t) => {
@@ -124,12 +125,11 @@ test("contract amendment flow applies structured adjusts and records events", as
   const contractDocumentResponse = await request(app)
     .post(`/contracts/${createdContractId}/documents`)
     .set("Authorization", `Bearer ${editorToken}`)
-    .send({
-      fileUrl: "https://files.example.com/contrato-original.pdf",
-      fileName: "contrato-original.pdf",
-      mimeType: "application/pdf",
-      type: "CONTRACT",
-      description: "Documento original do contrato",
+    .field("type", "ORIGINAL_CONTRACT")
+    .field("notes", "Documento original do contrato")
+    .attach("file", pdfBuffer, {
+      filename: "contrato-original.pdf",
+      contentType: "application/pdf",
     });
 
   assert.equal(contractDocumentResponse.status, 201);
@@ -175,12 +175,11 @@ test("contract amendment flow applies structured adjusts and records events", as
   const amendmentDocumentResponse = await request(app)
     .post(`/contracts/${createdContractId}/amendments/${createdAmendmentId}/documents`)
     .set("Authorization", `Bearer ${editorToken}`)
-    .send({
-      fileUrl: "https://files.example.com/aditivo-a003.pdf",
-      fileName: "aditivo-a003.pdf",
-      mimeType: "application/pdf",
-      type: "CONTRACT_AMENDMENT",
-      description: "Documento formal do aditivo A-003",
+    .field("type", "AMENDMENT")
+    .field("notes", "Documento formal do aditivo A-003")
+    .attach("file", pdfBuffer, {
+      filename: "aditivo-a003.pdf",
+      contentType: "application/pdf",
     });
 
   assert.equal(amendmentDocumentResponse.status, 201);

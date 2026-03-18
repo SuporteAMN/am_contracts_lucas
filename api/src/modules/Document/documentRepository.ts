@@ -1,9 +1,5 @@
 import { prisma } from "../../config/prisma.js";
-import { DocumentStatus, DocumentType } from "../../generated/prisma/enums.js";
-import type {
-  CreateDocumentInput,
-  ReplaceDocumentInput,
-} from "./documentSchemas.js";
+import { DocumentStatus, DocumentType, StorageProvider } from "../../generated/prisma/enums.js";
 
 const documentInclude = {
   amendment: true,
@@ -19,10 +15,36 @@ const documentInclude = {
   replacedBy: true,
 };
 
-type CreateDocumentData = CreateDocumentInput & {
+export type CreateDocumentData = {
+  id: string;
   contractId: string;
   amendmentId?: string;
+  fileName: string;
+  originalFileName: string;
+  mimeType: string;
+  fileSize: number;
+  storageProvider: StorageProvider;
+  bucketName: string;
+  storageKey: string;
+  checksum?: string;
+  type: DocumentType;
   uploadedByUserId: string;
+  notes?: string;
+};
+
+export type ReplaceDocumentData = {
+  nextDocumentId: string;
+  currentDocumentId: string;
+  uploadedByUserId: string;
+  fileName: string;
+  originalFileName: string;
+  mimeType: string;
+  fileSize: number;
+  storageProvider: StorageProvider;
+  bucketName: string;
+  storageKey: string;
+  checksum?: string;
+  notes?: string;
 };
 
 export const documentRepository = {
@@ -64,26 +86,32 @@ export const documentRepository = {
     return prisma.document.findFirst({
       where: {
         amendmentId,
-        type: DocumentType.CONTRACT_AMENDMENT,
+        type: DocumentType.AMENDMENT,
         status: DocumentStatus.ACTIVE,
       },
     });
   },
 
   async create(data: CreateDocumentData) {
+    const createData = {
+      id: data.id,
+      contractId: data.contractId,
+      fileName: data.fileName,
+      originalFileName: data.originalFileName,
+      mimeType: data.mimeType,
+      fileSize: data.fileSize,
+      storageProvider: data.storageProvider,
+      bucketName: data.bucketName,
+      storageKey: data.storageKey,
+      type: data.type,
+      uploadedByUserId: data.uploadedByUserId,
+      ...(data.amendmentId ? { amendmentId: data.amendmentId } : {}),
+      ...(data.checksum ? { checksum: data.checksum } : {}),
+      ...(data.notes ? { notes: data.notes } : {}),
+    };
+
     return prisma.document.create({
-      data: {
-        contractId: data.contractId,
-        fileUrl: data.fileUrl,
-        fileName: data.fileName,
-        mimeType: data.mimeType,
-        type: data.type,
-        uploadedByUserId: data.uploadedByUserId,
-        ...(data.amendmentId !== undefined && {
-          amendmentId: data.amendmentId,
-        }),
-        ...(data.description !== undefined && { description: data.description }),
-      },
+      data: createData,
       include: documentInclude,
     });
   },
@@ -108,18 +136,14 @@ export const documentRepository = {
     });
   },
 
-  async replace(
-    currentDocumentId: string,
-    uploadedByUserId: string,
-    data: ReplaceDocumentInput,
-  ) {
+  async replace(data: ReplaceDocumentData) {
     return prisma.$transaction(async (tx) => {
       const currentDocument = await tx.document.findUniqueOrThrow({
-        where: { id: currentDocumentId },
+        where: { id: data.currentDocumentId },
       });
 
       await tx.document.update({
-        where: { id: currentDocumentId },
+        where: { id: data.currentDocumentId },
         data: {
           status: DocumentStatus.REPLACED,
         },
@@ -127,22 +151,26 @@ export const documentRepository = {
 
       const nextDocument = await tx.document.create({
         data: {
+          id: data.nextDocumentId,
           contractId: currentDocument.contractId,
-          ...(currentDocument.amendmentId !== null && {
-            amendmentId: currentDocument.amendmentId,
-          }),
-          fileUrl: data.fileUrl,
+          amendmentId: currentDocument.amendmentId,
           fileName: data.fileName,
+          originalFileName: data.originalFileName,
           mimeType: data.mimeType,
+          fileSize: data.fileSize,
+          storageProvider: data.storageProvider,
+          bucketName: data.bucketName,
+          storageKey: data.storageKey,
           type: currentDocument.type,
-          uploadedByUserId,
-          description: data.description ?? currentDocument.description,
+          uploadedByUserId: data.uploadedByUserId,
+          ...(data.checksum ? { checksum: data.checksum } : {}),
+          ...((data.notes ?? currentDocument.notes) ? { notes: data.notes ?? currentDocument.notes } : {}),
         },
         include: documentInclude,
       });
 
       await tx.document.update({
-        where: { id: currentDocumentId },
+        where: { id: data.currentDocumentId },
         data: {
           replacedByDocumentId: nextDocument.id,
         },
