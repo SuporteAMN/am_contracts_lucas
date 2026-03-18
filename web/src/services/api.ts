@@ -15,6 +15,12 @@ type MultipartRequestOptions = {
   retryOnAuthFailure?: boolean;
 };
 
+type DownloadRequestOptions = {
+  method?: string;
+  token?: string | null;
+  retryOnAuthFailure?: boolean;
+};
+
 type TokenRefreshHandler = () => Promise<string | null>;
 
 let tokenRefreshHandler: TokenRefreshHandler | null = null;
@@ -131,6 +137,64 @@ export async function apiMultipartRequest<T>(
   }
 
   return responseBody as T;
+}
+
+export async function apiDownload(
+  path: string,
+  {
+    method = "GET",
+    token,
+    retryOnAuthFailure = true,
+  }: DownloadRequestOptions = {},
+) {
+  const requestUrl = `${API_BASE_URL}${path}`;
+
+  const sendRequest = async (resolvedToken?: string | null) =>
+    fetch(requestUrl, {
+      method,
+      headers: {
+        ...(resolvedToken ? { Authorization: `Bearer ${resolvedToken}` } : {}),
+      },
+    });
+
+  let response = await sendRequest(token);
+
+  if (
+    response.status === 401 &&
+    token &&
+    retryOnAuthFailure &&
+    tokenRefreshHandler
+  ) {
+    const refreshedToken = await tokenRefreshHandler();
+
+    if (refreshedToken) {
+      response = await sendRequest(refreshedToken);
+    }
+  }
+
+  if (!response.ok) {
+    const hasJsonBody =
+      response.headers.get("content-type")?.includes("application/json") ?? false;
+    const responseBody = hasJsonBody ? await response.json() : null;
+
+    throw new ApiError(
+      responseBody?.message ?? "Unexpected API error",
+      response.status,
+    );
+  }
+
+  const blob = await response.blob();
+  const contentDisposition = response.headers.get("content-disposition") ?? "";
+  const utf8FileNameMatch = contentDisposition.match(/filename\*=UTF-8''([^;]+)/i);
+  const fileNameMatch = contentDisposition.match(/filename="?([^";]+)"?/i);
+  const resolvedFileName = utf8FileNameMatch?.[1]
+    ? decodeURIComponent(utf8FileNameMatch[1])
+    : fileNameMatch?.[1];
+
+  return {
+    blob,
+    fileName: resolvedFileName ?? "download.bin",
+  };
 }
 
 export type AuthUser = {

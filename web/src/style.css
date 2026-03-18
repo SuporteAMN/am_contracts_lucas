@@ -121,8 +121,6 @@ a {
 .password-card__eyebrow,
 .dashboard-hero__eyebrow,
 .shell__eyebrow,
-.brand-block__eyebrow,
-.shell__spotlight-label,
 .panel-card__header p,
 .summary-card p {
   margin: 0;
@@ -131,6 +129,21 @@ a {
   font-size: 0.74rem;
   font-weight: 700;
   color: rgba(18, 49, 87, 0.72);
+}
+
+.auth-hero__eyebrow,
+.password-card__eyebrow {
+  color: rgba(255, 255, 255, 0.76);
+}
+
+.brand-block__eyebrow,
+.shell__spotlight-label {
+  margin: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.64);
 }
 
 .auth-hero h1,

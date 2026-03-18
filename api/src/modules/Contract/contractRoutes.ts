@@ -23,6 +23,12 @@ contractRoutes.get(
 );
 
 contractRoutes.get(
+  "/reports/expiring-workbook",
+  requireRole("ADMIN", "EDITOR", "VIEWER"),
+  contractController.downloadExpiringWorkbook,
+);
+
+contractRoutes.get(
   "/:id",
   requireRole("ADMIN", "EDITOR", "VIEWER"),
   contractController.findById,

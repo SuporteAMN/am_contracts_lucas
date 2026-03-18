@@ -9,6 +9,7 @@ import {
 } from "./contractSchemas.js";
 import { formatZodError } from "../../utils/formatZodError.js";
 import { handleServiceError } from "../../utils/handleServiceError.js";
+import { contractReportService } from "./contractReportService.js";
 
 const contractErrorMap = {
   "Contract not found": 404,
@@ -95,6 +96,23 @@ export const contractController = {
     try {
       const contracts = await contractService.list();
       return res.status(200).json(contracts);
+    } catch (error) {
+      const handled = handleServiceError(error, contractErrorMap, 500);
+      return res.status(handled.statusCode).json(handled.body);
+    }
+  },
+
+  async downloadExpiringWorkbook(_req: Request, res: Response) {
+    try {
+      const report = await contractReportService.generateExpiringContractsWorkbook();
+
+      res.setHeader("Content-Type", report.contentType);
+      res.setHeader(
+        "Content-Disposition",
+        `attachment; filename="${report.fileName}"; filename*=UTF-8''${encodeURIComponent(report.fileName)}`,
+      );
+
+      return res.status(200).send(report.buffer);
     } catch (error) {
       const handled = handleServiceError(error, contractErrorMap, 500);
       return res.status(handled.statusCode).json(handled.body);

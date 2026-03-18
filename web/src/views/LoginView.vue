@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { reactive, ref } from "vue";
 import { useRouter } from "vue-router";
+
 import { ApiError } from "../services/api";
 import { useAuthStore } from "../stores/auth";
 
@@ -44,10 +45,6 @@ async function submit() {
         Um mar de benefícios para a Família Naval
       </p>
       <h1>Sistema de Gestão de Contratos</h1>
-      <p class="auth-hero__text">
-        O novo frontend preserva a identidade institucional da AMN, mas com uma
-        experiência mais leve, agradável e orientada à operação diária.
-      </p>
       <div class="auth-hero__chips">
         <span>Contratos</span>
         <span>Certames</span>

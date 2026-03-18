@@ -3,7 +3,7 @@ import { computed, onMounted, ref } from "vue";
 import { RouterLink } from "vue-router";
 
 import AppShell from "../components/AppShell.vue";
-import { ApiError, apiRequest } from "../services/api";
+import { ApiError, apiDownload, apiRequest } from "../services/api";
 import { useAuthStore } from "../stores/auth";
 import {
   formatDate,
@@ -199,6 +199,36 @@ function urgencyTone(daysRemaining: number) {
   return "normal";
 }
 
+async function downloadExpiringContractsWorkbook() {
+  if (!auth.accessToken) {
+    return;
+  }
+
+  try {
+    const { blob, fileName } = await apiDownload(
+      "/contracts/reports/expiring-workbook",
+      {
+        token: auth.accessToken,
+      },
+    );
+
+    const objectUrl = window.URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = objectUrl;
+    link.download = fileName;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(objectUrl);
+  } catch (error) {
+    setFeedback(
+      error instanceof ApiError
+        ? error.message
+        : "Não foi possível gerar o Excel de vigências.",
+    );
+  }
+}
+
 async function loadDashboard() {
   if (!auth.accessToken) {
     return;
@@ -252,9 +282,9 @@ onMounted(loadDashboard);
         <section class="dashboard-operational-block">
           <div class="dashboard-subheader">
             <strong>Vigências em acompanhamento</strong>
-            <RouterLink class="dashboard-card-link" :to="{ name: 'contracts' }">
-              Ver contratos
-            </RouterLink>
+            <button class="ghost-button" type="button" @click="downloadExpiringContractsWorkbook">
+              Exportar Excel
+            </button>
           </div>
 
           <div class="deadline-band-grid">

@@ -2,7 +2,7 @@
 import { computed, onMounted, reactive, ref } from "vue";
 import { RouterLink } from "vue-router";
 import AppShell from "../components/AppShell.vue";
-import { ApiError, apiRequest } from "../services/api";
+import { ApiError, apiDownload, apiRequest } from "../services/api";
 import { useAuthStore } from "../stores/auth";
 import { downloadCsv } from "../utils/csv";
 import { canOperateDomain } from "../utils/permissions";
@@ -36,6 +36,7 @@ type Contract = {
   id: string;
   contractNumber: string;
   title: string;
+  contractedPartyName?: string | null;
   description?: string | null;
   contractType: ContractType;
   startDate: string;
@@ -328,6 +329,37 @@ function exportContractsCsv() {
   );
 }
 
+async function exportContractsWorkbook() {
+  if (!auth.accessToken) {
+    return;
+  }
+
+  try {
+    const { blob, fileName } = await apiDownload(
+      "/contracts/reports/expiring-workbook",
+      {
+        token: auth.accessToken,
+      },
+    );
+
+    const objectUrl = window.URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = objectUrl;
+    link.download = fileName;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(objectUrl);
+  } catch (error) {
+    setFeedback(
+      error instanceof ApiError
+        ? error.message
+        : "Não foi possível exportar o Excel de contratos.",
+      "error",
+    );
+  }
+}
+
 function toggleSort(key: ContractSortKey) {
   if (sortState.key === key) {
     sortState.direction = sortState.direction === "asc" ? "desc" : "asc";
@@ -605,6 +637,9 @@ onMounted(loadContracts);
             <button class="ghost-button" type="button" @click="exportContractsCsv">
               Exportar CSV
             </button>
+            <button class="ghost-button" type="button" @click="exportContractsWorkbook">
+              Exportar Excel
+            </button>
           </div>
         </div>
 
@@ -652,6 +687,9 @@ onMounted(loadContracts);
                 <td>
                   <strong>{{ contract.contractNumber }}</strong>
                   <span>{{ contract.title }}</span>
+                  <span v-if="contract.contractedPartyName">
+                    Contratado: {{ contract.contractedPartyName }}
+                  </span>
                 </td>
                 <td>{{ labelForContractType(contract.contractType) }}</td>
                 <td>{{ labelForContractStatus(contract.status) }}</td>

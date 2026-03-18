@@ -149,9 +149,58 @@ export const contractRepository = {
   },
 
   async findAll() {
-    return prisma.contract.findMany({
+    const contracts = await prisma.contract.findMany({
+      include: {
+        parties: {
+          where: {
+            role: ContractPartyRole.CONTRATADO,
+          },
+          include: {
+            partner: true,
+          },
+          orderBy: [
+            { isPrimary: "desc" },
+            { signOrder: "asc" },
+            { createdAt: "asc" },
+          ],
+        },
+      },
       orderBy: {
         createdAt: "desc",
+      },
+    });
+
+    return contracts.map((contract) => ({
+      ...contract,
+      contractedPartyName: contract.parties[0]?.partner.name ?? null,
+    }));
+  },
+
+  async findActiveOrSuspendedContracts() {
+    return prisma.contract.findMany({
+      where: {
+        contractType: ContractType.PRINCIPAL,
+        status: {
+          in: [ContractStatus.ATIVO, ContractStatus.SUSPENSO],
+        },
+      },
+      include: {
+        parties: {
+          where: {
+            role: ContractPartyRole.CONTRATADO,
+          },
+          include: {
+            partner: true,
+          },
+          orderBy: [
+            { isPrimary: "desc" },
+            { signOrder: "asc" },
+            { createdAt: "asc" },
+          ],
+        },
+      },
+      orderBy: {
+        endDate: "asc",
       },
     });
   },
