@@ -3,7 +3,12 @@ import { computed, onMounted, reactive, ref, watch } from "vue";
 import { RouterLink, useRoute } from "vue-router";
 import ActionModal from "../components/ActionModal.vue";
 import AppShell from "../components/AppShell.vue";
-import { ApiError, apiMultipartRequest, apiRequest } from "../services/api";
+import {
+  API_BASE_URL,
+  ApiError,
+  apiMultipartRequest,
+  apiRequest,
+} from "../services/api";
 import { useAuthStore } from "../stores/auth";
 import {
   contractAmendmentTypeOptions,
@@ -396,6 +401,57 @@ function buildDocumentFormData(draft: DocumentDraft) {
     formData.append("notes", draft.description.trim());
   }
   return formData;
+}
+
+function resolveDocumentUrl(fileUrl: string) {
+  if (fileUrl.startsWith("http://") || fileUrl.startsWith("https://")) {
+    return fileUrl;
+  }
+
+  return `${API_BASE_URL}${fileUrl}`;
+}
+
+async function openDocument(document: DocumentItem) {
+  const openBlobInNewTab = async (token: string) => {
+    const response = await fetch(resolveDocumentUrl(document.fileUrl), {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+
+    if (!response.ok) {
+      throw new ApiError("Não foi possível abrir o documento.", response.status);
+    }
+
+    const blob = await response.blob();
+    const blobUrl = URL.createObjectURL(blob);
+    window.open(blobUrl, "_blank", "noopener,noreferrer");
+    window.setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
+  };
+
+  try {
+    if (!auth.accessToken) {
+      throw new ApiError("Sua sessão expirou. Faça login novamente.", 401);
+    }
+
+    await openBlobInNewTab(auth.accessToken);
+  } catch (error) {
+    if (error instanceof ApiError && error.statusCode === 401) {
+      const refreshedToken = await auth.refreshSession();
+
+      if (refreshedToken) {
+        await openBlobInNewTab(refreshedToken);
+        return;
+      }
+    }
+
+    setFeedback(
+      error instanceof ApiError
+        ? error.message
+        : "Não foi possível abrir o documento.",
+      "error",
+    );
+  }
 }
 
 async function loadDetail() {
@@ -1299,7 +1355,7 @@ onMounted(loadDetail);
                       <span>{{ document.uploadedBy.name }}</span>
                     </td>
                     <td class="users-actions">
-                      <a class="table-action" :href="document.fileUrl" target="_blank" rel="noreferrer">Abrir</a>
+                      <button class="table-action" type="button" @click="openDocument(document)">Abrir</button>
                       <button v-if="canEdit" class="table-action" type="button" @click="updateDocumentStatus(document.id, 'archive', amendment.id)">
                         Arquivar
                       </button>
@@ -1453,7 +1509,7 @@ onMounted(loadDetail);
                   <span>{{ document.uploadedBy.name }}</span>
                 </td>
                 <td class="users-actions">
-                  <a class="table-action" :href="document.fileUrl" target="_blank" rel="noreferrer">Abrir</a>
+                  <button class="table-action" type="button" @click="openDocument(document)">Abrir</button>
                   <button v-if="canEdit" class="table-action" type="button" @click="updateDocumentStatus(document.id, 'archive')">
                     Arquivar
                   </button>
