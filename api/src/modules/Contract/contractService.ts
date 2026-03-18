@@ -2,21 +2,29 @@ import { contractRepository } from "./contractRepository.js";
 import {
   AuditAction,
   AuditEntityType,
+  ContractEventType,
   ContractStatus,
   ContractType,
   ProcurementStatus,
+  ReferenceType,
 } from "../../generated/prisma/enums.js";
 import { auditLogRepository } from "../AuditLog/auditLogRepository.js";
+import { contractEventRepository } from "../ContractEvent/contractEventRepository.js";
 
 type CreateContractInput = {
   contractNumber: string;
   title: string;
   description?: string;
+  signatureDate?: Date;
   contractType: ContractType;
   startDate: Date;
   endDate: Date;
+  currentValue?: number;
   status?: ContractStatus;
   statusReason?: string;
+  autoRenewal?: boolean;
+  paymentTerms?: string;
+  scopeSummary?: string;
   terminatedAt?: Date;
   procurementProcessId?: string;
   parentContractId?: string;
@@ -26,11 +34,16 @@ type CreateContractInput = {
 type UpdateContractInput = {
   title?: string;
   description?: string;
+  signatureDate?: Date;
   contractType?: ContractType;
   startDate?: Date;
   endDate?: Date;
+  currentValue?: number;
   status?: ContractStatus;
   statusReason?: string;
+  autoRenewal?: boolean;
+  paymentTerms?: string;
+  scopeSummary?: string;
   terminatedAt?: Date;
   procurementProcessId?: string | null;
   parentContractId?: string | null;
@@ -58,7 +71,10 @@ async function validateContractRelations(data: {
   }
 
   if (data.parentContractId) {
-    if (data.currentContractId && data.parentContractId === data.currentContractId) {
+    if (
+      data.currentContractId &&
+      data.parentContractId === data.currentContractId
+    ) {
       throw new Error("Contract cannot be its own parent");
     }
 
@@ -83,7 +99,9 @@ async function validateContractRelations(data: {
     }
 
     if (procurementProcess.status === ProcurementStatus.CANCELLED) {
-      throw new Error("Contracts cannot be linked to cancelled procurement processes");
+      throw new Error(
+        "Contracts cannot be linked to cancelled procurement processes",
+      );
     }
   }
 }
@@ -128,8 +146,23 @@ export const contractService = {
       ...(data.description !== undefined && {
         description: data.description,
       }),
+      ...(data.signatureDate !== undefined && {
+        signatureDate: data.signatureDate,
+      }),
+      ...(data.currentValue !== undefined && {
+        currentValue: data.currentValue,
+      }),
       ...(data.statusReason !== undefined && {
         statusReason: data.statusReason,
+      }),
+      ...(data.autoRenewal !== undefined && {
+        autoRenewal: data.autoRenewal,
+      }),
+      ...(data.paymentTerms !== undefined && {
+        paymentTerms: data.paymentTerms,
+      }),
+      ...(data.scopeSummary !== undefined && {
+        scopeSummary: data.scopeSummary,
       }),
       ...(data.terminatedAt !== undefined && {
         terminatedAt: data.terminatedAt,
@@ -164,14 +197,23 @@ export const contractService = {
           })()
         : await contractRepository.create(createPayload);
 
-    await auditLogRepository.create({
-      entityType: AuditEntityType.CONTRACT,
-      entityId: contract.id,
-      action: AuditAction.CREATE,
-      userId: actorUserId,
-      description: "Contract created",
-      changes: contract,
-    });
+    await Promise.all([
+      auditLogRepository.create({
+        entityType: AuditEntityType.CONTRACT,
+        entityId: contract.id,
+        action: AuditAction.CREATE,
+        userId: actorUserId,
+        description: "Contract created",
+        changes: contract,
+      }),
+      contractEventRepository.create({
+        contractId: contract.id,
+        type: ContractEventType.CONTRACT_CREATED,
+        referenceType: ReferenceType.CONTRACT,
+        referenceId: contract.id,
+        description: `Contrato ${contract.contractNumber ?? contract.id} criado.`,
+      }),
+    ]);
 
     return contract;
   },
@@ -238,17 +280,28 @@ export const contractService = {
 
     const updatedContract = await contractRepository.update(id, data);
 
-    await auditLogRepository.create({
-      entityType: AuditEntityType.CONTRACT,
-      entityId: updatedContract.id,
-      action: AuditAction.UPDATE,
-      userId: actorUserId,
-      description: "Contract updated",
-      changes: {
-        previous: existingContract,
-        current: updatedContract,
-      },
-    });
+    await Promise.all([
+      auditLogRepository.create({
+        entityType: AuditEntityType.CONTRACT,
+        entityId: updatedContract.id,
+        action: AuditAction.UPDATE,
+        userId: actorUserId,
+        description: "Contract updated",
+        changes: {
+          previous: existingContract,
+          current: updatedContract,
+        },
+      }),
+      contractEventRepository.create({
+        contractId: updatedContract.id,
+        type: ContractEventType.CONTRACT_UPDATED,
+        referenceType: ReferenceType.CONTRACT,
+        referenceId: updatedContract.id,
+        description: `Contrato ${
+          updatedContract.contractNumber ?? updatedContract.id
+        } atualizado.`,
+      }),
+    ]);
 
     return updatedContract;
   },

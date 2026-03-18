@@ -68,7 +68,8 @@ Já implementado no backend:
 - módulo de contratos
 - módulo de partes do contrato
 - módulo de serviços do contrato
-- módulo de aditivos contratuais
+- módulo de aditivos contratuais com ajustes estruturados
+- histórico estruturado de contratos (`ContractEvent`)
 - módulo de documentos contratuais
 - módulo de auditoria com filtros para `ADMIN`
 - criação automática da AMN como parte contratante em contratos principais
@@ -152,7 +153,27 @@ Documentos de apoio:
 - `docs/system-architecture.md`
 - `docs/system-architecture-diagram.md`
 - `docs/architecture-as-is-to-be.md`
+- `docs/contract-domain-model.md`
 - `docs/frontend-ux-review.md`
+
+## Decisão de domínio contratual
+
+O contrato não é tratado como entidade versionada no estilo `v1`, `v2` ou
+`v3`.
+
+No estado atual do domínio:
+
+- `Contract` é a entidade principal
+- mudanças formais ocorrem por `Amendment`
+- efeitos estruturados do aditivo são representados por `AmendmentAdjust`
+- a rastreabilidade histórica do contrato ocorre por `ContractEvent`
+- `Document` representa a evidência documental do contrato original ou do aditivo
+
+Isso permite preservar a semântica jurídica do contrato original sem cair em um
+modelo simplista de “editar contrato diretamente e pronto”.
+
+O detalhamento completo dessa decisão está em
+`docs/contract-domain-model.md`.
 
 ## Autenticação
 

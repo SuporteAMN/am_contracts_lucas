@@ -24,6 +24,7 @@ const contractErrorMap = {
   "Contract cannot be its own parent": 400,
   "terminatedAt cannot be earlier than startDate": 400,
   "statusReason is required for RESCINDIDO or ANULADO": 400,
+  "Default contracting partner AMN not found. Register the institutional partner before creating a principal contract.": 409,
 };
 
 export const contractController = {
@@ -41,8 +42,14 @@ export const contractController = {
         ...(parsedBody.description !== undefined && {
           description: parsedBody.description,
         }),
+        ...(parsedBody.signatureDate !== undefined && {
+          signatureDate: new Date(parsedBody.signatureDate),
+        }),
         ...(parsedBody.status !== undefined && {
           status: parsedBody.status,
+        }),
+        ...(parsedBody.currentValue !== undefined && {
+          currentValue: parsedBody.currentValue,
         }),
         ...(parsedBody.statusReason !== undefined && {
           statusReason: parsedBody.statusReason,
@@ -55,6 +62,15 @@ export const contractController = {
         }),
         ...(parsedBody.parentContractId !== undefined && {
           parentContractId: parsedBody.parentContractId,
+        }),
+        ...(parsedBody.autoRenewal !== undefined && {
+          autoRenewal: parsedBody.autoRenewal,
+        }),
+        ...(parsedBody.paymentTerms !== undefined && {
+          paymentTerms: parsedBody.paymentTerms,
+        }),
+        ...(parsedBody.scopeSummary !== undefined && {
+          scopeSummary: parsedBody.scopeSummary,
         }),
         ...(parsedBody.notes !== undefined && {
           notes: parsedBody.notes,
@@ -118,6 +134,9 @@ export const contractController = {
         ...(parsedBody.description !== undefined && {
           description: parsedBody.description,
         }),
+        ...(parsedBody.signatureDate !== undefined && {
+          signatureDate: new Date(parsedBody.signatureDate),
+        }),
         ...(parsedBody.contractType !== undefined && {
           contractType: parsedBody.contractType,
         }),
@@ -133,6 +152,9 @@ export const contractController = {
         ...(parsedBody.endDate !== undefined && {
           endDate: new Date(parsedBody.endDate),
         }),
+        ...(parsedBody.currentValue !== undefined && {
+          currentValue: parsedBody.currentValue,
+        }),
         ...(parsedBody.terminatedAt !== undefined && {
           terminatedAt: new Date(parsedBody.terminatedAt),
         }),
@@ -141,6 +163,15 @@ export const contractController = {
         }),
         ...(parsedBody.parentContractId !== undefined && {
           parentContractId: parsedBody.parentContractId,
+        }),
+        ...(parsedBody.autoRenewal !== undefined && {
+          autoRenewal: parsedBody.autoRenewal,
+        }),
+        ...(parsedBody.paymentTerms !== undefined && {
+          paymentTerms: parsedBody.paymentTerms,
+        }),
+        ...(parsedBody.scopeSummary !== undefined && {
+          scopeSummary: parsedBody.scopeSummary,
         }),
         ...(parsedBody.notes !== undefined && {
           notes: parsedBody.notes,

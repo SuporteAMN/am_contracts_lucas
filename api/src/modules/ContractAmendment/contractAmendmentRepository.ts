@@ -1,37 +1,33 @@
 import { prisma } from "../../config/prisma.js";
+import type { Prisma } from "../../generated/prisma/client.js";
 import type {
-  CreateContractAmendmentInput,
   UpdateContractAmendmentInput,
 } from "./contractAmendmentSchemas.js";
 
-export const contractAmendmentRepository = {
-  async create(contractId: string, data: CreateContractAmendmentInput) {
-    return prisma.contractAmendment.create({
-      data: {
-        contractId,
-        amendmentNumber: data.amendmentNumber,
-        title: data.title,
-        amendmentType: data.amendmentType,
-        ...(data.description !== undefined && { description: data.description }),
-        ...(data.signedAt !== undefined && { signedAt: new Date(data.signedAt) }),
-        ...(data.effectiveDate !== undefined && {
-          effectiveDate: new Date(data.effectiveDate),
-        }),
-        ...(data.notes !== undefined && { notes: data.notes }),
-      },
-    });
+const amendmentInclude = {
+  adjusts: {
+    orderBy: [{ createdAt: "asc" as const }, { id: "asc" as const }],
   },
+  documents: {
+    orderBy: [{ uploadedAt: "desc" as const }, { createdAt: "desc" as const }],
+  },
+} satisfies Prisma.AmendmentInclude;
+
+export const contractAmendmentRepository = {
+  amendmentInclude,
 
   async findAllByContractId(contractId: string) {
-    return prisma.contractAmendment.findMany({
+    return prisma.amendment.findMany({
       where: { contractId },
-      orderBy: [{ amendmentNumber: "desc" }],
+      include: amendmentInclude,
+      orderBy: [{ amendmentNumber: "desc" }, { createdAt: "desc" }],
     });
   },
 
   async findById(id: string) {
-    return prisma.contractAmendment.findUnique({
+    return prisma.amendment.findUnique({
       where: { id },
+      include: amendmentInclude,
     });
   },
 
@@ -39,34 +35,44 @@ export const contractAmendmentRepository = {
     contractId: string,
     amendmentNumber: number,
   ) {
-    return prisma.contractAmendment.findUnique({
+    return prisma.amendment.findUnique({
       where: {
         contractId_amendmentNumber: {
           contractId,
           amendmentNumber,
         },
       },
+      include: amendmentInclude,
     });
   },
 
-  async update(id: string, data: UpdateContractAmendmentInput) {
-    return prisma.contractAmendment.update({
+  async updateMetadata(id: string, data: UpdateContractAmendmentInput) {
+    return prisma.amendment.update({
       where: { id },
       data: {
         ...(data.amendmentNumber !== undefined && {
           amendmentNumber: data.amendmentNumber,
         }),
-        ...(data.title !== undefined && { title: data.title }),
-        ...(data.description !== undefined && { description: data.description }),
-        ...(data.amendmentType !== undefined && {
-          amendmentType: data.amendmentType,
+        ...(data.title !== undefined && {
+          title: data.title,
         }),
-        ...(data.signedAt !== undefined && { signedAt: new Date(data.signedAt) }),
+        ...(data.type !== undefined && {
+          type: data.type,
+        }),
         ...(data.effectiveDate !== undefined && {
           effectiveDate: new Date(data.effectiveDate),
         }),
-        ...(data.notes !== undefined && { notes: data.notes }),
+        ...(data.signatureDate !== undefined && {
+          signatureDate: new Date(data.signatureDate),
+        }),
+        ...(data.description !== undefined && {
+          description: data.description,
+        }),
+        ...(data.notes !== undefined && {
+          notes: data.notes,
+        }),
       },
+      include: amendmentInclude,
     });
   },
 };

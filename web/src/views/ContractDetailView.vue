@@ -55,16 +55,41 @@ type ContractProductLink = {
 type ContractAmendment = {
   id: string;
   amendmentNumber: number;
-  title: string;
+  title?: string | null;
   description?: string | null;
   amendmentType: string;
   signedAt?: string | null;
   effectiveDate?: string | null;
   notes?: string | null;
+  adjusts: AmendmentAdjust[];
+};
+type AmendmentApiResponse = {
+  id: string;
+  amendmentNumber: number;
+  title?: string | null;
+  description?: string | null;
+  type: string;
+  signatureDate?: string | null;
+  effectiveDate: string;
+  notes?: string | null;
+  adjusts: AmendmentAdjust[];
+};
+type AmendmentAdjust = {
+  id?: string;
+  adjustType: string;
+  previousValue?: string | number | boolean | null;
+  newValue?: string | number | boolean | null;
+  notes?: string | null;
+};
+type AmendmentAdjustDraft = {
+  adjustType: string;
+  previousValue: string;
+  newValue: string;
+  notes: string;
 };
 type DocumentItem = {
   id: string;
-  contractAmendmentId?: string | null;
+  amendmentId?: string | null;
   fileUrl: string;
   fileName: string;
   type: string;
@@ -145,11 +170,20 @@ const amendmentDraft = reactive({
   amendmentNumber: 1,
   title: "",
   description: "",
-  amendmentType: "PRAZO",
+  amendmentType: "TERM_CHANGE",
   signedAt: "",
   effectiveDate: "",
   notes: "",
 });
+
+const amendmentAdjustDrafts = ref<AmendmentAdjustDraft[]>([
+  {
+    adjustType: "END_DATE",
+    previousValue: "",
+    newValue: "",
+    notes: "",
+  },
+]);
 
 const documentDraft = reactive({
   fileUrl: "",
@@ -223,6 +257,83 @@ function resetQuickProductDraft() {
   quickProductDraft.notes = "";
 }
 
+function resetAmendmentDraft() {
+  amendmentDraft.title = "";
+  amendmentDraft.description = "";
+  amendmentDraft.amendmentType = "TERM_CHANGE";
+  amendmentDraft.signedAt = "";
+  amendmentDraft.effectiveDate = "";
+  amendmentDraft.notes = "";
+  amendmentAdjustDrafts.value = [
+    {
+      adjustType: "END_DATE",
+      previousValue: "",
+      newValue: "",
+      notes: "",
+    },
+  ];
+}
+
+function amendmentAdjustInputKind(adjustType: string) {
+  if (
+    adjustType === "START_DATE" ||
+    adjustType === "END_DATE" ||
+    adjustType === "TERMINATION_DATE"
+  ) {
+    return "date";
+  }
+
+  if (adjustType === "CURRENT_VALUE") {
+    return "number";
+  }
+
+  if (adjustType === "STATUS") {
+    return "status";
+  }
+
+  if (adjustType === "AUTO_RENEWAL") {
+    return "boolean";
+  }
+
+  return "text";
+}
+
+function normalizeAdjustValue(adjustType: string, value: string) {
+  if (!value.trim()) {
+    return undefined;
+  }
+
+  const inputKind = amendmentAdjustInputKind(adjustType);
+
+  if (inputKind === "date") {
+    return toIsoDateStartOfDay(value);
+  }
+
+  if (inputKind === "number") {
+    return Number(value);
+  }
+
+  if (inputKind === "boolean") {
+    return value === "true";
+  }
+
+  return value;
+}
+
+function normalizeAmendment(amendment: AmendmentApiResponse): ContractAmendment {
+  return {
+    id: amendment.id,
+    amendmentNumber: amendment.amendmentNumber,
+    title: amendment.title,
+    description: amendment.description,
+    amendmentType: amendment.type,
+    signedAt: amendment.signatureDate,
+    effectiveDate: amendment.effectiveDate,
+    notes: amendment.notes,
+    adjusts: amendment.adjusts ?? [],
+  };
+}
+
 function toggleQuickPartnerCreate() {
   isQuickCreatePartnerOpen.value = !isQuickCreatePartnerOpen.value;
   quickPartnerFeedback.value = "";
@@ -262,14 +373,14 @@ async function loadDetail() {
         apiRequest<Contract>(`/contracts/${contractId.value}`, { token: auth.accessToken }),
         apiRequest<ContractParty[]>(`/contracts/${contractId.value}/parties`, { token: auth.accessToken }),
         apiRequest<ContractProductLink[]>(`/contracts/${contractId.value}/products`, { token: auth.accessToken }),
-        apiRequest<ContractAmendment[]>(`/contracts/${contractId.value}/amendments`, { token: auth.accessToken }),
+        apiRequest<AmendmentApiResponse[]>(`/contracts/${contractId.value}/amendments`, { token: auth.accessToken }),
         apiRequest<DocumentItem[]>(`/contracts/${contractId.value}/documents`, { token: auth.accessToken }),
       ]);
 
     contract.value = loadedContract;
     parties.value = loadedParties;
     productLinks.value = loadedProducts;
-    amendments.value = loadedAmendments;
+    amendments.value = loadedAmendments.map(normalizeAmendment);
     documents.value = loadedDocuments;
     amendmentDocuments.value = {};
     hasLoadedAmendmentDocuments.value = false;
@@ -277,6 +388,7 @@ async function loadDetail() {
       loadedAmendments.length > 0
         ? Math.max(...loadedAmendments.map((item) => item.amendmentNumber)) + 1
         : 1;
+    resetAmendmentDraft();
     loadedAmendments.forEach((amendment) => ensureAmendmentDraft(amendment.id));
   } catch (error) {
     setFeedback(
@@ -546,29 +658,38 @@ async function createAmendment() {
   if (!auth.accessToken || !canEdit.value) return;
   submitting.amendment = true;
   try {
-    const created = await apiRequest<ContractAmendment>(`/contracts/${contractId.value}/amendments`, {
+    const adjustsPayload = amendmentAdjustDrafts.value
+      .map((adjust) => ({
+        adjustType: adjust.adjustType,
+        previousValue: normalizeAdjustValue(adjust.adjustType, adjust.previousValue),
+        newValue: normalizeAdjustValue(adjust.adjustType, adjust.newValue),
+        notes: adjust.notes.trim() || undefined,
+      }))
+      .filter(
+        (adjust) =>
+          adjust.previousValue !== undefined || adjust.newValue !== undefined,
+      );
+
+    const created = await apiRequest<AmendmentApiResponse>(`/contracts/${contractId.value}/amendments`, {
       method: "POST",
       token: auth.accessToken,
       body: {
         amendmentNumber: Number(amendmentDraft.amendmentNumber),
-        title: amendmentDraft.title,
-        description: amendmentDraft.description || undefined,
-        amendmentType: amendmentDraft.amendmentType,
-        signedAt: toIsoDateStartOfDay(amendmentDraft.signedAt),
+        title: amendmentDraft.title || undefined,
+        description: amendmentDraft.description,
+        type: amendmentDraft.amendmentType,
+        signatureDate: toIsoDateStartOfDay(amendmentDraft.signedAt),
         effectiveDate: toIsoDateStartOfDay(amendmentDraft.effectiveDate),
         notes: amendmentDraft.notes || undefined,
+        adjusts: adjustsPayload,
       },
     });
-    amendments.value = [created, ...amendments.value];
-    amendmentDocuments.value = { ...amendmentDocuments.value, [created.id]: [] };
-    ensureAmendmentDraft(created.id);
-    amendmentDraft.amendmentNumber = created.amendmentNumber + 1;
-    amendmentDraft.title = "";
-    amendmentDraft.description = "";
-    amendmentDraft.amendmentType = "PRAZO";
-    amendmentDraft.signedAt = "";
-    amendmentDraft.effectiveDate = "";
-    amendmentDraft.notes = "";
+    const normalizedCreated = normalizeAmendment(created);
+    amendments.value = [normalizedCreated, ...amendments.value];
+    amendmentDocuments.value = { ...amendmentDocuments.value, [normalizedCreated.id]: [] };
+    ensureAmendmentDraft(normalizedCreated.id);
+    amendmentDraft.amendmentNumber = normalizedCreated.amendmentNumber + 1;
+    resetAmendmentDraft();
     setFeedback("Aditivo cadastrado com sucesso.");
   } catch (error) {
     setFeedback(error instanceof ApiError ? error.message : "Não foi possível cadastrar o aditivo.", "error");

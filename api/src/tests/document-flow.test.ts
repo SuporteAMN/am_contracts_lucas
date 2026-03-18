@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import bcrypt from "bcrypt";
 import request from "supertest";
 import {
-  ContractAmendmentType,
+  AmendmentType,
   ContractStatus,
   ContractType,
   Role,
@@ -41,12 +41,14 @@ test("document flow for contract and amendment", async (t) => {
     },
   });
 
-  const amendment = await prisma.contractAmendment.create({
+  const amendment = await prisma.amendment.create({
     data: {
       contractId: contract.id,
       amendmentNumber: 1,
       title: "Primeiro termo aditivo",
-      amendmentType: ContractAmendmentType.PRAZO,
+      type: AmendmentType.TERM_CHANGE,
+      effectiveDate: new Date("2026-06-01T00:00:00.000Z"),
+      description: "Prorrogação do prazo contratual.",
     },
   });
 
@@ -109,7 +111,7 @@ test("document flow for contract and amendment", async (t) => {
 
   assert.equal(contractDocumentResponse.status, 201);
   assert.equal(contractDocumentResponse.body.contractId, contract.id);
-  assert.equal(contractDocumentResponse.body.contractAmendmentId, null);
+  assert.equal(contractDocumentResponse.body.amendmentId, null);
 
   const amendmentDocumentResponse = await request(app)
     .post(`/contracts/${contract.id}/amendments/${amendment.id}/documents`)
@@ -124,7 +126,7 @@ test("document flow for contract and amendment", async (t) => {
 
   assert.equal(amendmentDocumentResponse.status, 201);
   assert.equal(
-    amendmentDocumentResponse.body.contractAmendmentId,
+    amendmentDocumentResponse.body.amendmentId,
     amendment.id,
   );
   assert.equal(amendmentDocumentResponse.body.status, "ACTIVE");

@@ -7,6 +7,7 @@ import contractPartyRoutes from "../ContractParty/contractPartyRoutes.js";
 import contractProductRoutes from "../ContractProduct/contractProductRoutes.js";
 import contractAmendmentRoutes from "../ContractAmendment/contractAmendmentRoutes.js";
 import documentRoutes from "../Document/documentRoutes.js";
+import contractEventRoutes from "../ContractEvent/contractEventRoutes.js";
 
 const contractRoutes = Router();
 
@@ -40,5 +41,8 @@ contractRoutes.use("/:id/documents", documentRoutes);
 
 // Rotas para ContractAmendment, aninhadas dentro de Contract
 contractRoutes.use("/:id/amendments", contractAmendmentRoutes);
+
+// Rotas para ContractEvent, aninhadas dentro de Contract
+contractRoutes.use("/:id/events", contractEventRoutes);
 
 export default contractRoutes;

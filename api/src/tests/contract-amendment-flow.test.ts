@@ -1,0 +1,225 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import bcrypt from "bcrypt";
+import request from "supertest";
+import {
+  AmendmentType,
+  ContractEventType,
+  PartnerType,
+  Role,
+} from "../generated/prisma/enums.js";
+import { prisma } from "../config/prisma.js";
+import { app } from "../app.js";
+
+const editorEmail = `editor.amendments.${Date.now()}@contracts.local`;
+const editorPassword = "Editor@123";
+const contractNumber = `CT-${Date.now()}`;
+const institutionalPartnerName = "Associação Abrigo do Marinheiro - AMN";
+
+test("contract amendment flow applies structured adjusts and records events", async (t) => {
+  const passwordHash = await bcrypt.hash(editorPassword, 10);
+
+  const editor = await prisma.user.create({
+    data: {
+      name: "Editor Amendments",
+      email: editorEmail,
+      passwordHash,
+      role: Role.EDITOR,
+      active: true,
+      mustChangePassword: false,
+      passwordChangedAt: new Date(),
+    },
+  });
+
+  let createdInstitutionalPartner = false;
+  let institutionalPartner = await prisma.partner.findFirst({
+    where: { name: institutionalPartnerName },
+  });
+
+  if (!institutionalPartner) {
+    institutionalPartner = await prisma.partner.create({
+      data: {
+        name: institutionalPartnerName,
+        type: PartnerType.ENTIDADE,
+        active: true,
+      },
+    });
+    createdInstitutionalPartner = true;
+  }
+
+  let createdContractId: string | null = null;
+  let createdAmendmentId: string | null = null;
+  let createdContractDocumentId: string | null = null;
+  let createdAmendmentDocumentId: string | null = null;
+
+  t.after(async () => {
+    await prisma.auditLog.deleteMany({
+      where: {
+        OR: [
+          { userId: editor.id },
+          ...(createdContractId ? [{ entityId: createdContractId }] : []),
+          ...(createdAmendmentId ? [{ entityId: createdAmendmentId }] : []),
+          ...(createdContractDocumentId ? [{ entityId: createdContractDocumentId }] : []),
+          ...(createdAmendmentDocumentId ? [{ entityId: createdAmendmentDocumentId }] : []),
+        ],
+      },
+    });
+
+    if (createdContractId) {
+      await prisma.contract.deleteMany({
+        where: { id: createdContractId },
+      });
+    }
+
+    await prisma.user.deleteMany({
+      where: { id: editor.id },
+    });
+
+    if (createdInstitutionalPartner) {
+      await prisma.partner.deleteMany({
+        where: { id: institutionalPartner!.id },
+      });
+    }
+
+    await prisma.$disconnect();
+  });
+
+  const loginResponse = await request(app).post("/auth/login").send({
+    email: editorEmail,
+    password: editorPassword,
+  });
+
+  assert.equal(loginResponse.status, 200);
+  const editorToken = loginResponse.body.accessToken as string;
+
+  const contractResponse = await request(app)
+    .post("/contracts")
+    .set("Authorization", `Bearer ${editorToken}`)
+    .send({
+      contractNumber,
+      title: "Contrato institucional com aditivo",
+      description: "Contrato principal para validar o fluxo de aditivos.",
+      contractType: "PRINCIPAL",
+      startDate: "2026-01-01T00:00:00.000Z",
+      endDate: "2026-12-31T00:00:00.000Z",
+      currentValue: 100000,
+      signatureDate: "2026-01-01T00:00:00.000Z",
+      notes: "Contrato inicial do fluxo de testes.",
+    });
+
+  assert.equal(contractResponse.status, 201);
+  createdContractId = contractResponse.body.id;
+
+  const partiesResponse = await request(app)
+    .get(`/contracts/${createdContractId}/parties`)
+    .set("Authorization", `Bearer ${editorToken}`);
+
+  assert.equal(partiesResponse.status, 200);
+  assert.equal(partiesResponse.body.length, 1);
+  assert.equal(partiesResponse.body[0].partner.name, institutionalPartnerName);
+  assert.equal(partiesResponse.body[0].role, "CONTRATANTE");
+  assert.equal(partiesResponse.body[0].isPrimary, true);
+  assert.equal(partiesResponse.body[0].signOrder, 1);
+
+  const contractDocumentResponse = await request(app)
+    .post(`/contracts/${createdContractId}/documents`)
+    .set("Authorization", `Bearer ${editorToken}`)
+    .send({
+      fileUrl: "https://files.example.com/contrato-original.pdf",
+      fileName: "contrato-original.pdf",
+      mimeType: "application/pdf",
+      type: "CONTRACT",
+      description: "Documento original do contrato",
+    });
+
+  assert.equal(contractDocumentResponse.status, 201);
+  createdContractDocumentId = contractDocumentResponse.body.id;
+
+  const amendmentResponse = await request(app)
+    .post(`/contracts/${createdContractId}/amendments`)
+    .set("Authorization", `Bearer ${editorToken}`)
+    .send({
+      amendmentNumber: 3,
+      type: AmendmentType.MIXED,
+      effectiveDate: "2026-12-15T00:00:00.000Z",
+      signatureDate: "2026-12-10T00:00:00.000Z",
+      description: "Renovação contratual com reajuste financeiro",
+      notes: "Fluxo principal de teste",
+      adjusts: [
+        {
+          adjustType: "END_DATE",
+          newValue: "2027-12-31T00:00:00.000Z",
+        },
+        {
+          adjustType: "CURRENT_VALUE",
+          newValue: 112000,
+        },
+      ],
+    });
+
+  assert.equal(amendmentResponse.status, 201);
+  createdAmendmentId = amendmentResponse.body.id;
+  assert.equal(amendmentResponse.body.adjusts.length, 2);
+
+  const updatedContractResponse = await request(app)
+    .get(`/contracts/${createdContractId}`)
+    .set("Authorization", `Bearer ${editorToken}`);
+
+  assert.equal(updatedContractResponse.status, 200);
+  assert.equal(
+    updatedContractResponse.body.endDate,
+    "2027-12-31T00:00:00.000Z",
+  );
+  assert.equal(Number(updatedContractResponse.body.currentValue), 112000);
+
+  const amendmentDocumentResponse = await request(app)
+    .post(`/contracts/${createdContractId}/amendments/${createdAmendmentId}/documents`)
+    .set("Authorization", `Bearer ${editorToken}`)
+    .send({
+      fileUrl: "https://files.example.com/aditivo-a003.pdf",
+      fileName: "aditivo-a003.pdf",
+      mimeType: "application/pdf",
+      type: "CONTRACT_AMENDMENT",
+      description: "Documento formal do aditivo A-003",
+    });
+
+  assert.equal(amendmentDocumentResponse.status, 201);
+  createdAmendmentDocumentId = amendmentDocumentResponse.body.id;
+
+  const eventsResponse = await request(app)
+    .get(`/contracts/${createdContractId}/events`)
+    .set("Authorization", `Bearer ${editorToken}`);
+
+  assert.equal(eventsResponse.status, 200);
+  assert.ok(
+    eventsResponse.body.some(
+      (event: { type: string; description: string }) =>
+        event.type === ContractEventType.CONTRACT_CREATED,
+    ),
+  );
+  assert.ok(
+    eventsResponse.body.some(
+      (event: { type: string; description: string }) =>
+        event.type === ContractEventType.AMENDMENT_CREATED,
+    ),
+  );
+  assert.ok(
+    eventsResponse.body.some(
+      (event: { type: string; description: string }) =>
+        event.type === ContractEventType.CONTRACT_RENEWED &&
+        event.description.includes("A-003"),
+    ),
+  );
+  assert.ok(
+    eventsResponse.body.some(
+      (event: { type: string; description: string }) =>
+        event.type === ContractEventType.CONTRACT_VALUE_CHANGED &&
+        event.description.includes("112000"),
+    ),
+  );
+  assert.ok(
+    eventsResponse.body.filter(
+      (event: { type: string }) => event.type === ContractEventType.DOCUMENT_ATTACHED,
+    ).length >= 2,
+  );
+});

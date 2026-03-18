@@ -64,12 +64,25 @@ export const contractPartyRoleOptions = [
 ] as const;
 
 export const contractAmendmentTypeOptions = [
-  "PRAZO",
-  "VALOR",
-  "REAJUSTE",
-  "ESCOPO",
-  "PARTES",
-  "OUTRO",
+  "RENEWAL",
+  "PRICE_ADJUSTMENT",
+  "TERM_CHANGE",
+  "SCOPE_CHANGE",
+  "TERMINATION",
+  "MIXED",
+  "OTHER",
+] as const;
+
+export const amendmentAdjustTypeOptions = [
+  "START_DATE",
+  "END_DATE",
+  "CURRENT_VALUE",
+  "STATUS",
+  "AUTO_RENEWAL",
+  "PAYMENT_TERMS",
+  "SCOPE_SUMMARY",
+  "TERMINATION_DATE",
+  "OTHER",
 ] as const;
 
 export const documentTypeOptions = [
@@ -177,12 +190,29 @@ export function labelForContractPartyRole(value: string) {
 
 export function labelForAmendmentType(value: string) {
   const labels: Record<string, string> = {
-    PRAZO: "Prazo",
-    VALOR: "Valor",
-    REAJUSTE: "Reajuste",
-    ESCOPO: "Escopo",
-    PARTES: "Partes",
-    OUTRO: "Outro",
+    RENEWAL: "Renovação",
+    PRICE_ADJUSTMENT: "Reajuste financeiro",
+    TERM_CHANGE: "Alteração de prazo",
+    SCOPE_CHANGE: "Alteração de escopo",
+    TERMINATION: "Rescisão",
+    MIXED: "Misto",
+    OTHER: "Outro",
+  };
+
+  return labels[value] ?? value;
+}
+
+export function labelForAmendmentAdjustType(value: string) {
+  const labels: Record<string, string> = {
+    START_DATE: "Data de início",
+    END_DATE: "Data de término",
+    CURRENT_VALUE: "Valor atual",
+    STATUS: "Status",
+    AUTO_RENEWAL: "Renovação automática",
+    PAYMENT_TERMS: "Condições de pagamento",
+    SCOPE_SUMMARY: "Resumo de escopo",
+    TERMINATION_DATE: "Data de rescisão",
+    OTHER: "Outro",
   };
 
   return labels[value] ?? value;

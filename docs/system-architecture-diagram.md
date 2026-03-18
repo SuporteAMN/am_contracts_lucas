@@ -33,6 +33,8 @@ flowchart LR
             ContractParty["ContractParty"]
             ContractProduct["ContractProduct"]
             Amendment["ContractAmendment"]
+            AmendmentAdjust["AmendmentAdjust"]
+            ContractEvent["ContractEvent"]
             Document["Document"]
         end
 
@@ -81,6 +83,8 @@ flowchart LR
     API --> ContractParty
     API --> ContractProduct
     API --> Amendment
+    API --> AmendmentAdjust
+    API --> ContractEvent
     API --> Document
 
     API -. documents .-> Storage

@@ -22,7 +22,8 @@
   - contracts
   - contract parties
   - contract products
-  - contract amendments
+  - contract amendments with structured adjusts
+  - contract events
   - documents
 
 ### Security and Access
@@ -69,6 +70,14 @@ implemented modules, the schema already anticipates:
 - documents
 - audit logs
 
+The contract domain is now explicitly modeled as:
+
+- contract as the main legal entity
+- amendment as the formal act of change
+- amendment adjust as the structured business effect
+- contract event as the historical contract timeline
+- document as the evidentiary record for the contract or amendment
+
 ## To-Be
 
 ### Frontend
@@ -83,7 +92,7 @@ implemented modules, the schema already anticipates:
 
 - audit trail as an enforced application concern
 - stronger contract bootstrap rules, including automatic institutional party defaults
-- renewal and amendment workflows
+- renewal and amendment workflows with structured effects and history
 - partner registry with CNPJ and address enrichment
 - financial tracking features
 - richer reporting and dashboard views

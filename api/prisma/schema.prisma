@@ -91,13 +91,46 @@ enum ContractPartyRole {
   OUTRO
 }
 
-enum ContractAmendmentType {
-  PRAZO
-  VALOR
-  REAJUSTE
-  ESCOPO
-  PARTES
-  OUTRO
+enum AmendmentType {
+  RENEWAL
+  PRICE_ADJUSTMENT
+  TERM_CHANGE
+  SCOPE_CHANGE
+  TERMINATION
+  MIXED
+  OTHER
+}
+
+enum AmendmentAdjustType {
+  START_DATE
+  END_DATE
+  CURRENT_VALUE
+  STATUS
+  AUTO_RENEWAL
+  PAYMENT_TERMS
+  SCOPE_SUMMARY
+  TERMINATION_DATE
+  OTHER
+}
+
+enum ContractEventType {
+  CONTRACT_CREATED
+  CONTRACT_UPDATED
+  AMENDMENT_CREATED
+  AMENDMENT_APPLIED
+  CONTRACT_RENEWED
+  CONTRACT_VALUE_CHANGED
+  CONTRACT_TERMINATED
+  DOCUMENT_ATTACHED
+  OTHER
+}
+
+enum ReferenceType {
+  CONTRACT
+  AMENDMENT
+  DOCUMENT
+  SYSTEM
+  OTHER
 }
 
 enum DocumentType {
@@ -130,6 +163,9 @@ enum AuditEntityType {
   PRODUCT
   PROCUREMENT_PROCESS
   CONTRACT
+  AMENDMENT
+  AMENDMENT_ADJUST
+  CONTRACT_EVENT
   CONTRACT_PARTY
   CONTRACT_PRODUCT
   CONTRACT_AMENDMENT
@@ -227,14 +263,19 @@ model ProcurementProcess {
 
 model Contract {
   id                   String         @id @default(cuid())
-  contractNumber       String         @unique
+  contractNumber       String?        @unique
   title                String
   description          String?
+  signatureDate        DateTime?
   contractType         ContractType
   startDate            DateTime
   endDate              DateTime
+  currentValue         Decimal?       @db.Decimal(14, 2)
   status               ContractStatus @default(ATIVO)
   statusReason         String?
+  autoRenewal          Boolean?
+  paymentTerms         String?
+  scopeSummary         String?
   terminatedAt         DateTime?
   procurementProcessId String?
   parentContractId     String?
@@ -249,7 +290,8 @@ model Contract {
   parties    ContractParty[]
   products   ContractProduct[]
   documents  Document[]
-  amendments ContractAmendment[]
+  amendments Amendment[]
+  events     ContractEvent[]
 
   @@index([procurementProcessId])
   @@index([contractType])
@@ -293,32 +335,67 @@ model ContractProduct {
   @@map("contract_products")
 }
 
-model ContractAmendment {
+model Amendment {
   id              String                @id @default(cuid())
   contractId      String
   amendmentNumber Int
-  title           String
-  description     String?
-  amendmentType   ContractAmendmentType
-  signedAt        DateTime?
-  effectiveDate   DateTime?
+  title           String?
+  type            AmendmentType        @map("amendmentType")
+  effectiveDate   DateTime
+  signatureDate   DateTime?            @map("signedAt")
+  description     String
   notes           String?
   createdAt       DateTime              @default(now())
   updatedAt       DateTime              @updatedAt
 
-  contract  Contract   @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  contract  Contract          @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  adjusts   AmendmentAdjust[]
   documents Document[]
 
   @@unique([contractId, amendmentNumber])
   @@index([contractId])
-  @@index([amendmentType])
+  @@index([type])
   @@map("contract_amendments")
+}
+
+model AmendmentAdjust {
+  id            String              @id @default(cuid())
+  amendmentId   String
+  adjustType    AmendmentAdjustType
+  previousValue Json?
+  newValue      Json?
+  notes         String?
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+
+  amendment Amendment @relation(fields: [amendmentId], references: [id], onDelete: Cascade)
+
+  @@index([amendmentId])
+  @@index([adjustType])
+  @@map("amendment_adjusts")
+}
+
+model ContractEvent {
+  id            String            @id @default(cuid())
+  contractId    String
+  type          ContractEventType
+  referenceType ReferenceType
+  referenceId   String?
+  description   String
+  createdAt     DateTime          @default(now())
+
+  contract Contract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+
+  @@index([contractId, createdAt])
+  @@index([type])
+  @@index([referenceType, referenceId])
+  @@map("contract_events")
 }
 
 model Document {
   id                   String         @id @default(cuid())
   contractId           String
-  contractAmendmentId  String?
+  amendmentId          String?        @map("contractAmendmentId")
   replacedByDocumentId String?
   fileUrl              String
   fileName             String
@@ -332,13 +409,13 @@ model Document {
   updatedAt            DateTime       @updatedAt
 
   contract          Contract           @relation(fields: [contractId], references: [id], onDelete: Cascade)
-  contractAmendment ContractAmendment? @relation(fields: [contractAmendmentId], references: [id], onDelete: SetNull)
+  amendment         Amendment?         @relation(fields: [amendmentId], references: [id], onDelete: SetNull)
   uploadedBy        User               @relation(fields: [uploadedByUserId], references: [id], onDelete: Restrict)
   replacedBy        Document?          @relation("DocumentReplacement", fields: [replacedByDocumentId], references: [id], onDelete: SetNull)
   previousVersions  Document[]         @relation("DocumentReplacement")
 
   @@index([contractId])
-  @@index([contractAmendmentId])
+  @@index([amendmentId])
   @@index([uploadedByUserId])
   @@index([type])
   @@index([status])

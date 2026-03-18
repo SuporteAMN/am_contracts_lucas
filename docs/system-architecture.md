@@ -43,6 +43,7 @@ Recently implemented and now part of the architecture:
 
 - `ProcurementProcess`
 - `ContractAmendment`
+- `ContractEvent`
 
 Cross-cutting backend areas:
 
@@ -63,7 +64,9 @@ already supports:
 - contracts
 - contract parties
 - contract products
-- contract amendments
+- amendments
+- amendment adjusts
+- contract events
 - documents
 - audit logs
 
@@ -109,6 +112,14 @@ The frontend already implements:
 - contextual quick-create flows for procurement processes, partners, and services
 - AMN-centered branding with AdMirabilis product signature
 
+The contract module now follows a non-versioned legal model:
+
+- the original contract remains the main entity
+- formal changes happen through amendments
+- structured amendment effects are represented by amendment adjusts
+- historical domain traceability is stored in contract events
+- documents may belong either to the original contract or to a specific amendment
+
 The current frontend strategy is iterative delivery, with additional business
 screens being added on top of the backend modules already available.
 
@@ -139,6 +150,7 @@ Expected future capabilities include:
 - Good fit for iterative delivery by sprint
 - Low initial operational complexity
 - Strong basis for future CLM-style expansion
+- contract-centered auditability without forcing synthetic contract versioning
 
 ## Main Gaps
 

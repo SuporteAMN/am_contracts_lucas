@@ -1,4 +1,5 @@
 import { prisma } from "../../config/prisma.js";
+import { Prisma } from "../../generated/prisma/client.js";
 import {
   ContractPartyRole,
   ContractStatus,
@@ -9,11 +10,16 @@ type CreateContractData = {
   contractNumber: string;
   title: string;
   description?: string;
+  signatureDate?: Date;
   contractType: ContractType;
   startDate: Date;
   endDate: Date;
+  currentValue?: number;
   status?: ContractStatus;
   statusReason?: string;
+  autoRenewal?: boolean;
+  paymentTerms?: string;
+  scopeSummary?: string;
   terminatedAt?: Date;
   procurementProcessId?: string;
   parentContractId?: string;
@@ -24,16 +30,25 @@ type UpdateContractData = {
   contractNumber?: string;
   title?: string;
   description?: string;
+  signatureDate?: Date;
   contractType?: ContractType;
   startDate?: Date;
   endDate?: Date;
+  currentValue?: number;
   status?: ContractStatus;
   statusReason?: string;
+  autoRenewal?: boolean;
+  paymentTerms?: string;
+  scopeSummary?: string;
   terminatedAt?: Date;
   procurementProcessId?: string | null;
   parentContractId?: string | null;
   notes?: string;
 };
+
+function mapCurrentValue(currentValue: number) {
+  return new Prisma.Decimal(currentValue);
+}
 
 export const contractRepository = {
   async findDefaultContractingPartner() {
@@ -51,35 +66,35 @@ export const contractRepository = {
   },
 
   async create(data: CreateContractData) {
+    const createData: Prisma.ContractUncheckedCreateInput = {
+      contractNumber: data.contractNumber,
+      title: data.title,
+      contractType: data.contractType,
+      startDate: data.startDate,
+      endDate: data.endDate,
+    };
+
+    if (data.description !== undefined) createData.description = data.description;
+    if (data.signatureDate !== undefined) createData.signatureDate = data.signatureDate;
+    if (data.currentValue !== undefined) {
+      createData.currentValue = mapCurrentValue(data.currentValue);
+    }
+    if (data.status !== undefined) createData.status = data.status;
+    if (data.statusReason !== undefined) createData.statusReason = data.statusReason;
+    if (data.autoRenewal !== undefined) createData.autoRenewal = data.autoRenewal;
+    if (data.paymentTerms !== undefined) createData.paymentTerms = data.paymentTerms;
+    if (data.scopeSummary !== undefined) createData.scopeSummary = data.scopeSummary;
+    if (data.terminatedAt !== undefined) createData.terminatedAt = data.terminatedAt;
+    if (data.procurementProcessId !== undefined) {
+      createData.procurementProcessId = data.procurementProcessId;
+    }
+    if (data.parentContractId !== undefined) {
+      createData.parentContractId = data.parentContractId;
+    }
+    if (data.notes !== undefined) createData.notes = data.notes;
+
     return prisma.contract.create({
-      data: {
-        contractNumber: data.contractNumber,
-        title: data.title,
-        contractType: data.contractType,
-        startDate: data.startDate,
-        endDate: data.endDate,
-        ...(data.description !== undefined && {
-          description: data.description,
-        }),
-        ...(data.status !== undefined && {
-          status: data.status,
-        }),
-        ...(data.statusReason !== undefined && {
-          statusReason: data.statusReason,
-        }),
-        ...(data.terminatedAt !== undefined && {
-          terminatedAt: data.terminatedAt,
-        }),
-        ...(data.procurementProcessId !== undefined && {
-          procurementProcessId: data.procurementProcessId,
-        }),
-        ...(data.parentContractId !== undefined && {
-          parentContractId: data.parentContractId,
-        }),
-        ...(data.notes !== undefined && {
-          notes: data.notes,
-        }),
-      },
+      data: createData,
     });
   },
 
@@ -88,35 +103,35 @@ export const contractRepository = {
     defaultPartnerId: string,
   ) {
     return prisma.$transaction(async (tx) => {
+      const createData: Prisma.ContractUncheckedCreateInput = {
+        contractNumber: data.contractNumber,
+        title: data.title,
+        contractType: data.contractType,
+        startDate: data.startDate,
+        endDate: data.endDate,
+      };
+
+      if (data.description !== undefined) createData.description = data.description;
+      if (data.signatureDate !== undefined) createData.signatureDate = data.signatureDate;
+      if (data.currentValue !== undefined) {
+        createData.currentValue = mapCurrentValue(data.currentValue);
+      }
+      if (data.status !== undefined) createData.status = data.status;
+      if (data.statusReason !== undefined) createData.statusReason = data.statusReason;
+      if (data.autoRenewal !== undefined) createData.autoRenewal = data.autoRenewal;
+      if (data.paymentTerms !== undefined) createData.paymentTerms = data.paymentTerms;
+      if (data.scopeSummary !== undefined) createData.scopeSummary = data.scopeSummary;
+      if (data.terminatedAt !== undefined) createData.terminatedAt = data.terminatedAt;
+      if (data.procurementProcessId !== undefined) {
+        createData.procurementProcessId = data.procurementProcessId;
+      }
+      if (data.parentContractId !== undefined) {
+        createData.parentContractId = data.parentContractId;
+      }
+      if (data.notes !== undefined) createData.notes = data.notes;
+
       const contract = await tx.contract.create({
-        data: {
-          contractNumber: data.contractNumber,
-          title: data.title,
-          contractType: data.contractType,
-          startDate: data.startDate,
-          endDate: data.endDate,
-          ...(data.description !== undefined && {
-            description: data.description,
-          }),
-          ...(data.status !== undefined && {
-            status: data.status,
-          }),
-          ...(data.statusReason !== undefined && {
-            statusReason: data.statusReason,
-          }),
-          ...(data.terminatedAt !== undefined && {
-            terminatedAt: data.terminatedAt,
-          }),
-          ...(data.procurementProcessId !== undefined && {
-            procurementProcessId: data.procurementProcessId,
-          }),
-          ...(data.parentContractId !== undefined && {
-            parentContractId: data.parentContractId,
-          }),
-          ...(data.notes !== undefined && {
-            notes: data.notes,
-          }),
-        },
+        data: createData,
       });
 
       await tx.contractParty.create({
@@ -160,46 +175,35 @@ export const contractRepository = {
   },
 
   async update(id: string, data: UpdateContractData) {
+    const updateData: Prisma.ContractUncheckedUpdateInput = {};
+
+    if (data.contractNumber !== undefined) updateData.contractNumber = data.contractNumber;
+    if (data.title !== undefined) updateData.title = data.title;
+    if (data.description !== undefined) updateData.description = data.description;
+    if (data.signatureDate !== undefined) updateData.signatureDate = data.signatureDate;
+    if (data.contractType !== undefined) updateData.contractType = data.contractType;
+    if (data.startDate !== undefined) updateData.startDate = data.startDate;
+    if (data.endDate !== undefined) updateData.endDate = data.endDate;
+    if (data.currentValue !== undefined) {
+      updateData.currentValue = mapCurrentValue(data.currentValue);
+    }
+    if (data.status !== undefined) updateData.status = data.status;
+    if (data.statusReason !== undefined) updateData.statusReason = data.statusReason;
+    if (data.autoRenewal !== undefined) updateData.autoRenewal = data.autoRenewal;
+    if (data.paymentTerms !== undefined) updateData.paymentTerms = data.paymentTerms;
+    if (data.scopeSummary !== undefined) updateData.scopeSummary = data.scopeSummary;
+    if (data.terminatedAt !== undefined) updateData.terminatedAt = data.terminatedAt;
+    if (data.procurementProcessId !== undefined) {
+      updateData.procurementProcessId = data.procurementProcessId;
+    }
+    if (data.parentContractId !== undefined) {
+      updateData.parentContractId = data.parentContractId;
+    }
+    if (data.notes !== undefined) updateData.notes = data.notes;
+
     return prisma.contract.update({
       where: { id },
-      data: {
-        ...(data.contractNumber !== undefined && {
-          contractNumber: data.contractNumber,
-        }),
-        ...(data.title !== undefined && {
-          title: data.title,
-        }),
-        ...(data.description !== undefined && {
-          description: data.description,
-        }),
-        ...(data.contractType !== undefined && {
-          contractType: data.contractType,
-        }),
-        ...(data.startDate !== undefined && {
-          startDate: data.startDate,
-        }),
-        ...(data.endDate !== undefined && {
-          endDate: data.endDate,
-        }),
-        ...(data.status !== undefined && {
-          status: data.status,
-        }),
-        ...(data.statusReason !== undefined && {
-          statusReason: data.statusReason,
-        }),
-        ...(data.terminatedAt !== undefined && {
-          terminatedAt: data.terminatedAt,
-        }),
-        ...(data.procurementProcessId !== undefined && {
-          procurementProcessId: data.procurementProcessId,
-        }),
-        ...(data.parentContractId !== undefined && {
-          parentContractId: data.parentContractId,
-        }),
-        ...(data.notes !== undefined && {
-          notes: data.notes,
-        }),
-      },
+      data: updateData,
     });
   },
 };

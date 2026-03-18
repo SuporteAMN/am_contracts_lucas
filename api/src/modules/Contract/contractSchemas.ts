@@ -12,6 +12,11 @@ export const createContractSchema = z.object({
 
   description: z.string().trim().optional(),
 
+  signatureDate: z
+    .string()
+    .datetime({ message: "signatureDate must be a valid ISO datetime string" })
+    .optional(),
+
   contractType: z.nativeEnum(ContractType),
 
   startDate: z
@@ -21,6 +26,8 @@ export const createContractSchema = z.object({
   endDate: z
     .string()
     .datetime({ message: "endDate must be a valid ISO datetime string" }),
+
+  currentValue: z.number().finite().nonnegative().optional(),
 
   status: z.nativeEnum(ContractStatus).optional(),
 
@@ -35,6 +42,12 @@ export const createContractSchema = z.object({
 
   parentContractId: z.string().cuid("Invalid parent contract id").optional(),
 
+  autoRenewal: z.boolean().optional(),
+
+  paymentTerms: z.string().trim().optional(),
+
+  scopeSummary: z.string().trim().optional(),
+
   notes: z.string().trim().optional(),
 });
 
@@ -42,6 +55,11 @@ export const updateContractSchema = z.object({
   title: z.string().trim().min(1, "title cannot be empty").optional(),
 
   description: z.string().trim().optional(),
+
+  signatureDate: z
+    .string()
+    .datetime({ message: "signatureDate must be a valid ISO datetime string" })
+    .optional(),
 
   contractType: z.nativeEnum(ContractType).optional(),
 
@@ -55,6 +73,8 @@ export const updateContractSchema = z.object({
     .datetime({ message: "endDate must be a valid ISO datetime string" })
     .optional(),
 
+  currentValue: z.number().finite().nonnegative().optional(),
+
   status: z.nativeEnum(ContractStatus).optional(),
 
   statusReason: z.string().trim().optional(),
@@ -67,6 +87,12 @@ export const updateContractSchema = z.object({
   procurementProcessId: z.string().trim().min(1).optional(),
 
   parentContractId: z.string().cuid("Invalid parent contract id").optional(),
+
+  autoRenewal: z.boolean().optional(),
+
+  paymentTerms: z.string().trim().optional(),
+
+  scopeSummary: z.string().trim().optional(),
 
   notes: z.string().trim().optional(),
 });

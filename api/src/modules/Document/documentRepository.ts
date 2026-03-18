@@ -6,7 +6,7 @@ import type {
 } from "./documentSchemas.js";
 
 const documentInclude = {
-  contractAmendment: true,
+  amendment: true,
   uploadedBy: {
     select: {
       id: true,
@@ -21,7 +21,7 @@ const documentInclude = {
 
 type CreateDocumentData = CreateDocumentInput & {
   contractId: string;
-  contractAmendmentId?: string;
+  amendmentId?: string;
   uploadedByUserId: string;
 };
 
@@ -46,11 +46,11 @@ export const documentRepository = {
     });
   },
 
-  async findAllByAmendmentId(contractId: string, contractAmendmentId: string) {
+  async findAllByAmendmentId(contractId: string, amendmentId: string) {
     return prisma.document.findMany({
       where: {
         contractId,
-        contractAmendmentId,
+        amendmentId,
         status: {
           not: DocumentStatus.DELETED,
         },
@@ -60,10 +60,10 @@ export const documentRepository = {
     });
   },
 
-  async findActiveAmendmentMainDocument(contractAmendmentId: string) {
+  async findActiveAmendmentMainDocument(amendmentId: string) {
     return prisma.document.findFirst({
       where: {
-        contractAmendmentId,
+        amendmentId,
         type: DocumentType.CONTRACT_AMENDMENT,
         status: DocumentStatus.ACTIVE,
       },
@@ -79,8 +79,8 @@ export const documentRepository = {
         mimeType: data.mimeType,
         type: data.type,
         uploadedByUserId: data.uploadedByUserId,
-        ...(data.contractAmendmentId !== undefined && {
-          contractAmendmentId: data.contractAmendmentId,
+        ...(data.amendmentId !== undefined && {
+          amendmentId: data.amendmentId,
         }),
         ...(data.description !== undefined && { description: data.description }),
       },
@@ -128,8 +128,8 @@ export const documentRepository = {
       const nextDocument = await tx.document.create({
         data: {
           contractId: currentDocument.contractId,
-          ...(currentDocument.contractAmendmentId !== null && {
-            contractAmendmentId: currentDocument.contractAmendmentId,
+          ...(currentDocument.amendmentId !== null && {
+            amendmentId: currentDocument.amendmentId,
           }),
           fileUrl: data.fileUrl,
           fileName: data.fileName,
