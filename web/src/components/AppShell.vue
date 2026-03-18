@@ -116,21 +116,13 @@ async function handleLogout() {
         </section>
       </nav>
 
-      <section class="shell__spotlight">
-        <p class="shell__spotlight-label">Momento do produto</p>
-        <strong>MVP operacional em consolidação guiada pelo uso</strong>
-        <span>
-          Contratos, certames, catálogos, usuários e auditoria já convivem no
-          mesmo shell.
-        </span>
-      </section>
     </aside>
 
     <main class="shell__content">
       <header class="shell__header">
         <div>
-          <p class="shell__eyebrow">Painel interno AMN</p>
-          <h2 class="shell__headline">AdMirabilis Contracts em operação assistida</h2>
+          <p class="shell__eyebrow">Painel interno</p>
+          <h2 class="shell__headline">Base contratual, vencimentos e atividade recente</h2>
         </div>
 
         <div class="shell__profile">

@@ -130,6 +130,7 @@ a {
   letter-spacing: 0.18em;
   font-size: 0.74rem;
   font-weight: 700;
+  color: rgba(18, 49, 87, 0.72);
 }
 
 .auth-hero h1,
@@ -708,6 +709,10 @@ a {
   margin-top: 1rem;
 }
 
+.summary-grid--dashboard {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
 .summary-card,
 .panel-card {
   padding: 1.4rem;
@@ -719,6 +724,12 @@ a {
   gap: 0.7rem;
 }
 
+.summary-card h4 {
+  min-height: calc(1.25em * 2);
+  display: flex;
+  align-items: flex-start;
+}
+
 .summary-card--loading {
   opacity: 0.84;
 }
@@ -726,7 +737,7 @@ a {
 .summary-card__link,
 .dashboard-card-link {
   width: fit-content;
-  margin-top: 0.35rem;
+  margin-top: auto;
   color: var(--navy-700);
   font-size: 0.92rem;
   font-weight: 700;
@@ -743,11 +754,105 @@ a {
   margin-top: 1rem;
 }
 
+.dashboard-inline-link {
+  color: var(--navy-800);
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.dashboard-inline-link--title {
+  white-space: normal;
+}
+
+.dashboard-inline-link:hover {
+  color: var(--navy-950);
+  text-decoration: underline;
+}
+
 .content-grid {
   margin-top: 1rem;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 1rem;
+}
+
+.dashboard-main-grid {
+  margin-top: 1rem;
+  display: grid;
+  grid-template-columns: 1.4fr 0.9fr;
+  gap: 1rem;
+}
+
+.dashboard-operational-grid {
+  margin-top: 1rem;
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr;
+  gap: 1.4rem;
+  align-items: start;
+}
+
+.dashboard-operational-block {
+  min-width: 0;
+}
+
+.dashboard-operational-block + .dashboard-operational-block {
+  padding-left: 1.4rem;
+  border-left: 1px solid rgba(18, 49, 87, 0.12);
+}
+
+.dashboard-subheader {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.9rem;
+}
+
+.dashboard-subheader strong {
+  color: var(--navy-950);
+}
+
+.deadline-band-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.8rem;
+  margin-bottom: 1rem;
+}
+
+.deadline-band-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.9rem 1rem;
+  border-radius: 18px;
+  background: rgba(18, 49, 87, 0.05);
+  border: 1px solid rgba(18, 49, 87, 0.08);
+}
+
+.deadline-band-card span {
+  font-size: 0.84rem;
+  color: rgba(18, 49, 87, 0.72);
+}
+
+.deadline-band-card strong {
+  font-size: 1.75rem;
+  color: var(--navy-950);
+}
+
+.deadline-band-card--critical {
+  background: rgba(220, 38, 38, 0.08);
+  border-color: rgba(220, 38, 38, 0.18);
+}
+
+.deadline-band-card--warning {
+  background: rgba(234, 88, 12, 0.08);
+  border-color: rgba(234, 88, 12, 0.18);
+}
+
+.deadline-band-card--attention {
+  background: rgba(239, 200, 74, 0.08);
+  border-color: rgba(239, 200, 74, 0.22);
 }
 
 .panel-card--accent {
@@ -795,6 +900,18 @@ a {
   white-space: nowrap;
   color: var(--navy-700);
   font-weight: 700;
+}
+
+.deadline-pill {
+  color: var(--navy-700);
+}
+
+.deadline-pill--critical {
+  color: #b42318;
+}
+
+.deadline-pill--warning {
+  color: #c2410c;
 }
 
 .users-hero,
@@ -1162,6 +1279,10 @@ a {
   .shell,
   .dashboard-hero,
   .summary-grid,
+  .summary-grid--dashboard,
+  .dashboard-main-grid,
+  .dashboard-operational-grid,
+  .deadline-band-grid,
   .contract-hero-grid,
   .users-summary-grid,
   .content-grid,

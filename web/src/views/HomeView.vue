@@ -7,7 +7,6 @@ import { ApiError, apiRequest } from "../services/api";
 import { useAuthStore } from "../stores/auth";
 import {
   formatDate,
-  formatDateTime,
   labelForContractStatus,
   labelForProcurementStatus,
 } from "../utils/domain";
@@ -37,12 +36,8 @@ type ProcurementProcess = {
   status: string;
 };
 
-type AuditLog = {
-  id: string;
-  action: string;
-  entityType: string;
-  timestamp: string;
-  description?: string | null;
+type ExpiringContract = Contract & {
+  daysRemaining: number;
 };
 
 const auth = useAuthStore();
@@ -53,17 +48,15 @@ const contracts = ref<Contract[]>([]);
 const partners = ref<Partner[]>([]);
 const products = ref<Product[]>([]);
 const procurementProcesses = ref<ProcurementProcess[]>([]);
-const latestActions = ref<AuditLog[]>([]);
 
-const upcomingWindowDays = 45;
+const monitoredContracts = computed(() =>
+  contracts.value.filter((item) => item.status === "ATIVO" || item.status === "SUSPENSO"),
+);
 
-const upcomingExpirations = computed(() => {
+const expiringContracts = computed<ExpiringContract[]>(() => {
   const now = new Date();
-  const limit = new Date();
-  limit.setDate(limit.getDate() + upcomingWindowDays);
 
-  return contracts.value
-    .filter((item) => item.status === "ATIVO" || item.status === "SUSPENSO")
+  return monitoredContracts.value
     .map((item) => {
       const endDate = new Date(item.endDate);
       const daysRemaining = Math.ceil(
@@ -75,15 +68,38 @@ const upcomingExpirations = computed(() => {
         daysRemaining,
       };
     })
-    .filter((item) => item.daysRemaining >= 0 && new Date(item.endDate) <= limit)
-    .sort((left, right) => left.daysRemaining - right.daysRemaining)
-    .slice(0, 6);
+    .filter((item) => item.daysRemaining >= 0)
+    .sort((left, right) => left.daysRemaining - right.daysRemaining);
 });
 
+const expirationBuckets = computed(() => [
+  {
+    days: 45,
+    count: expiringContracts.value.filter((item) => item.daysRemaining <= 45).length,
+  },
+  {
+    days: 90,
+    count: expiringContracts.value.filter(
+      (item) => item.daysRemaining > 45 && item.daysRemaining <= 90,
+    ).length,
+  },
+  {
+    days: 180,
+    count: expiringContracts.value.filter(
+      (item) => item.daysRemaining > 90 && item.daysRemaining <= 180,
+    ).length,
+  },
+]);
+
+const shortExpiringContracts = computed(() =>
+  expiringContracts.value.filter((item) => item.daysRemaining <= 180).slice(0, 5),
+);
+
+const hasMoreUrgentContracts = computed(
+  () => expiringContracts.value.filter((item) => item.daysRemaining <= 180).length > 5,
+);
+
 const dashboardSummary = computed(() => {
-  const activeContracts = contracts.value.filter(
-    (item) => item.status === "ATIVO" || item.status === "SUSPENSO",
-  );
   const activePartners = partners.value.filter((item) => item.active).length;
   const activeProducts = products.value.filter((item) => item.active).length;
   const activeProcurements = procurementProcesses.value.filter(
@@ -92,32 +108,61 @@ const dashboardSummary = computed(() => {
 
   return [
     {
-      label: "Contratos na base",
-      value: contracts.value.length,
-      description: `${activeContracts.length} com operação em curso.`,
+      label: "Contratos ativos ou suspensos",
+      value: monitoredContracts.value.length,
+      description: "Base contratual em acompanhamento operacional.",
       routeName: "contracts",
       actionLabel: "Ver contratos",
     },
     {
-      label: "Vigências próximas",
-      value: upcomingExpirations.value.length,
-      description: `Encerram nos próximos ${upcomingWindowDays} dias.`,
-      routeName: "contracts",
-      actionLabel: "Acompanhar vigências",
-    },
-    {
-      label: "Parceiros e serviços",
-      value: activePartners + activeProducts,
-      description: `${activePartners} parceiros e ${activeProducts} serviços ativos.`,
+      label: "Parceiros ativos",
+      value: activePartners,
+      description: "Base institucional e fornecedores ativos.",
       routeName: "partners",
-      actionLabel: "Ver base cadastral",
+      actionLabel: "Ver parceiros",
     },
     {
-      label: "Certames ativos",
+      label: "Serviços ativos",
+      value: activeProducts,
+      description: "Serviços e objetos disponíveis para operação.",
+      routeName: "products",
+      actionLabel: "Ver serviços",
+    },
+    {
+      label: "Certames em curso",
       value: activeProcurements,
-      description: "Processos ainda em andamento ou passíveis de vínculo.",
+      description: "Processos de seleção ainda úteis para a operação.",
       routeName: "procurement-processes",
       actionLabel: "Ver certames",
+    },
+  ];
+});
+
+const baseActiveItems = computed(() => {
+  const activePartners = partners.value.filter((item) => item.active).length;
+  const activeProducts = products.value.filter((item) => item.active).length;
+  const activeProcurements = procurementProcesses.value.filter(
+    (item) => item.status !== "CANCELLED" && item.status !== "CLOSED",
+  ).length;
+
+  return [
+    {
+      label: "Parceiros ativos",
+      value: activePartners,
+      description: "Base institucional e fornecedores ativos.",
+      routeName: "partners",
+    },
+    {
+      label: "Serviços ativos",
+      value: activeProducts,
+      description: "Serviços e objetos disponíveis para operação.",
+      routeName: "products",
+    },
+    {
+      label: "Certames em curso",
+      value: activeProcurements,
+      description: "Processos ainda aproveitáveis na operação.",
+      routeName: "procurement-processes",
     },
   ];
 });
@@ -131,65 +176,27 @@ const procurementOverview = computed(() => {
 
   return Array.from(counts.entries())
     .map(([status, count]) => ({
+      rawStatus: status,
       status: labelForProcurementStatus(status),
       count,
     }))
     .sort((left, right) => right.count - left.count);
 });
 
-const roleActionsTitle = computed(() =>
-  auth.role === "ADMIN" ? "Minhas últimas ações" : "Sua sessão atual",
-);
-
-const roleActionsDescription = computed(() =>
-  auth.role === "ADMIN"
-    ? "Eventos recentes registrados para o seu usuário na trilha de auditoria."
-    : "A auditoria detalhada permanece disponível apenas para administradores.",
-);
-
-const dashboardStatusMessage = computed(() => {
-  if (isLoading.value) {
-    return "Atualizando indicadores operacionais do painel.";
-  }
-
-  if (upcomingExpirations.value.length > 0) {
-    return `${upcomingExpirations.value.length} contratos exigem atenção de vigência.`;
-  }
-
-  return "Nenhuma vigência próxima identificada no momento.";
-});
-
 function setFeedback(message: string) {
   feedbackMessage.value = message;
 }
 
-function actionLabel(action: string) {
-  const labels: Record<string, string> = {
-    CREATE: "Criação",
-    UPDATE: "Atualização",
-    DELETE: "Exclusão",
-    STATUS_CHANGE: "Mudança de status",
-    LOGIN: "Login",
-    UPLOAD: "Envio",
-  };
+function urgencyTone(daysRemaining: number) {
+  if (daysRemaining <= 45) {
+    return "critical";
+  }
 
-  return labels[action] ?? action;
-}
+  if (daysRemaining <= 90) {
+    return "warning";
+  }
 
-function entityLabel(entityType: string) {
-  const labels: Record<string, string> = {
-    USER: "Usuário",
-    PARTNER: "Parceiro",
-    PRODUCT: "Serviço",
-    PROCUREMENT_PROCESS: "Certame",
-    CONTRACT: "Contrato",
-    CONTRACT_PARTY: "Parte do contrato",
-    CONTRACT_PRODUCT: "Serviço do contrato",
-    CONTRACT_AMENDMENT: "Aditivo",
-    DOCUMENT: "Documento",
-  };
-
-  return labels[entityType] ?? entityType;
+  return "normal";
 }
 
 async function loadDashboard() {
@@ -215,15 +222,6 @@ async function loadDashboard() {
     partners.value = loadedPartners;
     products.value = loadedProducts;
     procurementProcesses.value = loadedProcesses;
-
-    if (auth.role === "ADMIN" && auth.currentUser?.id) {
-      latestActions.value = await apiRequest<AuditLog[]>(
-        `/audit-logs?userId=${auth.currentUser.id}&limit=5`,
-        { token: auth.accessToken },
-      );
-    } else {
-      latestActions.value = [];
-    }
   } catch (error) {
     setFeedback(
       error instanceof ApiError
@@ -240,18 +238,116 @@ onMounted(loadDashboard);
 
 <template>
   <AppShell>
-    <section class="dashboard-hero">
-      <div>
-        <p class="dashboard-hero__eyebrow">Painel operacional</p>
-        <h3>Governança contratual com visão prática da base e dos próximos prazos.</h3>
-        <p class="dashboard-hero__text">
-          Acompanhe contratos, certames, parceiros, serviços e a movimentação do
-          usuário atual a partir de uma visão consolidada da operação.
-        </p>
+    <section class="panel-card dashboard-panel dashboard-panel--wide">
+      <div class="dashboard-subheader">
+        <div>
+          <p class="users-section-label">Painel operacional</p>
+        </div>
+        <button class="ghost-button" type="button" @click="loadDashboard">
+          Atualizar painel
+        </button>
       </div>
-      <div class="dashboard-hero__panel">
-        <span>{{ isLoading ? "Atualizando dados do painel" : "Situação da base" }}</span>
-        <strong>{{ dashboardStatusMessage }}</strong>
+
+      <div class="dashboard-operational-grid">
+        <section class="dashboard-operational-block">
+          <div class="dashboard-subheader">
+            <strong>Vigências em acompanhamento</strong>
+            <RouterLink class="dashboard-card-link" :to="{ name: 'contracts' }">
+              Ver contratos
+            </RouterLink>
+          </div>
+
+          <div class="deadline-band-grid">
+            <article
+              v-for="bucket in expirationBuckets"
+              :key="bucket.days"
+              class="deadline-band-card"
+              :class="{
+                'deadline-band-card--critical': bucket.days === 45,
+                'deadline-band-card--warning': bucket.days === 90,
+                'deadline-band-card--attention': bucket.days === 180,
+              }"
+            >
+              <span>Até {{ bucket.days }} dias</span>
+              <strong>{{ isLoading ? "..." : bucket.count }}</strong>
+            </article>
+          </div>
+
+          <div v-if="isLoading" class="users-empty-state">
+            Atualizando contratos com vigência monitorada...
+          </div>
+
+          <div v-else-if="shortExpiringContracts.length === 0" class="users-empty-state">
+            Nenhum contrato ativo ou suspenso vence em até 180 dias. Abra contratos para revisar a base completa.
+          </div>
+
+          <div v-else class="module-stack">
+            <div
+              v-for="contract in shortExpiringContracts"
+              :key="contract.id"
+              class="module-item"
+            >
+              <div>
+                <RouterLink
+                  class="dashboard-inline-link dashboard-inline-link--title"
+                  :to="{ name: 'contract-detail', params: { id: contract.id } }"
+                >
+                  {{ contract.contractNumber }} - {{ contract.title }}
+                </RouterLink>
+                <span>
+                  {{ labelForContractStatus(contract.status) }} | encerra em
+                  {{ formatDate(contract.endDate) }}
+                </span>
+              </div>
+              <em
+                class="deadline-pill"
+                :class="{
+                  'deadline-pill--critical': urgencyTone(contract.daysRemaining) === 'critical',
+                  'deadline-pill--warning': urgencyTone(contract.daysRemaining) === 'warning',
+                }"
+              >
+                {{ contract.daysRemaining }} dias
+              </em>
+            </div>
+          </div>
+
+          <RouterLink
+            v-if="hasMoreUrgentContracts"
+            class="dashboard-card-link"
+            :to="{ name: 'contracts' }"
+          >
+            Ver todos
+          </RouterLink>
+        </section>
+
+        <section class="dashboard-operational-block">
+          <div class="dashboard-subheader">
+            <strong>Base ativa</strong>
+          </div>
+
+          <div v-if="isLoading" class="users-empty-state">
+            Consolidando o panorama da base operacional...
+          </div>
+
+          <div v-else class="module-stack">
+            <div
+              v-for="card in baseActiveItems"
+              :key="card.label"
+              class="module-item"
+            >
+              <div>
+                <RouterLink
+                  class="dashboard-inline-link dashboard-inline-link--title"
+                  :to="{ name: card.routeName }"
+                >
+                  {{ card.label }}
+                </RouterLink>
+                <span>{{ card.description }}</span>
+              </div>
+              <em>{{ card.value }}</em>
+            </div>
+          </div>
+        </section>
       </div>
     </section>
 
@@ -259,7 +355,7 @@ onMounted(loadDashboard);
       {{ feedbackMessage }}
     </p>
 
-    <section class="summary-grid">
+    <section class="summary-grid summary-grid--dashboard">
       <article
         v-for="card in dashboardSummary"
         :key="card.label"
@@ -268,7 +364,7 @@ onMounted(loadDashboard);
       >
         <p>{{ card.label }}</p>
         <h4>{{ isLoading ? "..." : card.value }}</h4>
-        <span>{{ isLoading ? "Atualizando informações do indicador." : card.description }}</span>
+        <span>{{ isLoading ? "Atualizando indicador." : card.description }}</span>
         <RouterLink class="summary-card__link" :to="{ name: card.routeName }">
           {{ card.actionLabel }}
         </RouterLink>
@@ -276,151 +372,77 @@ onMounted(loadDashboard);
     </section>
 
     <section class="content-grid">
-      <article class="panel-card">
-        <div class="panel-card__header">
-          <p>Vigências próximas</p>
-          <h4>Contratos que merecem atenção nos próximos {{ upcomingWindowDays }} dias</h4>
+      <article class="panel-card panel-card--accent dashboard-panel">
+        <div class="dashboard-subheader">
+          <div>
+            <p class="users-section-label">Certames por fase</p>
+            <h4>Distribuição atual do fluxo de seleção</h4>
+          </div>
+          <RouterLink class="ghost-button" :to="{ name: 'procurement-processes' }">
+            Ver certames
+          </RouterLink>
         </div>
 
         <div v-if="isLoading" class="users-empty-state">
-          Atualizando contratos com vigência próxima...
+          Atualizando a distribuição dos certames...
         </div>
 
-        <div v-else-if="upcomingExpirations.length === 0" class="users-empty-state">
-          Nenhum contrato ativo ou suspenso com encerramento próximo.
-        </div>
-
-        <div v-else class="module-stack">
-          <div
-            v-for="contract in upcomingExpirations"
-            :key="contract.id"
-            class="module-item"
-          >
-            <div>
-              <strong>{{ contract.contractNumber }} - {{ contract.title }}</strong>
-              <span>
-                {{ labelForContractStatus(contract.status) }} | encerra em
-                {{ formatDate(contract.endDate) }}
-              </span>
-            </div>
-            <em>{{ contract.daysRemaining }} dias</em>
-          </div>
-        </div>
-
-        <RouterLink class="ghost-button dashboard-card-link" :to="{ name: 'contracts' }">
-          Ver contratos
-        </RouterLink>
-      </article>
-
-      <article class="panel-card panel-card--accent">
-        <div class="panel-card__header">
-          <p>Panorama da base</p>
-          <h4>Distribuição atual dos certames e dos cadastros operacionais</h4>
-        </div>
-
-        <div v-if="isLoading" class="users-empty-state">
-          Consolidando panorama da base e das fases dos certames...
+        <div v-else-if="procurementOverview.length === 0" class="users-empty-state">
+          Nenhum certame cadastrado para compor a visão por fase. Abra o módulo de certames para iniciar o acompanhamento.
         </div>
 
         <div v-else class="module-stack">
-          <div class="module-item">
-            <div>
-              <strong>Parceiros</strong>
-              <span>{{ partners.length }} registros na base institucional.</span>
-            </div>
-            <em>{{ partners.filter((item) => item.active).length }} ativos</em>
-          </div>
-
-          <div class="module-item">
-            <div>
-              <strong>Serviços</strong>
-              <span>{{ products.length }} itens disponíveis para composição contratual.</span>
-            </div>
-            <em>{{ products.filter((item) => item.active).length }} ativos</em>
-          </div>
-
           <div
             v-for="item in procurementOverview"
-            :key="item.status"
+            :key="item.rawStatus"
             class="module-item"
           >
             <div>
               <strong>{{ item.status }}</strong>
-              <span>Certames nesta fase do fluxo.</span>
+              <span>Certames nesta etapa do fluxo.</span>
             </div>
             <em>{{ item.count }}</em>
           </div>
-
-          <div v-if="procurementOverview.length === 0" class="users-empty-state">
-            Nenhum certame cadastrado para compor a visão por fase.
-          </div>
         </div>
-
-        <RouterLink
-          class="ghost-button dashboard-card-link"
-          :to="{ name: 'procurement-processes' }"
-        >
-          Ver certames
-        </RouterLink>
       </article>
-    </section>
 
-    <section class="content-grid">
-      <article class="panel-card">
+      <article class="panel-card dashboard-panel">
         <div class="panel-card__header">
-          <p>{{ roleActionsTitle }}</p>
-          <h4>{{ roleActionsDescription }}</h4>
+          <p>Apoio a reports</p>
+          <h4>Atalhos úteis para relatórios, reuniões e apresentações</h4>
         </div>
 
-        <div v-if="isLoading" class="users-empty-state">
-          Carregando o histórico recente da sua sessão...
-        </div>
-
-        <div v-else-if="auth.role !== 'ADMIN'" class="users-empty-state">
-          Seu perfil atual é <strong>{{ auth.role }}</strong>. O painel segue
-          mostrando a situação geral da base, e a auditoria detalhada permanece
-          acessível apenas para administradores.
-        </div>
-
-        <div v-else-if="latestActions.length === 0" class="users-empty-state">
-          Nenhuma ação recente foi encontrada para o seu usuário na janela consultada.
-        </div>
-
-        <div v-else class="module-stack">
-          <div
-            v-for="item in latestActions"
-            :key="item.id"
-            class="module-item"
-          >
+        <div class="module-stack">
+          <div class="module-item">
             <div>
-              <strong>{{ actionLabel(item.action) }} em {{ entityLabel(item.entityType) }}</strong>
-              <span>{{ item.description || "Evento registrado na trilha de auditoria." }}</span>
+              <strong>Contratos e vigências críticas</strong>
+              <span>Use contratos como base para relatórios e apresentações.</span>
             </div>
-            <em>{{ formatDateTime(item.timestamp) }}</em>
+            <RouterLink class="dashboard-inline-link" :to="{ name: 'contracts' }">
+              Abrir contratos
+            </RouterLink>
+          </div>
+
+          <div class="module-item">
+            <div>
+              <strong>Certames em andamento</strong>
+              <span>Consulte o andamento dos processos de seleção.</span>
+            </div>
+            <RouterLink class="dashboard-inline-link" :to="{ name: 'procurement-processes' }">
+              Abrir certames
+            </RouterLink>
+          </div>
+
+          <div class="module-item">
+            <div>
+              <strong>Base cadastral ativa</strong>
+              <span>Verifique parceiros e serviços para apoio operacional.</span>
+            </div>
+            <RouterLink class="dashboard-inline-link" :to="{ name: 'partners' }">
+              Abrir base cadastral
+            </RouterLink>
           </div>
         </div>
-
-        <RouterLink
-          v-if="auth.role === 'ADMIN'"
-          class="ghost-button dashboard-card-link"
-          :to="{ name: 'audit-logs' }"
-        >
-          Ir para auditoria
-        </RouterLink>
-      </article>
-
-      <article class="panel-card">
-        <div class="panel-card__header">
-          <p>Direção do produto</p>
-          <h4>Próximos incrementos mais valiosos para a operação</h4>
-        </div>
-
-        <ol class="roadmap-list">
-          <li>Transformar certames e contratos em fluxos ainda mais guiados e menos interrompidos.</li>
-          <li>Reforçar o dashboard com visões filtradas e saídas úteis para relatórios.</li>
-          <li>Preparar armazenamento real de documentos e integrações de apoio operacional.</li>
-          <li>Consolidar a experiência por perfil com menos ruído e mais foco na tarefa.</li>
-        </ol>
       </article>
     </section>
   </AppShell>
