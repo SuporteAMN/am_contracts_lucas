@@ -110,6 +110,16 @@ const draft = reactive({
   notes: "",
 });
 
+const fieldErrors = reactive({
+  contractNumber: "",
+  title: "",
+  startDate: "",
+  endDate: "",
+  parentContractId: "",
+  statusReason: "",
+  terminatedAt: "",
+});
+
 const quickProcurementDraft = reactive({
   number: "",
   title: "",
@@ -265,6 +275,106 @@ function setFeedback(message: string, tone: "success" | "error" = "success") {
   feedbackTone.value = tone;
 }
 
+function clearFieldErrors() {
+  fieldErrors.contractNumber = "";
+  fieldErrors.title = "";
+  fieldErrors.startDate = "";
+  fieldErrors.endDate = "";
+  fieldErrors.parentContractId = "";
+  fieldErrors.statusReason = "";
+  fieldErrors.terminatedAt = "";
+}
+
+function validateContractNumber() {
+  if (isEditing.value) {
+    fieldErrors.contractNumber = "";
+    return true;
+  }
+
+  if (!draft.contractNumber.trim()) {
+    fieldErrors.contractNumber = "Informe o número do contrato.";
+    return false;
+  }
+
+  fieldErrors.contractNumber = "";
+  return true;
+}
+
+function validateContractTitle() {
+  if (!draft.title.trim()) {
+    fieldErrors.title = "Informe o título do contrato.";
+    return false;
+  }
+
+  fieldErrors.title = "";
+  return true;
+}
+
+function validateContractDates() {
+  fieldErrors.startDate = "";
+  fieldErrors.endDate = "";
+  fieldErrors.terminatedAt = "";
+
+  let isValid = true;
+
+  if (!draft.startDate) {
+    fieldErrors.startDate = "Informe a data de início.";
+    isValid = false;
+  }
+
+  if (!draft.endDate) {
+    fieldErrors.endDate = "Informe a data de fim.";
+    isValid = false;
+  }
+
+  if (draft.startDate && draft.endDate && draft.startDate > draft.endDate) {
+    fieldErrors.endDate = "A data de fim não pode ser anterior à data de início.";
+    isValid = false;
+  }
+
+  if (shouldShowTerminationDate.value && draft.terminatedAt && draft.startDate) {
+    if (draft.terminatedAt < draft.startDate) {
+      fieldErrors.terminatedAt =
+        "A data de encerramento não pode ser anterior à data de início.";
+      isValid = false;
+    }
+  }
+
+  return isValid;
+}
+
+function validateContractRelations() {
+  fieldErrors.parentContractId = "";
+  fieldErrors.statusReason = "";
+
+  let isValid = true;
+
+  if (parentContractRequired.value && !draft.parentContractId) {
+    fieldErrors.parentContractId = "Selecione o contrato pai.";
+    isValid = false;
+  }
+
+  if (shouldShowStatusReason.value && !draft.statusReason.trim()) {
+    fieldErrors.statusReason =
+      "Informe o motivo para contratos rescindidos ou anulados.";
+    isValid = false;
+  }
+
+  return isValid;
+}
+
+function applyApiFieldErrors(error: ApiError) {
+  error.errors?.forEach((item) => {
+    if (item.field === "contractNumber") fieldErrors.contractNumber = item.message;
+    if (item.field === "title") fieldErrors.title = item.message;
+    if (item.field === "startDate") fieldErrors.startDate = item.message;
+    if (item.field === "endDate") fieldErrors.endDate = item.message;
+    if (item.field === "parentContractId") fieldErrors.parentContractId = item.message;
+    if (item.field === "statusReason") fieldErrors.statusReason = item.message;
+    if (item.field === "terminatedAt") fieldErrors.terminatedAt = item.message;
+  });
+}
+
 function setQuickProcurementFeedback(
   message: string,
   tone: "success" | "error" = "success",
@@ -388,14 +498,17 @@ function syncConditionalFields() {
   if (!parentContractRequired.value) {
     draft.parentContractId = "";
     relationFilters.parentContractSearch = "";
+    fieldErrors.parentContractId = "";
   }
 
   if (!shouldShowStatusReason.value) {
     draft.statusReason = "";
+    fieldErrors.statusReason = "";
   }
 
   if (!shouldShowTerminationDate.value) {
     draft.terminatedAt = "";
+    fieldErrors.terminatedAt = "";
   }
 }
 
@@ -418,6 +531,7 @@ function resetForm() {
   isQuickCreateProcurementOpen.value = false;
   quickProcurementFeedback.value = "";
   resetQuickProcurementForm();
+  clearFieldErrors();
 }
 
 function openCreateContractForm() {
@@ -469,6 +583,7 @@ function editContract(contract: Contract) {
   relationFilters.procurementSearch = "";
   relationFilters.parentContractSearch = "";
   syncConditionalFields();
+  clearFieldErrors();
   feedbackMessage.value = "";
 }
 
@@ -507,6 +622,21 @@ async function saveContract() {
   }
 
   syncConditionalFields();
+
+  clearFieldErrors();
+
+  const isNumberValid = validateContractNumber();
+  const isTitleValid = validateContractTitle();
+  const areDatesValid = validateContractDates();
+  const areRelationsValid = validateContractRelations();
+  const isValid =
+    isNumberValid && isTitleValid && areDatesValid && areRelationsValid;
+
+  if (!isValid) {
+    setFeedback("Revise os campos destacados antes de salvar.", "error");
+    return;
+  }
+
   isSubmitting.value = true;
 
   const payload = {
@@ -554,6 +684,10 @@ async function saveContract() {
       isFormPanelOpen.value = false;
     }
   } catch (error) {
+    if (error instanceof ApiError) {
+      applyApiFieldErrors(error);
+    }
+
     setFeedback(
       error instanceof ApiError
         ? error.message
@@ -779,22 +913,28 @@ onMounted(loadContracts);
             <span>Número</span>
             <input
               v-model="draft.contractNumber"
+              :class="{ 'input-error': Boolean(fieldErrors.contractNumber) }"
               type="text"
               placeholder="Ex.: CT-2026-014"
               required
               :disabled="!canEdit || isEditing"
+              @blur="validateContractNumber"
             />
+            <small v-if="fieldErrors.contractNumber" class="field-error">{{ fieldErrors.contractNumber }}</small>
           </label>
 
           <label class="field">
             <span>Título</span>
             <input
               v-model="draft.title"
+              :class="{ 'input-error': Boolean(fieldErrors.title) }"
               type="text"
               placeholder="Ex.: Contrato de assistência médica dos colaboradores"
               required
               :disabled="!canEdit"
+              @blur="validateContractTitle"
             />
+            <small v-if="fieldErrors.title" class="field-error">{{ fieldErrors.title }}</small>
           </label>
 
           <div class="form-grid">
@@ -832,20 +972,26 @@ onMounted(loadContracts);
               <span>Início</span>
               <input
                 v-model="draft.startDate"
+                :class="{ 'input-error': Boolean(fieldErrors.startDate) }"
                 type="date"
                 required
                 :disabled="!canEdit"
+                @blur="validateContractDates"
               />
+              <small v-if="fieldErrors.startDate" class="field-error">{{ fieldErrors.startDate }}</small>
             </label>
 
             <label class="field">
               <span>Fim</span>
               <input
                 v-model="draft.endDate"
+                :class="{ 'input-error': Boolean(fieldErrors.endDate) }"
                 type="date"
                 required
                 :disabled="!canEdit"
+                @blur="validateContractDates"
               />
+              <small v-if="fieldErrors.endDate" class="field-error">{{ fieldErrors.endDate }}</small>
             </label>
           </div>
 
@@ -1008,7 +1154,7 @@ onMounted(loadContracts);
 
           <label v-if="parentContractRequired" class="field">
             <span>Contrato pai</span>
-            <select v-model="draft.parentContractId" class="select-field" :disabled="!canEdit">
+            <select v-model="draft.parentContractId" class="select-field" :class="{ 'input-error': Boolean(fieldErrors.parentContractId) }" :disabled="!canEdit" @change="validateContractRelations">
               <option value="">Selecione o contrato principal</option>
               <option
                 v-for="contract in availableParentContracts"
@@ -1018,6 +1164,7 @@ onMounted(loadContracts);
                 {{ contract.contractNumber }} - {{ contract.title }}
               </option>
             </select>
+            <small v-if="fieldErrors.parentContractId" class="field-error">{{ fieldErrors.parentContractId }}</small>
           </label>
 
           <div v-if="parentContractRequired" class="field field--readonly">
@@ -1034,15 +1181,19 @@ onMounted(loadContracts);
             <span>Motivo do status</span>
             <input
               v-model="draft.statusReason"
+              :class="{ 'input-error': Boolean(fieldErrors.statusReason) }"
               type="text"
               placeholder="Explique resumidamente o motivo da rescisão ou anulação"
               :disabled="!canEdit"
+              @blur="validateContractRelations"
             />
+            <small v-if="fieldErrors.statusReason" class="field-error">{{ fieldErrors.statusReason }}</small>
           </label>
 
           <label v-if="shouldShowTerminationDate" class="field">
             <span>Data de encerramento</span>
-            <input v-model="draft.terminatedAt" type="date" :disabled="!canEdit" />
+            <input v-model="draft.terminatedAt" :class="{ 'input-error': Boolean(fieldErrors.terminatedAt) }" type="date" :disabled="!canEdit" @blur="validateContractDates" />
+            <small v-if="fieldErrors.terminatedAt" class="field-error">{{ fieldErrors.terminatedAt }}</small>
           </label>
 
           <label class="field">

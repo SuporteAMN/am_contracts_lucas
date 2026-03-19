@@ -13,12 +13,59 @@ const form = reactive({
   password: "",
 });
 
+const fieldErrors = reactive({
+  email: "",
+  password: "",
+});
+
 const isSubmitting = ref(false);
 const errorMessage = ref("");
 const showPassword = ref(false);
 
+function clearFieldErrors() {
+  fieldErrors.email = "";
+  fieldErrors.password = "";
+}
+
+function validateEmail() {
+  const trimmedEmail = form.email.trim();
+
+  if (!trimmedEmail) {
+    fieldErrors.email = "Informe o e-mail.";
+    return false;
+  }
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+    fieldErrors.email = "Informe um e-mail válido.";
+    return false;
+  }
+
+  fieldErrors.email = "";
+  return true;
+}
+
+function validatePassword() {
+  if (!form.password) {
+    fieldErrors.password = "Informe a senha.";
+    return false;
+  }
+
+  fieldErrors.password = "";
+  return true;
+}
+
 async function submit() {
   errorMessage.value = "";
+  clearFieldErrors();
+
+  const isEmailValid = validateEmail();
+  const isPasswordValid = validatePassword();
+
+  if (!isEmailValid || !isPasswordValid) {
+    errorMessage.value = "Revise os campos destacados antes de entrar.";
+    return;
+  }
+
   isSubmitting.value = true;
 
   try {
@@ -42,9 +89,7 @@ async function submit() {
       </div>
       <div class="auth-hero__overlay" />
       <img class="auth-hero__logo" src="/logo-amn.png" alt="AMN" />
-      <p class="auth-hero__eyebrow">
-        Um mar de benefícios para a Família Naval
-      </p>
+      <p class="auth-hero__eyebrow">Um mar de benefícios para a Família Naval</p>
       <h1>Sistema de Gestão de Contratos</h1>
       <div class="auth-hero__chips">
         <span>Contratos</span>
@@ -66,10 +111,13 @@ async function submit() {
           <span>E-mail</span>
           <input
             v-model="form.email"
+            :class="{ 'input-error': Boolean(fieldErrors.email) }"
             type="email"
             placeholder="voce@abrigo.org.br"
             required
+            @blur="validateEmail"
           />
+          <small v-if="fieldErrors.email" class="field-error">{{ fieldErrors.email }}</small>
         </label>
 
         <label class="field">
@@ -77,9 +125,11 @@ async function submit() {
           <div class="password-input-wrap">
             <input
               v-model="form.password"
+              :class="{ 'input-error': Boolean(fieldErrors.password) }"
               :type="showPassword ? 'text' : 'password'"
               placeholder="Sua senha atual"
               required
+              @blur="validatePassword"
             />
             <button
               class="password-toggle"
@@ -89,6 +139,7 @@ async function submit() {
               {{ showPassword ? "Ocultar" : "Mostrar" }}
             </button>
           </div>
+          <small v-if="fieldErrors.password" class="field-error">{{ fieldErrors.password }}</small>
         </label>
 
         <p v-if="errorMessage" class="feedback feedback--error">

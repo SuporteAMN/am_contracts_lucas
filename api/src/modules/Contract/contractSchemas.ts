@@ -2,30 +2,30 @@ import { z } from "zod";
 import { ContractStatus, ContractType } from "../../generated/prisma/enums.js";
 
 export const contractIdParamSchema = z.object({
-  id: z.string().cuid("Invalid contract id"),
+  id: z.string().cuid("Identificador de contrato inválido."),
 });
 
 export const createContractSchema = z.object({
-  contractNumber: z.string().trim().min(1, "contractNumber is required"),
+  contractNumber: z.string().trim().min(1, "O número do contrato é obrigatório."),
 
-  title: z.string().trim().min(1, "title is required"),
+  title: z.string().trim().min(1, "O título é obrigatório."),
 
   description: z.string().trim().optional(),
 
   signatureDate: z
     .string()
-    .datetime({ message: "signatureDate must be a valid ISO datetime string" })
+    .datetime({ message: "A data de assinatura deve ser uma data ISO válida." })
     .optional(),
 
   contractType: z.nativeEnum(ContractType),
 
   startDate: z
     .string()
-    .datetime({ message: "startDate must be a valid ISO datetime string" }),
+    .datetime({ message: "A data de início deve ser uma data ISO válida." }),
 
   endDate: z
     .string()
-    .datetime({ message: "endDate must be a valid ISO datetime string" }),
+    .datetime({ message: "A data de fim deve ser uma data ISO válida." }),
 
   currentValue: z.number().finite().nonnegative().optional(),
 
@@ -35,12 +35,15 @@ export const createContractSchema = z.object({
 
   terminatedAt: z
     .string()
-    .datetime({ message: "terminatedAt must be a valid ISO datetime string" })
+    .datetime({ message: "A data de encerramento deve ser uma data ISO válida." })
     .optional(),
 
   procurementProcessId: z.string().trim().min(1).optional(),
 
-  parentContractId: z.string().cuid("Invalid parent contract id").optional(),
+  parentContractId: z
+    .string()
+    .cuid("Identificador de contrato pai inválido.")
+    .optional(),
 
   autoRenewal: z.boolean().optional(),
 
@@ -52,25 +55,25 @@ export const createContractSchema = z.object({
 });
 
 export const updateContractSchema = z.object({
-  title: z.string().trim().min(1, "title cannot be empty").optional(),
+  title: z.string().trim().min(1, "O título não pode ficar vazio.").optional(),
 
   description: z.string().trim().optional(),
 
   signatureDate: z
     .string()
-    .datetime({ message: "signatureDate must be a valid ISO datetime string" })
+    .datetime({ message: "A data de assinatura deve ser uma data ISO válida." })
     .optional(),
 
   contractType: z.nativeEnum(ContractType).optional(),
 
   startDate: z
     .string()
-    .datetime({ message: "startDate must be a valid ISO datetime string" })
+    .datetime({ message: "A data de início deve ser uma data ISO válida." })
     .optional(),
 
   endDate: z
     .string()
-    .datetime({ message: "endDate must be a valid ISO datetime string" })
+    .datetime({ message: "A data de fim deve ser uma data ISO válida." })
     .optional(),
 
   currentValue: z.number().finite().nonnegative().optional(),
@@ -81,12 +84,15 @@ export const updateContractSchema = z.object({
 
   terminatedAt: z
     .string()
-    .datetime({ message: "terminatedAt must be a valid ISO datetime string" })
+    .datetime({ message: "A data de encerramento deve ser uma data ISO válida." })
     .optional(),
 
   procurementProcessId: z.string().trim().min(1).optional(),
 
-  parentContractId: z.string().cuid("Invalid parent contract id").optional(),
+  parentContractId: z
+    .string()
+    .cuid("Identificador de contrato pai inválido.")
+    .optional(),
 
   autoRenewal: z.boolean().optional(),
 

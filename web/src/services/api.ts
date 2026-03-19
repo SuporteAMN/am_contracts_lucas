@@ -27,10 +27,16 @@ let tokenRefreshHandler: TokenRefreshHandler | null = null;
 
 export class ApiError extends Error {
   statusCode: number;
+  errors?: Array<{ field?: string; message: string }>;
 
-  constructor(message: string, statusCode: number) {
+  constructor(
+    message: string,
+    statusCode: number,
+    errors?: Array<{ field?: string; message: string }>,
+  ) {
     super(message);
     this.statusCode = statusCode;
+    this.errors = errors;
   }
 }
 
@@ -84,6 +90,7 @@ export async function apiRequest<T>(
     throw new ApiError(
       responseBody?.message ?? "Unexpected API error",
       response.status,
+      responseBody?.errors,
     );
   }
 
@@ -133,6 +140,7 @@ export async function apiMultipartRequest<T>(
     throw new ApiError(
       responseBody?.message ?? "Unexpected API error",
       response.status,
+      responseBody?.errors,
     );
   }
 
@@ -180,6 +188,7 @@ export async function apiDownload(
     throw new ApiError(
       responseBody?.message ?? "Unexpected API error",
       response.status,
+      responseBody?.errors,
     );
   }
 

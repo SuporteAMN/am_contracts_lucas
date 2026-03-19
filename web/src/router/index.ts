@@ -101,10 +101,6 @@ router.beforeEach(async (to) => {
     return { name: "change-password" };
   }
 
-  if (!auth.mustUpdatePassword && to.name === "change-password") {
-    return { name: "home" };
-  }
-
   if (to.meta.adminOnly && !canAccessAdminArea(auth.role)) {
     return { name: "home" };
   }

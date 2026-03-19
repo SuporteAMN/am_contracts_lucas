@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { reactive, ref } from "vue";
+import { computed, reactive, ref } from "vue";
 import { useRouter } from "vue-router";
+
 import { ApiError } from "../services/api";
 import { useAuthStore } from "../stores/auth";
 
@@ -13,16 +14,76 @@ const form = reactive({
   confirmPassword: "",
 });
 
+const fieldErrors = reactive({
+  currentPassword: "",
+  newPassword: "",
+  confirmPassword: "",
+});
+
 const isSubmitting = ref(false);
 const errorMessage = ref("");
 const successMessage = ref("");
 
+const isMandatoryChange = computed(() => auth.mustUpdatePassword);
+
+function clearFieldErrors() {
+  fieldErrors.currentPassword = "";
+  fieldErrors.newPassword = "";
+  fieldErrors.confirmPassword = "";
+}
+
+function validateCurrentPassword() {
+  if (!form.currentPassword) {
+    fieldErrors.currentPassword = "Informe a senha atual.";
+    return false;
+  }
+
+  fieldErrors.currentPassword = "";
+  return true;
+}
+
+function validateNewPassword() {
+  if (!form.newPassword) {
+    fieldErrors.newPassword = "Informe a nova senha.";
+    return false;
+  }
+
+  if (!/^.*(?=.{8,})(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).*$/.test(form.newPassword)) {
+    fieldErrors.newPassword =
+      "Use ao menos 8 caracteres, com maiúscula, número e caractere especial.";
+    return false;
+  }
+
+  fieldErrors.newPassword = "";
+  return true;
+}
+
+function validateConfirmPassword() {
+  if (!form.confirmPassword) {
+    fieldErrors.confirmPassword = "Confirme a nova senha.";
+    return false;
+  }
+
+  if (form.newPassword !== form.confirmPassword) {
+    fieldErrors.confirmPassword = "A confirmação da nova senha não confere.";
+    return false;
+  }
+
+  fieldErrors.confirmPassword = "";
+  return true;
+}
+
 async function submit() {
   errorMessage.value = "";
   successMessage.value = "";
+  clearFieldErrors();
 
-  if (form.newPassword !== form.confirmPassword) {
-    errorMessage.value = "A confirmação da nova senha não confere.";
+  const isCurrentValid = validateCurrentPassword();
+  const isNewValid = validateNewPassword();
+  const isConfirmValid = validateConfirmPassword();
+
+  if (!isCurrentValid || !isNewValid || !isConfirmValid) {
+    errorMessage.value = "Revise os campos destacados antes de continuar.";
     return;
   }
 
@@ -43,6 +104,10 @@ async function submit() {
     isSubmitting.value = false;
   }
 }
+
+async function goBack() {
+  await router.push("/");
+}
 </script>
 
 <template>
@@ -53,26 +118,56 @@ async function submit() {
         <span>AdMirabilis Contracts</span>
       </div>
       <p class="password-card__eyebrow">Segurança da conta</p>
-      <h1>Atualize sua senha para continuar</h1>
+      <h1>
+        {{
+          isMandatoryChange
+            ? "Atualize sua senha para continuar"
+            : "Atualize sua senha"
+        }}
+      </h1>
       <p class="password-card__text">
-        O sistema exige troca no primeiro acesso e periodicamente para manter a
-        sessão protegida.
+        {{
+          isMandatoryChange
+            ? "O sistema exige troca no primeiro acesso e periodicamente para manter a sessão protegida."
+            : "Use esta área para trocar sua senha voluntariamente e manter a conta protegida."
+        }}
       </p>
 
       <form class="password-form" @submit.prevent="submit">
         <label class="field">
           <span>Senha atual</span>
-          <input v-model="form.currentPassword" type="password" required />
+          <input
+            v-model="form.currentPassword"
+            :class="{ 'input-error': Boolean(fieldErrors.currentPassword) }"
+            type="password"
+            required
+            @blur="validateCurrentPassword"
+          />
+          <small v-if="fieldErrors.currentPassword" class="field-error">{{ fieldErrors.currentPassword }}</small>
         </label>
 
         <label class="field">
           <span>Nova senha</span>
-          <input v-model="form.newPassword" type="password" required />
+          <input
+            v-model="form.newPassword"
+            :class="{ 'input-error': Boolean(fieldErrors.newPassword) }"
+            type="password"
+            required
+            @blur="validateNewPassword"
+          />
+          <small v-if="fieldErrors.newPassword" class="field-error">{{ fieldErrors.newPassword }}</small>
         </label>
 
         <label class="field">
           <span>Confirmar nova senha</span>
-          <input v-model="form.confirmPassword" type="password" required />
+          <input
+            v-model="form.confirmPassword"
+            :class="{ 'input-error': Boolean(fieldErrors.confirmPassword) }"
+            type="password"
+            required
+            @blur="validateConfirmPassword"
+          />
+          <small v-if="fieldErrors.confirmPassword" class="field-error">{{ fieldErrors.confirmPassword }}</small>
         </label>
 
         <div class="rules-box">
@@ -90,9 +185,19 @@ async function submit() {
           {{ successMessage }}
         </p>
 
-        <button class="primary-button" type="submit" :disabled="isSubmitting">
-          {{ isSubmitting ? "Atualizando..." : "Atualizar senha" }}
-        </button>
+        <div class="users-form__actions">
+          <button class="primary-button" type="submit" :disabled="isSubmitting">
+            {{ isSubmitting ? "Atualizando..." : "Atualizar senha" }}
+          </button>
+          <button
+            v-if="!isMandatoryChange"
+            class="ghost-button"
+            type="button"
+            @click="goBack"
+          >
+            Voltar
+          </button>
+        </div>
 
         <p class="password-card__signature">
           © Adriano Medeiros - AdMirabilis Software

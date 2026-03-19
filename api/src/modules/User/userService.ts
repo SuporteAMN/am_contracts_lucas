@@ -100,7 +100,7 @@ async function updatePasswordRecord(id: string, newPassword: string) {
   const user = await userRepository.findByIdWithPassword(id);
 
   if (!user) {
-    throw new Error("User not found");
+    throw new Error("Usuário não encontrado.");
   }
 
   validatePasswordComplexity(newPassword);
@@ -111,7 +111,7 @@ async function updatePasswordRecord(id: string, newPassword: string) {
   );
 
   if (matchesCurrentPassword) {
-    throw new Error("New password must be different from the current password");
+    throw new Error("A nova senha deve ser diferente da senha atual.");
   }
 
   if (user.previousPasswordHash) {
@@ -122,7 +122,7 @@ async function updatePasswordRecord(id: string, newPassword: string) {
 
     if (matchesPreviousPassword) {
       throw new Error(
-        "New password must be different from the immediately previous password",
+        "A nova senha deve ser diferente da senha imediatamente anterior.",
       );
     }
   }
@@ -146,7 +146,7 @@ export const userService = {
     const existingUser = await userRepository.findByEmailWithPassword(data.email);
 
     if (existingUser) {
-      throw new Error("User already exists");
+      throw new Error("Já existe um usuário com este e-mail.");
     }
 
     const temporaryPassword = generateTemporaryPassword();
@@ -166,7 +166,7 @@ export const userService = {
       entityId: user.id,
       action: AuditAction.CREATE,
       userId: actorUserId,
-      description: "User created with temporary password",
+      description: "Usuário criado com senha temporária",
       changes: {
         name: user.name,
         email: user.email,
@@ -186,7 +186,7 @@ export const userService = {
     const existingUser = await userRepository.findById(id);
 
     if (!existingUser) {
-      throw new Error("User not found");
+      throw new Error("Usuário não encontrado.");
     }
 
     const nextRole = data.role ?? existingUser.role;
@@ -202,7 +202,7 @@ export const userService = {
       const activeAdminCount = await userRepository.countActiveAdmins();
 
       if (activeAdminCount <= 1) {
-        throw new Error("At least one active admin must remain");
+        throw new Error("Ao menos um administrador ativo deve permanecer.");
       }
     }
 
@@ -212,7 +212,7 @@ export const userService = {
       );
 
       if (userWithSameEmail && userWithSameEmail.id !== id) {
-        throw new Error("Email already in use");
+        throw new Error("O e-mail informado já está em uso.");
       }
     }
 
@@ -223,7 +223,7 @@ export const userService = {
       entityId: updatedUser.id,
       action: AuditAction.UPDATE,
       userId: actorUserId,
-      description: "User updated",
+      description: "Usuário atualizado",
       changes: {
         previous: existingUser,
         current: updatedUser,
@@ -237,18 +237,18 @@ export const userService = {
     const existingUser = await userRepository.findById(id);
 
     if (!existingUser) {
-      throw new Error("User not found");
+      throw new Error("Usuário não encontrado.");
     }
 
     if (id === actorUserId) {
-      throw new Error("You cannot delete your own user");
+      throw new Error("Você não pode desativar o próprio usuário.");
     }
 
     if (existingUser.role === Role.ADMIN && existingUser.active) {
       const activeAdminCount = await userRepository.countActiveAdmins();
 
       if (activeAdminCount <= 1) {
-        throw new Error("At least one active admin must remain");
+        throw new Error("Ao menos um administrador ativo deve permanecer.");
       }
     }
 
@@ -263,7 +263,7 @@ export const userService = {
       entityId: deletedUser.id,
       action: AuditAction.DELETE,
       userId: actorUserId,
-      description: "User deactivated logically",
+      description: "Usuário desativado logicamente",
       changes: {
         previous: existingUser,
         current: deletedUser,
@@ -281,7 +281,7 @@ export const userService = {
     const user = await userRepository.findByIdWithPassword(userId);
 
     if (!user) {
-      throw new Error("User not found");
+      throw new Error("Usuário não encontrado.");
     }
 
     const currentPasswordMatches = await bcrypt.compare(
@@ -290,7 +290,7 @@ export const userService = {
     );
 
     if (!currentPasswordMatches) {
-      throw new Error("Current password is invalid");
+      throw new Error("A senha atual está incorreta.");
     }
 
     const updatedUser = await updatePasswordRecord(user.id, newPassword);
@@ -301,7 +301,7 @@ export const userService = {
       entityId: updatedUser.id,
       action: AuditAction.UPDATE,
       userId: user.id,
-      description: "User changed own password",
+      description: "Usuário alterou a própria senha",
     });
 
     return {
@@ -327,7 +327,7 @@ export const userService = {
       entityId: resetUser.id,
       action: AuditAction.UPDATE,
       userId: actorUserId,
-      description: "Admin reset user password",
+      description: "Administrador redefiniu a senha do usuário",
     });
 
     return resetUser;
@@ -337,13 +337,13 @@ export const userService = {
     const user = await userRepository.findByEmailWithPassword(email);
 
     if (!user) {
-      throw new Error("Invalid credentials");
+      throw new Error("Credenciais inválidas.");
     }
 
     const passwordMatch = await bcrypt.compare(password, user.passwordHash);
 
     if (!passwordMatch || !user.active) {
-      throw new Error("Invalid credentials");
+      throw new Error("Credenciais inválidas.");
     }
 
     const session = buildSessionPayload(user);
@@ -354,7 +354,7 @@ export const userService = {
       entityId: user.id,
       action: AuditAction.LOGIN,
       userId: user.id,
-      description: "User login successful",
+      description: "Login realizado com sucesso",
     });
 
     return {
@@ -368,19 +368,19 @@ export const userService = {
     const storedToken = await userRepository.findRefreshTokenByHash(tokenHash);
 
     if (!storedToken) {
-      throw new Error("Invalid refresh token");
+      throw new Error("Refresh token inválido.");
     }
 
     if (storedToken.revokedAt) {
-      throw new Error("Invalid refresh token");
+      throw new Error("Refresh token inválido.");
     }
 
     if (storedToken.expiresAt < new Date()) {
-      throw new Error("Refresh token expired");
+      throw new Error("Refresh token expirado.");
     }
 
     if (!storedToken.user.active) {
-      throw new Error("User is inactive");
+      throw new Error("Usuário inativo.");
     }
 
     await userRepository.revokeRefreshToken(storedToken.id);
@@ -400,7 +400,7 @@ export const userService = {
       entityId: storedToken.user.id,
       action: AuditAction.LOGIN,
       userId: storedToken.user.id,
-      description: "Session refreshed",
+      description: "Sessão renovada",
     });
 
     return {
@@ -414,11 +414,11 @@ export const userService = {
     const storedToken = await userRepository.findRefreshTokenByHash(tokenHash);
 
     if (!storedToken) {
-      throw new Error("Invalid refresh token");
+      throw new Error("Refresh token inválido.");
     }
 
     if (storedToken.revokedAt) {
-      throw new Error("Invalid refresh token");
+      throw new Error("Refresh token inválido.");
     }
 
     await userRepository.revokeRefreshToken(storedToken.id);
@@ -428,11 +428,11 @@ export const userService = {
       entityId: storedToken.user.id,
       action: AuditAction.UPDATE,
       userId: storedToken.user.id,
-      description: "User logout",
+      description: "Logout realizado",
     });
 
     return {
-      message: "Logged out successfully",
+      message: "Logout realizado com sucesso.",
     };
   },
 

@@ -43,6 +43,10 @@ const draft = reactive({
   active: true,
 });
 
+const fieldErrors = reactive({
+  name: "",
+});
+
 const filters = reactive({
   search: "",
   category: "ALL" as ProductCategory | "ALL",
@@ -127,6 +131,35 @@ function setFeedback(message: string, tone: "success" | "error" = "success") {
   feedbackTone.value = tone;
 }
 
+function clearFieldErrors() {
+  fieldErrors.name = "";
+}
+
+function validateProductName() {
+  const trimmedName = draft.name.trim();
+
+  if (trimmedName.length === 0) {
+    fieldErrors.name = "Informe o nome do serviço.";
+    return false;
+  }
+
+  if (trimmedName.length < 2) {
+    fieldErrors.name = "O nome deve ter pelo menos 2 caracteres.";
+    return false;
+  }
+
+  fieldErrors.name = "";
+  return true;
+}
+
+function applyApiFieldErrors(error: ApiError) {
+  error.errors?.forEach((item) => {
+    if (item.field === "name") {
+      fieldErrors.name = item.message;
+    }
+  });
+}
+
 function exportProductsCsv() {
   downloadCsv(
     "servicos.csv",
@@ -171,6 +204,7 @@ function resetForm() {
   draft.category = "SAUDE";
   draft.notes = "";
   draft.active = true;
+  clearFieldErrors();
 }
 
 function cancelEditing() {
@@ -192,6 +226,7 @@ function editService(product: Product) {
   draft.category = product.category;
   draft.notes = product.notes || "";
   draft.active = product.active;
+  clearFieldErrors();
   feedbackMessage.value = "";
 }
 
@@ -220,6 +255,13 @@ async function loadProducts() {
 
 async function saveProduct() {
   if (!auth.accessToken || !canEdit.value) {
+    return;
+  }
+
+  clearFieldErrors();
+
+  if (!validateProductName()) {
+    setFeedback("Revise os campos destacados antes de salvar.", "error");
     return;
   }
 
@@ -263,6 +305,10 @@ async function saveProduct() {
       isFormPanelOpen.value = false;
     }
   } catch (error) {
+    if (error instanceof ApiError) {
+      applyApiFieldErrors(error);
+    }
+
     setFeedback(
       error instanceof ApiError
         ? error.message
@@ -429,11 +475,14 @@ onMounted(loadProducts);
             <span>Nome</span>
             <input
               v-model="draft.name"
+              :class="{ 'input-error': Boolean(fieldErrors.name) }"
               type="text"
               placeholder="Ex.: Assistência médica integral"
               required
               :disabled="!canEdit || identityLocked"
+              @blur="validateProductName"
             />
+            <small v-if="fieldErrors.name" class="field-error">{{ fieldErrors.name }}</small>
           </label>
 
           <label class="field">

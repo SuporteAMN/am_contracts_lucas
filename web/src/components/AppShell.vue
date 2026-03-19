@@ -75,6 +75,10 @@ async function handleLogout() {
   await auth.logout();
   await router.push("/login");
 }
+
+async function handleChangePassword() {
+  await router.push("/change-password");
+}
 </script>
 
 <template>
@@ -130,6 +134,9 @@ async function handleLogout() {
             <small>{{ userRoleLabel }}</small>
           </div>
 
+          <button class="ghost-button" type="button" @click="handleChangePassword">
+            Trocar senha
+          </button>
           <button class="ghost-button" type="button" @click="handleLogout">
             Sair
           </button>

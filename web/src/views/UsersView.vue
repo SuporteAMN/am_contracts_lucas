@@ -48,7 +48,7 @@ const draft = reactive({
 const filters = reactive({
   search: "",
   role: "ALL" as UserRole | "ALL",
-  status: "ALL" as "ALL" | "ACTIVE" | "INACTIVE",
+  status: "ACTIVE" as "ALL" | "ACTIVE" | "INACTIVE",
 });
 const sortState = reactive({
   key: "updatedAt" as UserSortKey,
@@ -235,7 +235,7 @@ function exportUsersCsv() {
 function clearFilters() {
   filters.search = "";
   filters.role = "ALL";
-  filters.status = "ALL";
+  filters.status = "ACTIVE";
 }
 
 async function loadUsers() {

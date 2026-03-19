@@ -1,9 +1,6 @@
 import { ProductCategory } from "../../generated/prisma/enums.js";
 import { productRepository } from "./productRepository.js";
-import {
-  AuditAction,
-  AuditEntityType,
-} from "../../generated/prisma/enums.js";
+import { AuditAction, AuditEntityType } from "../../generated/prisma/enums.js";
 import { auditLogRepository } from "../AuditLog/auditLogRepository.js";
 
 type CreateProductInput = {
@@ -25,7 +22,7 @@ export const productService = {
     const existingProduct = await productRepository.findByName(data.name);
 
     if (existingProduct) {
-      throw new Error("Product with this name already exists");
+      throw new Error("Já existe um serviço com este nome.");
     }
 
     const product = await productRepository.create(data);
@@ -35,7 +32,7 @@ export const productService = {
       entityId: product.id,
       action: AuditAction.CREATE,
       userId: actorUserId,
-      description: "Product created",
+      description: "Serviço criado",
       changes: product,
     });
 
@@ -50,7 +47,7 @@ export const productService = {
     const product = await productRepository.findById(id);
 
     if (!product) {
-      throw new Error("Product not found");
+      throw new Error("Serviço não encontrado.");
     }
 
     return product;
@@ -60,14 +57,14 @@ export const productService = {
     const product = await productRepository.findById(id);
 
     if (!product) {
-      throw new Error("Product not found");
+      throw new Error("Serviço não encontrado.");
     }
 
     if (data.name && data.name !== product.name) {
       const existingProduct = await productRepository.findByName(data.name);
 
       if (existingProduct && existingProduct.id !== id) {
-        throw new Error("Product with this name already exists");
+        throw new Error("Já existe um serviço com este nome.");
       }
     }
 
@@ -76,13 +73,13 @@ export const productService = {
     if (contractLinksCount > 0) {
       if (data.name !== undefined && data.name !== product.name) {
         throw new Error(
-          "Product name cannot be changed after contract linkage",
+          "O nome do serviço não pode ser alterado após vínculo contratual.",
         );
       }
 
       if (data.category !== undefined && data.category !== product.category) {
         throw new Error(
-          "Product category cannot be changed after contract linkage",
+          "A categoria do serviço não pode ser alterada após vínculo contratual.",
         );
       }
     }
@@ -94,7 +91,7 @@ export const productService = {
       entityId: updatedProduct.id,
       action: AuditAction.UPDATE,
       userId: actorUserId,
-      description: "Product updated",
+      description: "Serviço atualizado",
       changes: {
         previous: product,
         current: updatedProduct,

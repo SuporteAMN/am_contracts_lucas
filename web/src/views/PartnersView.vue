@@ -9,7 +9,9 @@ import { canOperateDomain } from "../utils/permissions";
 import {
   formatCnpj,
   formatDateTime,
+  isValidCnpj,
   labelForPartnerType,
+  normalizeCnpj,
   partnerTypeOptions,
 } from "../utils/domain";
 
@@ -38,6 +40,10 @@ const feedbackMessage = ref("");
 const feedbackTone = ref<"success" | "error">("success");
 const selectedPartnerId = ref<string | null>(null);
 const isFormPanelOpen = ref(false);
+const fieldErrors = reactive({
+  name: "",
+  cnpj: "",
+});
 
 const filters = reactive({
   search: "",
@@ -137,6 +143,49 @@ function setFeedback(message: string, tone: "success" | "error" = "success") {
   feedbackTone.value = tone;
 }
 
+function clearFieldErrors() {
+  fieldErrors.name = "";
+  fieldErrors.cnpj = "";
+}
+
+function validatePartnerName() {
+  fieldErrors.name = draft.name.trim() ? "" : "Informe o nome do parceiro.";
+  return !fieldErrors.name;
+}
+
+function validatePartnerCnpj() {
+  const normalized = normalizeCnpj(draft.cnpj);
+
+  if (normalized) {
+    draft.cnpj = formatCnpj(normalized);
+  }
+
+  if (!normalized) {
+    fieldErrors.cnpj = "";
+    return true;
+  }
+
+  fieldErrors.cnpj = isValidCnpj(normalized)
+    ? ""
+    : "Informe um CNPJ válido com 14 dígitos.";
+
+  return !fieldErrors.cnpj;
+}
+
+function applyApiFieldErrors(error: ApiError) {
+  clearFieldErrors();
+
+  for (const item of error.errors ?? []) {
+    if (item.field === "name") {
+      fieldErrors.name = item.message;
+    }
+
+    if (item.field === "cnpj") {
+      fieldErrors.cnpj = item.message;
+    }
+  }
+}
+
 function exportPartnersCsv() {
   downloadCsv(
     "parceiros.csv",
@@ -184,6 +233,7 @@ function resetForm() {
   draft.contact = "";
   draft.notes = "";
   draft.active = true;
+  clearFieldErrors();
 }
 
 function cancelEditing() {
@@ -208,6 +258,7 @@ function editPartner(partner: Partner) {
   draft.notes = partner.notes || "";
   draft.active = partner.active;
   feedbackMessage.value = "";
+  clearFieldErrors();
 }
 
 async function loadPartners() {
@@ -235,6 +286,16 @@ async function loadPartners() {
 
 async function savePartner() {
   if (!auth.accessToken || !canEdit.value) {
+    return;
+  }
+
+  clearFieldErrors();
+
+  const isNameValid = validatePartnerName();
+  const isCnpjValid = validatePartnerCnpj();
+
+  if (!isNameValid || !isCnpjValid) {
+    setFeedback("Revise os campos destacados antes de salvar.", "error");
     return;
   }
 
@@ -282,6 +343,10 @@ async function savePartner() {
       isFormPanelOpen.value = false;
     }
   } catch (error) {
+    if (error instanceof ApiError) {
+      applyApiFieldErrors(error);
+    }
+
     setFeedback(
       error instanceof ApiError
         ? error.message
@@ -494,8 +559,11 @@ onMounted(loadPartners);
               type="text"
               placeholder="Ex.: Operadora Alfa"
               required
+              :class="{ 'input-error': Boolean(fieldErrors.name) }"
               :disabled="!canEdit || identityLocked"
+              @blur="validatePartnerName"
             />
+            <small v-if="fieldErrors.name" class="field-error">{{ fieldErrors.name }}</small>
           </label>
 
           <label class="field">
@@ -519,8 +587,11 @@ onMounted(loadPartners);
               inputmode="numeric"
               maxlength="18"
               placeholder="00.000.000/0000-00"
+              :class="{ 'input-error': Boolean(fieldErrors.cnpj) }"
               :disabled="!canEdit || (identityLocked && Boolean(selectedPartner?.cnpj))"
+              @blur="validatePartnerCnpj"
             />
+            <small v-if="fieldErrors.cnpj" class="field-error">{{ fieldErrors.cnpj }}</small>
           </label>
 
           <div v-if="identityLocked" class="detail-subsection">

@@ -11,10 +11,12 @@ import { formatZodError } from "../../utils/formatZodError.js";
 import { handleServiceError } from "../../utils/handleServiceError.js";
 
 const productErrorMap = {
-  "Product not found": 404,
-  "Product with this name already exists": 409,
-  "Product name cannot be changed after contract linkage": 409,
-  "Product category cannot be changed after contract linkage": 409,
+  "Serviço não encontrado.": 404,
+  "Já existe um serviço com este nome.": 409,
+  "O nome do serviço não pode ser alterado após vínculo contratual.":
+    409,
+  "A categoria do serviço não pode ser alterada após vínculo contratual.":
+    409,
 };
 
 export const productController = {
@@ -28,7 +30,7 @@ export const productController = {
     } catch (error) {
       if (error instanceof ZodError) {
         return res.status(400).json({
-          message: "Validation error",
+          message: "Erro de validação",
           errors: formatZodError(error),
         });
       }
@@ -57,7 +59,7 @@ export const productController = {
     } catch (error) {
       if (error instanceof ZodError) {
         return res.status(400).json({
-          message: "Validation error",
+          message: "Erro de validação",
           errors: formatZodError(error),
         });
       }
@@ -78,7 +80,7 @@ export const productController = {
     } catch (error) {
       if (error instanceof ZodError) {
         return res.status(400).json({
-          message: "Validation error",
+          message: "Erro de validação",
           errors: formatZodError(error),
         });
       }

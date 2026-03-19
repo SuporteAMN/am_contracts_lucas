@@ -7,14 +7,14 @@ const cnpjSchema = z
   .trim()
   .transform((value) => normalizeCnpj(value))
   .refine((value) => value.length === 14, {
-    message: "cnpj must contain 14 digits",
+    message: "O CNPJ deve conter 14 dígitos.",
   })
   .refine((value) => isValidCnpj(value), {
-    message: "cnpj must be valid",
+    message: "O CNPJ informado é inválido.",
   });
 
 export const createPartnerSchema = z.object({
-  name: z.string().trim().min(1, "Name is required").max(255),
+  name: z.string().trim().min(1, "O nome é obrigatório.").max(255),
   cnpj: cnpjSchema.optional(),
   type: z.nativeEnum(PartnerType),
   contact: z.string().trim().max(255).optional(),
@@ -24,7 +24,7 @@ export const createPartnerSchema = z.object({
 
 export const updatePartnerSchema = z
   .object({
-    name: z.string().trim().min(1, "name is required").max(255).optional(),
+    name: z.string().trim().min(1, "O nome é obrigatório.").max(255).optional(),
     cnpj: cnpjSchema.optional(),
     type: z.nativeEnum(PartnerType).optional(),
     contact: z.string().trim().max(255).optional(),
@@ -32,11 +32,11 @@ export const updatePartnerSchema = z
     active: z.boolean().optional(),
   })
   .refine((data) => Object.keys(data).length > 0, {
-    message: "at least one field must be provided",
+    message: "Informe pelo menos um campo para atualização.",
   });
 
 export const partnerIdParamSchema = z.object({
-  id: z.string().cuid("Invalid partner id"),
+  id: z.string().cuid("Identificador de parceiro inválido."),
 });
 
 export const listPartnersQuerySchema = z.object({

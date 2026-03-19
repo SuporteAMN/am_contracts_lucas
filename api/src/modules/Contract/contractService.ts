@@ -51,9 +51,7 @@ type UpdateContractInput = {
 };
 
 function requiresStatusReason(status: ContractStatus) {
-  return (
-    status === ContractStatus.RESCINDIDO || status === ContractStatus.ANULADO
-  );
+  return status === ContractStatus.RESCINDIDO || status === ContractStatus.ANULADO;
 }
 
 async function validateContractRelations(data: {
@@ -63,29 +61,26 @@ async function validateContractRelations(data: {
   currentContractId?: string | undefined;
 }) {
   if (data.contractType === ContractType.VINCULADO && !data.parentContractId) {
-    throw new Error("Linked contracts must have a parentContractId");
+    throw new Error("Contratos vinculados exigem contrato pai.");
   }
 
   if (data.contractType === ContractType.PRINCIPAL && data.parentContractId) {
-    throw new Error("Principal contracts cannot have a parentContractId");
+    throw new Error("Contratos principais não podem ter contrato pai.");
   }
 
   if (data.parentContractId) {
-    if (
-      data.currentContractId &&
-      data.parentContractId === data.currentContractId
-    ) {
-      throw new Error("Contract cannot be its own parent");
+    if (data.currentContractId && data.parentContractId === data.currentContractId) {
+      throw new Error("O contrato não pode ser pai de si mesmo.");
     }
 
     const parentContract = await contractRepository.findById(data.parentContractId);
 
     if (!parentContract) {
-      throw new Error("Parent contract not found");
+      throw new Error("Contrato pai não encontrado.");
     }
 
     if (parentContract.contractType !== ContractType.PRINCIPAL) {
-      throw new Error("Parent contract must be a principal contract");
+      throw new Error("O contrato pai deve ser um contrato principal.");
     }
   }
 
@@ -95,13 +90,11 @@ async function validateContractRelations(data: {
     );
 
     if (!procurementProcess) {
-      throw new Error("Procurement process not found");
+      throw new Error("Certame não encontrado.");
     }
 
     if (procurementProcess.status === ProcurementStatus.CANCELLED) {
-      throw new Error(
-        "Contracts cannot be linked to cancelled procurement processes",
-      );
+      throw new Error("Contratos não podem ser vinculados a certames cancelados.");
     }
   }
 }
@@ -109,25 +102,23 @@ async function validateContractRelations(data: {
 export const contractService = {
   async create(data: CreateContractInput, actorUserId: string) {
     if (data.startDate > data.endDate) {
-      throw new Error("startDate cannot be greater than endDate");
+      throw new Error("A data de início não pode ser posterior à data de fim.");
     }
 
     if (data.terminatedAt && data.terminatedAt < data.startDate) {
-      throw new Error("terminatedAt cannot be earlier than startDate");
+      throw new Error("A data de encerramento não pode ser anterior à data de início.");
     }
 
-    const existing = await contractRepository.findByContractNumber(
-      data.contractNumber,
-    );
+    const existing = await contractRepository.findByContractNumber(data.contractNumber);
 
     if (existing) {
-      throw new Error("Contract number already exists");
+      throw new Error("Já existe um contrato com este número.");
     }
 
     const status = data.status ?? ContractStatus.ATIVO;
 
     if (requiresStatusReason(status) && !data.statusReason?.trim()) {
-      throw new Error("statusReason is required for RESCINDIDO or ANULADO");
+      throw new Error("O motivo é obrigatório para contratos rescindidos ou anulados.");
     }
 
     await validateContractRelations({
@@ -143,39 +134,21 @@ export const contractService = {
       startDate: data.startDate,
       endDate: data.endDate,
       status,
-      ...(data.description !== undefined && {
-        description: data.description,
-      }),
-      ...(data.signatureDate !== undefined && {
-        signatureDate: data.signatureDate,
-      }),
-      ...(data.currentValue !== undefined && {
-        currentValue: data.currentValue,
-      }),
-      ...(data.statusReason !== undefined && {
-        statusReason: data.statusReason,
-      }),
-      ...(data.autoRenewal !== undefined && {
-        autoRenewal: data.autoRenewal,
-      }),
-      ...(data.paymentTerms !== undefined && {
-        paymentTerms: data.paymentTerms,
-      }),
-      ...(data.scopeSummary !== undefined && {
-        scopeSummary: data.scopeSummary,
-      }),
-      ...(data.terminatedAt !== undefined && {
-        terminatedAt: data.terminatedAt,
-      }),
+      ...(data.description !== undefined && { description: data.description }),
+      ...(data.signatureDate !== undefined && { signatureDate: data.signatureDate }),
+      ...(data.currentValue !== undefined && { currentValue: data.currentValue }),
+      ...(data.statusReason !== undefined && { statusReason: data.statusReason }),
+      ...(data.autoRenewal !== undefined && { autoRenewal: data.autoRenewal }),
+      ...(data.paymentTerms !== undefined && { paymentTerms: data.paymentTerms }),
+      ...(data.scopeSummary !== undefined && { scopeSummary: data.scopeSummary }),
+      ...(data.terminatedAt !== undefined && { terminatedAt: data.terminatedAt }),
       ...(data.procurementProcessId !== undefined && {
         procurementProcessId: data.procurementProcessId,
       }),
       ...(data.parentContractId !== undefined && {
         parentContractId: data.parentContractId,
       }),
-      ...(data.notes !== undefined && {
-        notes: data.notes,
-      }),
+      ...(data.notes !== undefined && { notes: data.notes }),
     };
 
     const contract =
@@ -186,7 +159,7 @@ export const contractService = {
 
             if (!defaultContractingPartner) {
               throw new Error(
-                "Default contracting partner AMN not found. Register the institutional partner before creating a principal contract.",
+                "Parceiro contratante padrão da AMN não encontrado. Cadastre o parceiro institucional antes de criar um contrato principal.",
               );
             }
 
@@ -203,7 +176,7 @@ export const contractService = {
         entityId: contract.id,
         action: AuditAction.CREATE,
         userId: actorUserId,
-        description: "Contract created",
+        description: "Contrato criado",
         changes: contract,
       }),
       contractEventRepository.create({
@@ -226,7 +199,7 @@ export const contractService = {
     const contract = await contractRepository.findById(id);
 
     if (!contract) {
-      throw new Error("Contract not found");
+      throw new Error("Contrato não encontrado.");
     }
 
     return contract;
@@ -236,7 +209,7 @@ export const contractService = {
     const existingContract = await contractRepository.findById(id);
 
     if (!existingContract) {
-      throw new Error("Contract not found");
+      throw new Error("Contrato não encontrado.");
     }
 
     const nextStartDate = data.startDate ?? existingContract.startDate;
@@ -248,24 +221,20 @@ export const contractService = {
         : existingContract.parentContractId;
     const nextStatus = data.status ?? existingContract.status;
     const nextStatusReason =
-      data.statusReason !== undefined
-        ? data.statusReason
-        : existingContract.statusReason;
+      data.statusReason !== undefined ? data.statusReason : existingContract.statusReason;
     const nextTerminatedAt =
-      data.terminatedAt !== undefined
-        ? data.terminatedAt
-        : existingContract.terminatedAt;
+      data.terminatedAt !== undefined ? data.terminatedAt : existingContract.terminatedAt;
 
     if (nextStartDate > nextEndDate) {
-      throw new Error("startDate cannot be greater than endDate");
+      throw new Error("A data de início não pode ser posterior à data de fim.");
     }
 
     if (nextTerminatedAt && nextTerminatedAt < nextStartDate) {
-      throw new Error("terminatedAt cannot be earlier than startDate");
+      throw new Error("A data de encerramento não pode ser anterior à data de início.");
     }
 
     if (requiresStatusReason(nextStatus) && !nextStatusReason?.trim()) {
-      throw new Error("statusReason is required for RESCINDIDO or ANULADO");
+      throw new Error("O motivo é obrigatório para contratos rescindidos ou anulados.");
     }
 
     await validateContractRelations({
@@ -286,7 +255,7 @@ export const contractService = {
         entityId: updatedContract.id,
         action: AuditAction.UPDATE,
         userId: actorUserId,
-        description: "Contract updated",
+        description: "Contrato atualizado",
         changes: {
           previous: existingContract,
           current: updatedContract,

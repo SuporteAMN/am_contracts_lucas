@@ -16,36 +16,21 @@ function validateProcessDates(data: {
   homologatedAt?: Date | null | undefined;
 }) {
   if (data.publishedAt && data.openedAt && data.openedAt < data.publishedAt) {
-    throw new Error("openedAt cannot be earlier than publishedAt");
+    throw new Error("A data de abertura não pode ser anterior à publicação.");
   }
 
   if (data.openedAt && data.homologatedAt && data.homologatedAt < data.openedAt) {
-    throw new Error("homologatedAt cannot be earlier than openedAt");
+    throw new Error("A data de aprovação não pode ser anterior à abertura.");
   }
 }
 
 const allowedTransitions: Record<ProcurementStatus, ProcurementStatus[]> = {
   [ProcurementStatus.PLANNED]: [ProcurementStatus.PUBLISHED, ProcurementStatus.CANCELLED],
-  [ProcurementStatus.PUBLISHED]: [
-    ProcurementStatus.OPEN,
-    ProcurementStatus.CANCELLED,
-  ],
-  [ProcurementStatus.OPEN]: [
-    ProcurementStatus.EVALUATION,
-    ProcurementStatus.CANCELLED,
-  ],
-  [ProcurementStatus.EVALUATION]: [
-    ProcurementStatus.AWARDED,
-    ProcurementStatus.CANCELLED,
-  ],
-  [ProcurementStatus.AWARDED]: [
-    ProcurementStatus.APPROVED,
-    ProcurementStatus.CANCELLED,
-  ],
-  [ProcurementStatus.APPROVED]: [
-    ProcurementStatus.CLOSED,
-    ProcurementStatus.CANCELLED,
-  ],
+  [ProcurementStatus.PUBLISHED]: [ProcurementStatus.OPEN, ProcurementStatus.CANCELLED],
+  [ProcurementStatus.OPEN]: [ProcurementStatus.EVALUATION, ProcurementStatus.CANCELLED],
+  [ProcurementStatus.EVALUATION]: [ProcurementStatus.AWARDED, ProcurementStatus.CANCELLED],
+  [ProcurementStatus.AWARDED]: [ProcurementStatus.APPROVED, ProcurementStatus.CANCELLED],
+  [ProcurementStatus.APPROVED]: [ProcurementStatus.CLOSED, ProcurementStatus.CANCELLED],
   [ProcurementStatus.CANCELLED]: [],
   [ProcurementStatus.CLOSED]: [],
 };
@@ -87,18 +72,15 @@ function validateStatusDataConsistency(data: {
   homologatedAt?: Date | null | undefined;
 }) {
   if (data.status !== ProcurementStatus.PLANNED && !data.publishedAt) {
-    throw new Error("publishedAt is required for the current status");
+    throw new Error("A data de publicação é obrigatória para o status atual.");
   }
 
-  if (
-    statusesRequiringOpenedAt.has(data.status) &&
-    !data.openedAt
-  ) {
-    throw new Error("openedAt is required for the current status");
+  if (statusesRequiringOpenedAt.has(data.status) && !data.openedAt) {
+    throw new Error("A data de abertura é obrigatória para o status atual.");
   }
 
   if (statusesRequiringHomologatedAt.has(data.status) && !data.homologatedAt) {
-    throw new Error("homologatedAt is required for the current status");
+    throw new Error("A data de aprovação é obrigatória para o status atual.");
   }
 }
 
@@ -111,7 +93,7 @@ function validateStatusTransition(
   }
 
   if (!allowedTransitions[currentStatus].includes(nextStatus)) {
-    throw new Error("Invalid procurement process status transition");
+    throw new Error("Transição de status do certame inválida.");
   }
 }
 
@@ -126,23 +108,22 @@ function validateImmutableFieldsAfterStatusChange(
   }
 
   const isAtOrBeyondOpen = statusesAtOrBeyondOpen.has(currentStatus);
-
   const isAtOrBeyondEvaluation = statusesAtOrBeyondEvaluation.has(currentStatus);
 
   if (isAtOrBeyondOpen) {
     if (data.number !== undefined && data.number !== current.number) {
-      throw new Error("number cannot be changed after status OPEN");
+      throw new Error("O número não pode ser alterado após o status Aberto.");
     }
 
     if (data.modality !== undefined && data.modality !== current.modality) {
-      throw new Error("modality cannot be changed after status OPEN");
+      throw new Error("A modalidade não pode ser alterada após o status Aberto.");
     }
 
     if (
       data.publishedAt !== undefined &&
       new Date(data.publishedAt).getTime() !== current.publishedAt?.getTime()
     ) {
-      throw new Error("publishedAt cannot be changed after status OPEN");
+      throw new Error("A data de publicação não pode ser alterada após o status Aberto.");
     }
   }
 
@@ -151,7 +132,7 @@ function validateImmutableFieldsAfterStatusChange(
       data.openedAt !== undefined &&
       new Date(data.openedAt).getTime() !== current.openedAt?.getTime()
     ) {
-      throw new Error("openedAt cannot be changed after status EVALUATION");
+      throw new Error("A data de abertura não pode ser alterada após o status Em avaliação.");
     }
   }
 
@@ -164,40 +145,30 @@ function validateImmutableFieldsAfterStatusChange(
     const nextHomologatedAt = new Date(data.homologatedAt).getTime();
 
     if (currentHomologatedAt !== nextHomologatedAt) {
-      throw new Error("homologatedAt can only be changed in status APPROVED");
+      throw new Error("A data de aprovação só pode ser alterada no status Aprovado.");
     }
   }
 }
 
 export const procurementProcessService = {
   async create(data: CreateProcurementProcessInput, actorUserId: string) {
-    const existingProcess = await procurementProcessRepository.findByNumber(
-      data.number,
-    );
+    const existingProcess = await procurementProcessRepository.findByNumber(data.number);
 
     if (existingProcess) {
-      throw new Error("Procurement process number already exists");
+      throw new Error("Já existe um certame com este número.");
     }
 
     validateProcessDates({
-      publishedAt:
-        data.publishedAt !== undefined ? new Date(data.publishedAt) : undefined,
+      publishedAt: data.publishedAt !== undefined ? new Date(data.publishedAt) : undefined,
       openedAt: data.openedAt !== undefined ? new Date(data.openedAt) : undefined,
-      homologatedAt:
-        data.homologatedAt !== undefined
-          ? new Date(data.homologatedAt)
-          : undefined,
+      homologatedAt: data.homologatedAt !== undefined ? new Date(data.homologatedAt) : undefined,
     });
 
     validateStatusDataConsistency({
       status: data.status,
-      publishedAt:
-        data.publishedAt !== undefined ? new Date(data.publishedAt) : undefined,
+      publishedAt: data.publishedAt !== undefined ? new Date(data.publishedAt) : undefined,
       openedAt: data.openedAt !== undefined ? new Date(data.openedAt) : undefined,
-      homologatedAt:
-        data.homologatedAt !== undefined
-          ? new Date(data.homologatedAt)
-          : undefined,
+      homologatedAt: data.homologatedAt !== undefined ? new Date(data.homologatedAt) : undefined,
     });
 
     const process = await procurementProcessRepository.create(data);
@@ -207,7 +178,7 @@ export const procurementProcessService = {
       entityId: process.id,
       action: AuditAction.CREATE,
       userId: actorUserId,
-      description: "Procurement process created",
+      description: "Certame criado",
       changes: {
         number: process.number,
         status: process.status,
@@ -226,7 +197,7 @@ export const procurementProcessService = {
     const process = await procurementProcessRepository.findById(id);
 
     if (!process) {
-      throw new Error("Procurement process not found");
+      throw new Error("Certame não encontrado.");
     }
 
     return process;
@@ -236,15 +207,14 @@ export const procurementProcessService = {
     const existingProcess = await procurementProcessRepository.findById(id);
 
     if (!existingProcess) {
-      throw new Error("Procurement process not found");
+      throw new Error("Certame não encontrado.");
     }
 
     if (data.number !== undefined && data.number !== existingProcess.number) {
-      const processWithSameNumber =
-        await procurementProcessRepository.findByNumber(data.number);
+      const processWithSameNumber = await procurementProcessRepository.findByNumber(data.number);
 
       if (processWithSameNumber && processWithSameNumber.id !== id) {
-        throw new Error("Procurement process number already exists");
+        throw new Error("Já existe um certame com este número.");
       }
     }
 
@@ -261,13 +231,8 @@ export const procurementProcessService = {
 
     validateProcessDates({
       publishedAt:
-        data.publishedAt !== undefined
-          ? new Date(data.publishedAt)
-          : existingProcess.publishedAt,
-      openedAt:
-        data.openedAt !== undefined
-          ? new Date(data.openedAt)
-          : existingProcess.openedAt,
+        data.publishedAt !== undefined ? new Date(data.publishedAt) : existingProcess.publishedAt,
+      openedAt: data.openedAt !== undefined ? new Date(data.openedAt) : existingProcess.openedAt,
       homologatedAt:
         data.homologatedAt !== undefined
           ? new Date(data.homologatedAt)
@@ -277,13 +242,8 @@ export const procurementProcessService = {
     validateStatusDataConsistency({
       status: nextStatus,
       publishedAt:
-        data.publishedAt !== undefined
-          ? new Date(data.publishedAt)
-          : existingProcess.publishedAt,
-      openedAt:
-        data.openedAt !== undefined
-          ? new Date(data.openedAt)
-          : existingProcess.openedAt,
+        data.publishedAt !== undefined ? new Date(data.publishedAt) : existingProcess.publishedAt,
+      openedAt: data.openedAt !== undefined ? new Date(data.openedAt) : existingProcess.openedAt,
       homologatedAt:
         data.homologatedAt !== undefined
           ? new Date(data.homologatedAt)
@@ -296,14 +256,12 @@ export const procurementProcessService = {
       entityType: AuditEntityType.PROCUREMENT_PROCESS,
       entityId: process.id,
       action:
-        existingProcess.status !== process.status
-          ? AuditAction.STATUS_CHANGE
-          : AuditAction.UPDATE,
+        existingProcess.status !== process.status ? AuditAction.STATUS_CHANGE : AuditAction.UPDATE,
       userId: actorUserId,
       description:
         existingProcess.status !== process.status
-          ? "Procurement process status changed"
-          : "Procurement process updated",
+          ? "Status do certame alterado"
+          : "Certame atualizado",
       changes: {
         previousStatus: existingProcess.status,
         nextStatus: process.status,

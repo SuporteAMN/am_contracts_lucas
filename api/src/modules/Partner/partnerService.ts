@@ -1,14 +1,14 @@
-import { partnerRepository } from "./partnerRepository.js";
+import { auditLogRepository } from "../AuditLog/auditLogRepository.js";
 import {
   AuditAction,
   AuditEntityType,
 } from "../../generated/prisma/enums.js";
+import { partnerRepository } from "./partnerRepository.js";
 import type {
   CreatePartnerInput,
-  UpdatePartnerInput,
   ListPartnersQuery,
+  UpdatePartnerInput,
 } from "./partnerSchemas.js";
-import { auditLogRepository } from "../AuditLog/auditLogRepository.js";
 
 export const partnerService = {
   async create(data: CreatePartnerInput, actorUserId: string) {
@@ -16,7 +16,7 @@ export const partnerService = {
       const existingPartner = await partnerRepository.findByCnpj(data.cnpj);
 
       if (existingPartner) {
-        throw new Error("Partner CNPJ already exists");
+        throw new Error("Já existe um parceiro com este CNPJ.");
       }
     }
 
@@ -42,7 +42,7 @@ export const partnerService = {
     const partner = await partnerRepository.findById(id);
 
     if (!partner) {
-      throw new Error("Partner not found");
+      throw new Error("Parceiro não encontrado.");
     }
 
     return partner;
@@ -52,7 +52,7 @@ export const partnerService = {
     const partner = await partnerRepository.findById(id);
 
     if (!partner) {
-      throw new Error("Partner not found");
+      throw new Error("Parceiro não encontrado.");
     }
 
     const contractLinksCount = await partnerRepository.countContractLinks(id);
@@ -61,21 +61,17 @@ export const partnerService = {
       const partnerWithSameCnpj = await partnerRepository.findByCnpj(data.cnpj);
 
       if (partnerWithSameCnpj && partnerWithSameCnpj.id !== id) {
-        throw new Error("Partner CNPJ already exists");
+        throw new Error("Já existe um parceiro com este CNPJ.");
       }
     }
 
     if (contractLinksCount > 0) {
       if (data.name !== undefined && data.name !== partner.name) {
-        throw new Error(
-          "Partner name cannot be changed after contract linkage",
-        );
+        throw new Error("O nome não pode ser alterado após vínculo contratual.");
       }
 
       if (data.type !== undefined && data.type !== partner.type) {
-        throw new Error(
-          "Partner type cannot be changed after contract linkage",
-        );
+        throw new Error("O tipo não pode ser alterado após vínculo contratual.");
       }
 
       if (
@@ -83,9 +79,7 @@ export const partnerService = {
         partner.cnpj !== null &&
         data.cnpj !== partner.cnpj
       ) {
-        throw new Error(
-          "Partner CNPJ cannot be changed after contract linkage",
-        );
+        throw new Error("O CNPJ não pode ser alterado após vínculo contratual.");
       }
     }
 

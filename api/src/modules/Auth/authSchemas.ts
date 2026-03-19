@@ -4,23 +4,23 @@ export const loginSchema = z.object({
   email: z
     .string()
     .trim()
-    .min(1, "email is required")
-    .email("email must be valid"),
+    .min(1, "O e-mail é obrigatório.")
+    .email("Informe um e-mail válido."),
 
-  password: z.string().min(1, "password is required"),
+  password: z.string().min(1, "A senha é obrigatória."),
 });
 
 export const refreshTokenSchema = z.object({
-  refreshToken: z.string().min(1, "refreshToken is required"),
+  refreshToken: z.string().min(1, "O refresh token é obrigatório."),
 });
 
 export const changePasswordSchema = z.object({
-  currentPassword: z.string().min(1, "currentPassword is required"),
+  currentPassword: z.string().min(1, "A senha atual é obrigatória."),
   newPassword: z
     .string()
-    .min(8, "password must be at least 8 characters long")
+    .min(8, "A nova senha deve ter pelo menos 8 caracteres.")
     .regex(
       /^(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/,
-      "password must include an uppercase letter, a number, and a special character",
+      "A nova senha deve incluir letra maiúscula, número e caractere especial.",
     ),
 });

@@ -11,16 +11,16 @@ import { handleServiceError } from "../../utils/handleServiceError.js";
 import { isPasswordExpired } from "../../utils/passwordPolicy.js";
 
 const authErrorMap = {
-  "Invalid credentials": 401,
-  "Current password is invalid": 401,
-  "Invalid refresh token": 401,
-  "Refresh token expired": 401,
-  "User is inactive": 403,
-  "Password change required": 403,
-  "User not found": 404,
-  "New password must be different from the current password": 409,
-  "New password must be different from the immediately previous password": 409,
-  "Password must be at least 8 characters long and include an uppercase letter, a number, and a special character":
+  "Credenciais inválidas.": 401,
+  "A senha atual está incorreta.": 401,
+  "Refresh token inválido.": 401,
+  "Refresh token expirado.": 401,
+  "Usuário inativo.": 403,
+  "Troca de senha obrigatória.": 403,
+  "Usuário não encontrado.": 404,
+  "A nova senha deve ser diferente da senha atual.": 409,
+  "A nova senha deve ser diferente da senha imediatamente anterior.": 409,
+  "A senha deve ter pelo menos 8 caracteres e incluir letra maiúscula, número e caractere especial.":
     400,
 };
 
@@ -29,16 +29,13 @@ export const authController = {
     try {
       const parsedBody = loginSchema.parse(req.body);
 
-      const result = await userService.login(
-        parsedBody.email,
-        parsedBody.password,
-      );
+      const result = await userService.login(parsedBody.email, parsedBody.password);
 
       return res.status(200).json(result);
     } catch (error) {
       if (error instanceof ZodError) {
         return res.status(400).json({
-          message: "Validation error",
+          message: "Erro de validação",
           errors: formatZodError(error),
         });
       }
@@ -52,10 +49,8 @@ export const authController = {
   async getProfile(req: Request, res: Response) {
     const user = (req as any).user;
 
-    // The profile endpoint is also used by clients to discover whether the
-    // current session is still blocked by password expiration rules.
     return res.status(200).json({
-      message: "Access granted",
+      message: "Acesso autorizado",
       user,
       passwordExpired: isPasswordExpired(user.passwordChangedAt),
     });
@@ -70,7 +65,7 @@ export const authController = {
     } catch (error) {
       if (error instanceof ZodError) {
         return res.status(400).json({
-          message: "Validation error",
+          message: "Erro de validação",
           errors: formatZodError(error),
         });
       }
@@ -89,7 +84,7 @@ export const authController = {
     } catch (error) {
       if (error instanceof ZodError) {
         return res.status(400).json({
-          message: "Validation error",
+          message: "Erro de validação",
           errors: formatZodError(error),
         });
       }
@@ -102,9 +97,7 @@ export const authController = {
   async changePassword(req: Request, res: Response) {
     try {
       const user = (req as any).user;
-      const { currentPassword, newPassword } = changePasswordSchema.parse(
-        req.body,
-      );
+      const { currentPassword, newPassword } = changePasswordSchema.parse(req.body);
 
       const session = await userService.changeOwnPassword(
         user.id,
@@ -116,7 +109,7 @@ export const authController = {
     } catch (error) {
       if (error instanceof ZodError) {
         return res.status(400).json({
-          message: "Validation error",
+          message: "Erro de validação",
           errors: formatZodError(error),
         });
       }

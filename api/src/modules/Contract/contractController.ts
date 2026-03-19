@@ -12,20 +12,21 @@ import { handleServiceError } from "../../utils/handleServiceError.js";
 import { contractReportService } from "./contractReportService.js";
 
 const contractErrorMap = {
-  "Contract not found": 404,
-  "Contract number already exists": 409,
-  "Contract number cannot be changed after creation": 409,
-  "Parent contract not found": 404,
-  "Parent contract must be a principal contract": 400,
-  "Procurement process not found": 404,
-  "Contracts cannot be linked to cancelled procurement processes": 400,
-  "startDate cannot be greater than endDate": 400,
-  "Linked contracts must have a parentContractId": 400,
-  "Principal contracts cannot have a parentContractId": 400,
-  "Contract cannot be its own parent": 400,
-  "terminatedAt cannot be earlier than startDate": 400,
-  "statusReason is required for RESCINDIDO or ANULADO": 400,
-  "Default contracting partner AMN not found. Register the institutional partner before creating a principal contract.": 409,
+  "Contrato não encontrado.": 404,
+  "Já existe um contrato com este número.": 409,
+  "O número do contrato não pode ser alterado após a criação.": 409,
+  "Contrato pai não encontrado.": 404,
+  "O contrato pai deve ser um contrato principal.": 400,
+  "Certame não encontrado.": 404,
+  "Contratos não podem ser vinculados a certames cancelados.": 400,
+  "A data de início não pode ser posterior à data de fim.": 400,
+  "Contratos vinculados exigem contrato pai.": 400,
+  "Contratos principais não podem ter contrato pai.": 400,
+  "O contrato não pode ser pai de si mesmo.": 400,
+  "A data de encerramento não pode ser anterior à data de início.": 400,
+  "O motivo é obrigatório para contratos rescindidos ou anulados.": 400,
+  "Parceiro contratante padrão da AMN não encontrado. Cadastre o parceiro institucional antes de criar um contrato principal.":
+    409,
 };
 
 export const contractController = {
@@ -34,55 +35,58 @@ export const contractController = {
       const parsedBody = createContractSchema.parse(req.body);
       const actorUserId = (req as any).user.id;
 
-      const contract = await contractService.create({
-        contractNumber: parsedBody.contractNumber,
-        title: parsedBody.title,
-        contractType: parsedBody.contractType,
-        startDate: new Date(parsedBody.startDate),
-        endDate: new Date(parsedBody.endDate),
-        ...(parsedBody.description !== undefined && {
-          description: parsedBody.description,
-        }),
-        ...(parsedBody.signatureDate !== undefined && {
-          signatureDate: new Date(parsedBody.signatureDate),
-        }),
-        ...(parsedBody.status !== undefined && {
-          status: parsedBody.status,
-        }),
-        ...(parsedBody.currentValue !== undefined && {
-          currentValue: parsedBody.currentValue,
-        }),
-        ...(parsedBody.statusReason !== undefined && {
-          statusReason: parsedBody.statusReason,
-        }),
-        ...(parsedBody.terminatedAt !== undefined && {
-          terminatedAt: new Date(parsedBody.terminatedAt),
-        }),
-        ...(parsedBody.procurementProcessId !== undefined && {
-          procurementProcessId: parsedBody.procurementProcessId,
-        }),
-        ...(parsedBody.parentContractId !== undefined && {
-          parentContractId: parsedBody.parentContractId,
-        }),
-        ...(parsedBody.autoRenewal !== undefined && {
-          autoRenewal: parsedBody.autoRenewal,
-        }),
-        ...(parsedBody.paymentTerms !== undefined && {
-          paymentTerms: parsedBody.paymentTerms,
-        }),
-        ...(parsedBody.scopeSummary !== undefined && {
-          scopeSummary: parsedBody.scopeSummary,
-        }),
-        ...(parsedBody.notes !== undefined && {
-          notes: parsedBody.notes,
-        }),
-      }, actorUserId);
+      const contract = await contractService.create(
+        {
+          contractNumber: parsedBody.contractNumber,
+          title: parsedBody.title,
+          contractType: parsedBody.contractType,
+          startDate: new Date(parsedBody.startDate),
+          endDate: new Date(parsedBody.endDate),
+          ...(parsedBody.description !== undefined && {
+            description: parsedBody.description,
+          }),
+          ...(parsedBody.signatureDate !== undefined && {
+            signatureDate: new Date(parsedBody.signatureDate),
+          }),
+          ...(parsedBody.status !== undefined && {
+            status: parsedBody.status,
+          }),
+          ...(parsedBody.currentValue !== undefined && {
+            currentValue: parsedBody.currentValue,
+          }),
+          ...(parsedBody.statusReason !== undefined && {
+            statusReason: parsedBody.statusReason,
+          }),
+          ...(parsedBody.terminatedAt !== undefined && {
+            terminatedAt: new Date(parsedBody.terminatedAt),
+          }),
+          ...(parsedBody.procurementProcessId !== undefined && {
+            procurementProcessId: parsedBody.procurementProcessId,
+          }),
+          ...(parsedBody.parentContractId !== undefined && {
+            parentContractId: parsedBody.parentContractId,
+          }),
+          ...(parsedBody.autoRenewal !== undefined && {
+            autoRenewal: parsedBody.autoRenewal,
+          }),
+          ...(parsedBody.paymentTerms !== undefined && {
+            paymentTerms: parsedBody.paymentTerms,
+          }),
+          ...(parsedBody.scopeSummary !== undefined && {
+            scopeSummary: parsedBody.scopeSummary,
+          }),
+          ...(parsedBody.notes !== undefined && {
+            notes: parsedBody.notes,
+          }),
+        },
+        actorUserId,
+      );
 
       return res.status(201).json(contract);
     } catch (error) {
       if (error instanceof ZodError) {
         return res.status(400).json({
-          message: "Validation error",
+          message: "Erro de validação",
           errors: formatZodError(error),
         });
       }
@@ -128,7 +132,7 @@ export const contractController = {
     } catch (error) {
       if (error instanceof ZodError) {
         return res.status(400).json({
-          message: "Validation error",
+          message: "Erro de validação",
           errors: formatZodError(error),
         });
       }
@@ -201,7 +205,7 @@ export const contractController = {
     } catch (error) {
       if (error instanceof ZodError) {
         return res.status(400).json({
-          message: "Validation error",
+          message: "Erro de validação",
           errors: formatZodError(error),
         });
       }

@@ -4,8 +4,8 @@ export const createProductSchema = z.object({
   name: z
     .string()
     .trim()
-    .min(2, "Name must have at least 2 characters")
-    .max(150, "Name must have at most 150 characters"),
+    .min(2, "O nome deve ter pelo menos 2 caracteres.")
+    .max(150, "O nome deve ter no máximo 150 caracteres."),
 
   category: z.enum([
     "SAUDE",
@@ -19,7 +19,7 @@ export const createProductSchema = z.object({
   notes: z
     .string()
     .trim()
-    .max(1000, "Notes must have at most 1000 characters")
+    .max(1000, "As observações devem ter no máximo 1000 caracteres.")
     .optional(),
 
   active: z.boolean().optional(),
@@ -28,10 +28,10 @@ export const createProductSchema = z.object({
 export const updateProductSchema = createProductSchema.partial().refine(
   (data) => Object.keys(data).length > 0,
   {
-    message: "At least one field must be provided",
+    message: "Informe pelo menos um campo para atualização.",
   },
 );
 
 export const productIdParamSchema = z.object({
-  id: z.string().cuid("Invalid product id"),
+  id: z.string().cuid("Identificador de serviço inválido."),
 });

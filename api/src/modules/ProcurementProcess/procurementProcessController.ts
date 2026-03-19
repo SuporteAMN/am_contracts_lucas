@@ -10,19 +10,19 @@ import { formatZodError } from "../../utils/formatZodError.js";
 import { handleServiceError } from "../../utils/handleServiceError.js";
 
 const procurementProcessErrorMap = {
-  "Procurement process not found": 404,
-  "Procurement process number already exists": 409,
-  "openedAt cannot be earlier than publishedAt": 400,
-  "homologatedAt cannot be earlier than openedAt": 400,
-  "Invalid procurement process status transition": 400,
-  "publishedAt is required for the current status": 400,
-  "openedAt is required for the current status": 400,
-  "homologatedAt is required for the current status": 400,
-  "number cannot be changed after status OPEN": 400,
-  "modality cannot be changed after status OPEN": 400,
-  "publishedAt cannot be changed after status OPEN": 400,
-  "openedAt cannot be changed after status EVALUATION": 400,
-  "homologatedAt can only be changed in status APPROVED": 400,
+  "Certame não encontrado.": 404,
+  "Já existe um certame com este número.": 409,
+  "A data de abertura não pode ser anterior à publicação.": 400,
+  "A data de aprovação não pode ser anterior à abertura.": 400,
+  "Transição de status do certame inválida.": 400,
+  "A data de publicação é obrigatória para o status atual.": 400,
+  "A data de abertura é obrigatória para o status atual.": 400,
+  "A data de aprovação é obrigatória para o status atual.": 400,
+  "O número não pode ser alterado após o status Aberto.": 400,
+  "A modalidade não pode ser alterada após o status Aberto.": 400,
+  "A data de publicação não pode ser alterada após o status Aberto.": 400,
+  "A data de abertura não pode ser alterada após o status Em avaliação.": 400,
+  "A data de aprovação só pode ser alterada no status Aprovado.": 400,
 };
 
 export const procurementProcessController = {
@@ -36,16 +36,12 @@ export const procurementProcessController = {
     } catch (error) {
       if (error instanceof ZodError) {
         return res.status(400).json({
-          message: "Validation error",
+          message: "Erro de validação",
           errors: formatZodError(error),
         });
       }
 
-      const handled = handleServiceError(
-        error,
-        procurementProcessErrorMap,
-        500,
-      );
+      const handled = handleServiceError(error, procurementProcessErrorMap, 500);
       return res.status(handled.statusCode).json(handled.body);
     }
   },
@@ -55,11 +51,7 @@ export const procurementProcessController = {
       const processes = await procurementProcessService.list();
       return res.status(200).json(processes);
     } catch (error) {
-      const handled = handleServiceError(
-        error,
-        procurementProcessErrorMap,
-        500,
-      );
+      const handled = handleServiceError(error, procurementProcessErrorMap, 500);
       return res.status(handled.statusCode).json(handled.body);
     }
   },
@@ -73,16 +65,12 @@ export const procurementProcessController = {
     } catch (error) {
       if (error instanceof ZodError) {
         return res.status(400).json({
-          message: "Validation error",
+          message: "Erro de validação",
           errors: formatZodError(error),
         });
       }
 
-      const handled = handleServiceError(
-        error,
-        procurementProcessErrorMap,
-        500,
-      );
+      const handled = handleServiceError(error, procurementProcessErrorMap, 500);
       return res.status(handled.statusCode).json(handled.body);
     }
   },
@@ -92,26 +80,18 @@ export const procurementProcessController = {
       const actorUserId = (req as Request & { user: { id: string } }).user.id;
       const { id } = procurementProcessIdParamSchema.parse(req.params);
       const data = updateProcurementProcessSchema.parse(req.body);
-      const process = await procurementProcessService.update(
-        id,
-        data,
-        actorUserId,
-      );
+      const process = await procurementProcessService.update(id, data, actorUserId);
 
       return res.status(200).json(process);
     } catch (error) {
       if (error instanceof ZodError) {
         return res.status(400).json({
-          message: "Validation error",
+          message: "Erro de validação",
           errors: formatZodError(error),
         });
       }
 
-      const handled = handleServiceError(
-        error,
-        procurementProcessErrorMap,
-        500,
-      );
+      const handled = handleServiceError(error, procurementProcessErrorMap, 500);
       return res.status(handled.statusCode).json(handled.body);
     }
   },

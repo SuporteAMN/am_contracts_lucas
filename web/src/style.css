@@ -335,6 +335,17 @@ a {
   box-shadow: 0 0 0 4px rgba(95, 147, 203, 0.16);
 }
 
+.input-error {
+  border-color: rgba(180, 35, 24, 0.52) !important;
+  box-shadow: 0 0 0 4px rgba(180, 35, 24, 0.12) !important;
+}
+
+.field-error {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #b42318;
+}
+
 .field textarea:focus,
 .select-field:focus {
   border-color: var(--sky-500);

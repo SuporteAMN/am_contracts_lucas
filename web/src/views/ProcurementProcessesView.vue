@@ -101,6 +101,14 @@ const draft = reactive({
   notes: "",
 });
 
+const fieldErrors = reactive({
+  number: "",
+  title: "",
+  publishedAt: "",
+  openedAt: "",
+  homologatedAt: "",
+});
+
 const filters = reactive({
   search: "",
   status: "ALL" as ProcurementStatus | "ALL",
@@ -222,6 +230,85 @@ function setFeedback(message: string, tone: "success" | "error" = "success") {
   feedbackTone.value = tone;
 }
 
+function clearFieldErrors() {
+  fieldErrors.number = "";
+  fieldErrors.title = "";
+  fieldErrors.publishedAt = "";
+  fieldErrors.openedAt = "";
+  fieldErrors.homologatedAt = "";
+}
+
+function validateProcessNumber() {
+  const trimmedNumber = draft.number.trim();
+
+  if (!trimmedNumber) {
+    fieldErrors.number = "Informe o número do certame.";
+    return false;
+  }
+
+  fieldErrors.number = "";
+  return true;
+}
+
+function validateProcessTitle() {
+  const trimmedTitle = draft.title.trim();
+
+  if (!trimmedTitle) {
+    fieldErrors.title = "Informe o título do certame.";
+    return false;
+  }
+
+  fieldErrors.title = "";
+  return true;
+}
+
+function validateStatusDates() {
+  fieldErrors.publishedAt = "";
+  fieldErrors.openedAt = "";
+  fieldErrors.homologatedAt = "";
+
+  let isValid = true;
+
+  if (draft.status !== "PLANNED" && !draft.publishedAt) {
+    fieldErrors.publishedAt = "A data de publicação é obrigatória para o status atual.";
+    isValid = false;
+  }
+
+  if (statusesAtOrBeyondOpen.has(draft.status) && !draft.openedAt) {
+    fieldErrors.openedAt = "A data de abertura é obrigatória para o status atual.";
+    isValid = false;
+  }
+
+  if (draft.status === "APPROVED" || draft.status === "CLOSED") {
+    if (!draft.homologatedAt) {
+      fieldErrors.homologatedAt = "A data de aprovação é obrigatória para o status atual.";
+      isValid = false;
+    }
+  }
+
+  if (draft.publishedAt && draft.openedAt && draft.openedAt < draft.publishedAt) {
+    fieldErrors.openedAt = "A data de abertura não pode ser anterior à publicação.";
+    isValid = false;
+  }
+
+  if (draft.openedAt && draft.homologatedAt && draft.homologatedAt < draft.openedAt) {
+    fieldErrors.homologatedAt = "A data de aprovação não pode ser anterior à abertura.";
+    isValid = false;
+  }
+
+  return isValid;
+}
+
+function applyApiFieldErrors(error: ApiError) {
+  error.errors?.forEach((item) => {
+    if (item.field === "number") fieldErrors.number = item.message;
+    if (item.field === "title") fieldErrors.title = item.message;
+    if (item.field === "publishedAt") fieldErrors.publishedAt = item.message;
+    if (item.field === "openedAt") fieldErrors.openedAt = item.message;
+    if (item.field === "homologatedAt") fieldErrors.homologatedAt = item.message;
+  });
+}
+
 function exportProcessesCsv() {
   downloadCsv("certames.csv", filteredProcesses.value, [
     { header: "Número", value: (process) => process.number },
@@ -272,6 +359,7 @@ function resetForm() {
   draft.openedAt = "";
   draft.homologatedAt = "";
   draft.notes = "";
+  clearFieldErrors();
 }
 
 function openCreateProcessForm() {
@@ -298,6 +386,7 @@ function editProcess(process: ProcurementProcess) {
   draft.openedAt = toDateInput(process.openedAt);
   draft.homologatedAt = toDateInput(process.homologatedAt);
   draft.notes = process.notes ?? "";
+  clearFieldErrors();
   feedbackMessage.value = "";
 }
 
@@ -326,6 +415,18 @@ async function loadProcesses() {
 
 async function saveProcess() {
   if (!auth.accessToken || !canEdit.value) {
+    return;
+  }
+
+  clearFieldErrors();
+
+  const isNumberValid = validateProcessNumber();
+  const isTitleValid = validateProcessTitle();
+  const areDatesValid = validateStatusDates();
+  const isValid = isNumberValid && isTitleValid && areDatesValid;
+
+  if (!isValid) {
+    setFeedback("Revise os campos destacados antes de salvar.", "error");
     return;
   }
 
@@ -377,6 +478,10 @@ async function saveProcess() {
       isFormPanelOpen.value = false;
     }
   } catch (error) {
+    if (error instanceof ApiError) {
+      applyApiFieldErrors(error);
+    }
+
     setFeedback(
       error instanceof ApiError
         ? error.message
@@ -738,22 +843,28 @@ onMounted(loadProcesses);
             <span>Número</span>
             <input
               v-model="draft.number"
+              :class="{ 'input-error': Boolean(fieldErrors.number) }"
               type="text"
               placeholder="Ex.: PP-2026-014"
               required
               :disabled="!canEditNumberAndModality"
+              @blur="validateProcessNumber"
             />
+            <small v-if="fieldErrors.number" class="field-error">{{ fieldErrors.number }}</small>
           </label>
 
           <label class="field">
             <span>Título</span>
             <input
               v-model="draft.title"
+              :class="{ 'input-error': Boolean(fieldErrors.title) }"
               type="text"
               placeholder="Ex.: Pesquisa de preços para assistência médica"
               required
               :disabled="!canEdit"
+              @blur="validateProcessTitle"
             />
+            <small v-if="fieldErrors.title" class="field-error">{{ fieldErrors.title }}</small>
           </label>
 
           <label class="field">
@@ -775,7 +886,7 @@ onMounted(loadProcesses);
 
           <label class="field">
             <span>Status</span>
-            <select v-model="draft.status" class="select-field" :disabled="!canEdit">
+            <select v-model="draft.status" class="select-field" :disabled="!canEdit" @change="validateStatusDates">
               <option v-for="status in availableStatusOptions" :key="status" :value="status">
                 {{ labelForProcurementStatus(status) }}
               </option>
@@ -787,18 +898,24 @@ onMounted(loadProcesses);
               <span>Publicado em</span>
               <input
                 v-model="draft.publishedAt"
+                :class="{ 'input-error': Boolean(fieldErrors.publishedAt) }"
                 type="date"
                 :disabled="!canEditPublishedAt"
+                @blur="validateStatusDates"
               />
+              <small v-if="fieldErrors.publishedAt" class="field-error">{{ fieldErrors.publishedAt }}</small>
             </label>
 
             <label class="field">
               <span>Abertura</span>
               <input
                 v-model="draft.openedAt"
+                :class="{ 'input-error': Boolean(fieldErrors.openedAt) }"
                 type="date"
                 :disabled="!canEditOpenedAt"
+                @blur="validateStatusDates"
               />
+              <small v-if="fieldErrors.openedAt" class="field-error">{{ fieldErrors.openedAt }}</small>
             </label>
           </div>
 
@@ -806,9 +923,12 @@ onMounted(loadProcesses);
             <span>Aprovação</span>
             <input
               v-model="draft.homologatedAt"
+              :class="{ 'input-error': Boolean(fieldErrors.homologatedAt) }"
               type="date"
               :disabled="!canEditHomologatedAt"
+              @blur="validateStatusDates"
             />
+            <small v-if="fieldErrors.homologatedAt" class="field-error">{{ fieldErrors.homologatedAt }}</small>
           </label>
 
           <label class="field">

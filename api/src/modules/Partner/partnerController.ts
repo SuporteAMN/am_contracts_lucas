@@ -11,11 +11,11 @@ import { formatZodError } from "../../utils/formatZodError.js";
 import { handleServiceError } from "../../utils/handleServiceError.js";
 
 const partnerErrorStatusMap = {
-  "Partner not found": 404,
-  "Partner CNPJ already exists": 409,
-  "Partner name cannot be changed after contract linkage": 409,
-  "Partner CNPJ cannot be changed after contract linkage": 409,
-  "Partner type cannot be changed after contract linkage": 409,
+  "Parceiro não encontrado.": 404,
+  "Já existe um parceiro com este CNPJ.": 409,
+  "O nome não pode ser alterado após vínculo contratual.": 409,
+  "O CNPJ não pode ser alterado após vínculo contratual.": 409,
+  "O tipo não pode ser alterado após vínculo contratual.": 409,
 };
 
 export const partnerController = {
@@ -29,7 +29,7 @@ export const partnerController = {
     } catch (error) {
       if (error instanceof ZodError) {
         return res.status(400).json({
-          message: "Validation error",
+          message: "Erro de validação",
           errors: formatZodError(error),
         });
       }
@@ -52,7 +52,7 @@ export const partnerController = {
     } catch (error) {
       if (error instanceof ZodError) {
         return res.status(400).json({
-          message: "Validation error",
+          message: "Erro de validação",
           errors: formatZodError(error),
         });
       }
@@ -75,7 +75,7 @@ export const partnerController = {
     } catch (error) {
       if (error instanceof ZodError) {
         return res.status(400).json({
-          message: "Validation error",
+          message: "Erro de validação",
           errors: formatZodError(error),
         });
       }
@@ -101,7 +101,7 @@ export const partnerController = {
     } catch (error) {
       if (error instanceof ZodError) {
         return res.status(400).json({
-          message: "Validation error",
+          message: "Erro de validação",
           errors: formatZodError(error),
         });
       }
