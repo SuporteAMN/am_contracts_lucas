@@ -17,8 +17,9 @@
 - Domain modules already exposed:
   - auth
   - users
-  - partners
-  - products
+- partners
+- partners with CNPJ and local validation
+- products
   - procurement processes
   - contracts
   - contract parties
@@ -105,7 +106,6 @@ The contract domain is now explicitly modeled as:
 - audit trail as an enforced application concern
 - stronger contract bootstrap rules, including automatic institutional party defaults
 - renewal and amendment workflows with structured effects and history
-- partner registry with CNPJ and address enrichment
 - financial tracking features
 - richer reporting and dashboard views
 

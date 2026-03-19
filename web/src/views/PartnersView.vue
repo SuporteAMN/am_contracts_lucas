@@ -7,6 +7,7 @@ import { useAuthStore } from "../stores/auth";
 import { downloadCsv } from "../utils/csv";
 import { canOperateDomain } from "../utils/permissions";
 import {
+  formatCnpj,
   formatDateTime,
   labelForPartnerType,
   partnerTypeOptions,
@@ -20,6 +21,7 @@ type Partner = {
   id: string;
   name: string;
   type: PartnerType;
+  cnpj?: string | null;
   contact?: string | null;
   notes?: string | null;
   active: boolean;
@@ -50,6 +52,7 @@ const sortState = reactive({
 const draft = reactive({
   name: "",
   type: "OPERADORA" as PartnerType,
+  cnpj: "",
   contact: "",
   notes: "",
   active: true,
@@ -67,9 +70,12 @@ const identityLocked = computed(
 const filteredPartners = computed(() => {
   const filtered = partners.value.filter((partner) => {
     const search = filters.search.trim().toLowerCase();
+    const numericSearch = search.replace(/\D/g, "");
     const matchesSearch =
       search.length === 0 ||
       partner.name.toLowerCase().includes(search) ||
+      (numericSearch.length > 0 &&
+        partner.cnpj?.replace(/\D/g, "").includes(numericSearch)) ||
       partner.contact?.toLowerCase().includes(search) ||
       partner.notes?.toLowerCase().includes(search);
     const matchesStatus =
@@ -105,14 +111,14 @@ const partnerGuidance = computed(() => {
     return {
       title: "Ajuste o cadastro antes de reutilizá-lo em contratos.",
       body: identityLocked.value
-        ? "Este parceiro já foi usado em contratos. Nome e tipo ficam preservados para manter o histórico; ajuste contato, observações e status quando necessário."
-        : "Atualize o tipo, o contato e o status para manter os vínculos contratuais coerentes. Parceiros inativos deixam de ser opção nas novas vinculações.",
+        ? "Este parceiro já foi usado em contratos. Nome e tipo ficam preservados para manter o histórico; ajuste CNPJ, contato, observações e status quando necessário."
+        : "Atualize o tipo, o CNPJ, o contato e o status para manter os vínculos contratuais coerentes. Parceiros inativos deixam de ser opção nas novas vinculações.",
     };
   }
 
   return {
     title: "Cadastre parceiros com foco na reutilização contratual.",
-    body: "Inclua apenas entidades que possam participar de contratos, aditivos ou fluxos de seleção. Um bom contato e observações objetivas ajudam na operação diária.",
+    body: "Inclua apenas entidades que possam participar de contratos, aditivos ou fluxos de seleção. O CNPJ ajuda na consistência institucional e o contato facilita a operação diária.",
   };
 });
 
@@ -121,6 +127,7 @@ const isFormActive = computed(
     isFormPanelOpen.value &&
     (isEditing.value ||
       Boolean(draft.name.trim()) ||
+      Boolean(draft.cnpj.trim()) ||
       Boolean(draft.contact.trim()) ||
       Boolean(draft.notes.trim())),
 );
@@ -136,6 +143,7 @@ function exportPartnersCsv() {
     filteredPartners.value,
     [
       { header: "Nome", value: (partner) => partner.name },
+      { header: "CNPJ", value: (partner) => partner.cnpj || "" },
       { header: "Tipo", value: (partner) => labelForPartnerType(partner.type) },
       { header: "Contato", value: (partner) => partner.contact || "" },
       { header: "Status", value: (partner) => (partner.active ? "Ativo" : "Inativo") },
@@ -172,6 +180,7 @@ function resetForm() {
   selectedPartnerId.value = null;
   draft.name = "";
   draft.type = "OPERADORA";
+  draft.cnpj = "";
   draft.contact = "";
   draft.notes = "";
   draft.active = true;
@@ -194,6 +203,7 @@ function editPartner(partner: Partner) {
   selectedPartnerId.value = partner.id;
   draft.name = partner.name;
   draft.type = partner.type;
+  draft.cnpj = partner.cnpj || "";
   draft.contact = partner.contact || "";
   draft.notes = partner.notes || "";
   draft.active = partner.active;
@@ -240,6 +250,7 @@ async function savePartner() {
           body: {
             name: draft.name,
             type: draft.type,
+            cnpj: draft.cnpj || undefined,
             contact: draft.contact || undefined,
             notes: draft.notes || undefined,
             active: draft.active,
@@ -258,6 +269,7 @@ async function savePartner() {
         body: {
           name: draft.name,
           type: draft.type,
+          cnpj: draft.cnpj || undefined,
           contact: draft.contact || undefined,
           notes: draft.notes || undefined,
           active: draft.active,
@@ -329,7 +341,7 @@ onMounted(loadPartners);
             <input
               v-model="filters.search"
               type="text"
-              placeholder="Nome, contato ou observação"
+              placeholder="Nome, CNPJ, contato ou observação"
             />
           </label>
 
@@ -357,10 +369,46 @@ onMounted(loadPartners);
           <table class="users-table">
             <thead>
               <tr>
-                <th><button class="table-sort-button" :class="{ 'table-sort-button--active': sortState.key === 'name' }" type="button" @click="toggleSort('name')">{{ sortLabel("name", "Parceiro") }}</button></th>
-                <th><button class="table-sort-button" :class="{ 'table-sort-button--active': sortState.key === 'type' }" type="button" @click="toggleSort('type')">{{ sortLabel("type", "Tipo") }}</button></th>
-                <th><button class="table-sort-button" :class="{ 'table-sort-button--active': sortState.key === 'status' }" type="button" @click="toggleSort('status')">{{ sortLabel("status", "Status") }}</button></th>
-                <th><button class="table-sort-button" :class="{ 'table-sort-button--active': sortState.key === 'updatedAt' }" type="button" @click="toggleSort('updatedAt')">{{ sortLabel("updatedAt", "Atualizado") }}</button></th>
+                <th>
+                  <button
+                    class="table-sort-button"
+                    :class="{ 'table-sort-button--active': sortState.key === 'name' }"
+                    type="button"
+                    @click="toggleSort('name')"
+                  >
+                    {{ sortLabel("name", "Parceiro") }}
+                  </button>
+                </th>
+                <th>
+                  <button
+                    class="table-sort-button"
+                    :class="{ 'table-sort-button--active': sortState.key === 'type' }"
+                    type="button"
+                    @click="toggleSort('type')"
+                  >
+                    {{ sortLabel("type", "Tipo") }}
+                  </button>
+                </th>
+                <th>
+                  <button
+                    class="table-sort-button"
+                    :class="{ 'table-sort-button--active': sortState.key === 'status' }"
+                    type="button"
+                    @click="toggleSort('status')"
+                  >
+                    {{ sortLabel("status", "Status") }}
+                  </button>
+                </th>
+                <th>
+                  <button
+                    class="table-sort-button"
+                    :class="{ 'table-sort-button--active': sortState.key === 'updatedAt' }"
+                    type="button"
+                    @click="toggleSort('updatedAt')"
+                  >
+                    {{ sortLabel("updatedAt", "Atualizado") }}
+                  </button>
+                </th>
                 <th>Ações</th>
               </tr>
             </thead>
@@ -368,7 +416,13 @@ onMounted(loadPartners);
               <tr v-for="partner in filteredPartners" :key="partner.id">
                 <td>
                   <strong>{{ partner.name }}</strong>
-                  <span>{{ partner.contact || "Sem contato informado" }}</span>
+                  <span>
+                    {{
+                      partner.cnpj
+                        ? `CNPJ ${formatCnpj(partner.cnpj)}`
+                        : partner.contact || "Sem contato informado"
+                    }}
+                  </span>
                 </td>
                 <td>{{ labelForPartnerType(partner.type) }}</td>
                 <td>
@@ -416,7 +470,11 @@ onMounted(loadPartners);
 
         <div class="inline-action-bar">
           <span>
-            {{ isEditing ? "Revise os dados e confirme as alterações quando concluir." : "Preencha os dados mínimos para incluir um novo parceiro na base." }}
+            {{
+              isEditing
+                ? "Revise os dados e confirme as alterações quando concluir."
+                : "Preencha os dados mínimos para incluir um novo parceiro na base."
+            }}
           </span>
           <button class="ghost-button ghost-button--warning" type="button" @click="cancelEditing">
             Fechar painel
@@ -453,12 +511,25 @@ onMounted(loadPartners);
             </select>
           </label>
 
+          <label class="field">
+            <span>CNPJ</span>
+            <input
+              v-model="draft.cnpj"
+              type="text"
+              inputmode="numeric"
+              maxlength="18"
+              placeholder="00.000.000/0000-00"
+              :disabled="!canEdit || (identityLocked && Boolean(selectedPartner?.cnpj))"
+            />
+          </label>
+
           <div v-if="identityLocked" class="detail-subsection">
             <strong>Identidade preservada</strong>
             <span>
               Este parceiro já possui vínculo contratual em
               {{ selectedPartner?.contractLinksCount }} registro(s). Para preservar o histórico,
-              nome e tipo não podem mais ser alterados.
+              nome e tipo não podem mais ser alterados. Se o CNPJ já estiver preenchido, ele
+              também permanece bloqueado.
             </span>
           </div>
 

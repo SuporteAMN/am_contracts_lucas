@@ -216,6 +216,7 @@ model RefreshToken {
 model Partner {
   id        String      @id @default(cuid())
   name      String
+  cnpj      String?     @unique
   type      PartnerType
   contact   String?
   notes     String?
@@ -226,6 +227,7 @@ model Partner {
   contractParties ContractParty[]
 
   @@index([name])
+  @@index([cnpj])
   @@index([type])
   @@map("partners")
 }

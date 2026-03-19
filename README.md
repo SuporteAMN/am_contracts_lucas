@@ -37,6 +37,7 @@ O sistema já cobre:
 - rate limit em autenticação e em artefatos sensíveis
 - gestão de usuários
 - parceiros
+- parceiros com CNPJ e validação local
 - serviços
 - certames com ciclo de vida controlado
 - contratos principais e vinculados
@@ -75,7 +76,6 @@ O sistema já cobre:
 
 - drill-down adicional no dashboard
 - exportações dedicadas no backend para outros módulos críticos
-- CNPJ e endereço em parceiros
 - segregação por domínio ou setor
 - observabilidade e logging centralizado
 - integrações externas
@@ -264,7 +264,6 @@ Use:
 ## Próximos passos recomendados
 
 - consolidar checklist final de homologação
-- preparar `v0.4.0` como pre-release
 - expandir o endurecimento de segurança conforme exposição real
 - evoluir exportações e relatórios institucionais
 - retomar backlog estrutural por risco, esforço e dependências
@@ -273,4 +272,4 @@ Use:
 
 Projeto em desenvolvimento ativo.
 
-O sistema já está em patamar de produto implementável e se aproxima da baseline `v0.4.0`, ainda com caráter de pre-release até a consolidação final da fase de segurança e homologação.
+O sistema já está em patamar de produto implementável e segue em consolidação após a baseline `v0.4.0`, com foco atual em homologação controlada e evolução incremental do domínio.

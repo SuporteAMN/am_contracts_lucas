@@ -9,6 +9,7 @@ export const partnerRepository = {
   mapPartnerWithCounts(partner: {
     id: string;
     name: string;
+    cnpj: string | null;
     type: string;
     contact: string | null;
     notes: string | null;
@@ -22,6 +23,7 @@ export const partnerRepository = {
     return {
       id: partner.id,
       name: partner.name,
+      cnpj: partner.cnpj,
       type: partner.type,
       contact: partner.contact,
       notes: partner.notes,
@@ -36,6 +38,7 @@ export const partnerRepository = {
     const partner = await prisma.partner.create({
       data: {
         name: data.name,
+        ...(data.cnpj !== undefined && { cnpj: data.cnpj }),
         type: data.type,
         ...(data.contact !== undefined && { contact: data.contact }),
         ...(data.notes !== undefined && { notes: data.notes }),
@@ -91,6 +94,7 @@ export const partnerRepository = {
       where: { id },
       data: {
         ...(data.name !== undefined && { name: data.name }),
+        ...(data.cnpj !== undefined && { cnpj: data.cnpj }),
         ...(data.type !== undefined && { type: data.type }),
         ...(data.contact !== undefined && { contact: data.contact }),
         ...(data.notes !== undefined && { notes: data.notes }),
@@ -114,5 +118,20 @@ export const partnerRepository = {
         partnerId: id,
       },
     });
+  },
+
+  async findByCnpj(cnpj: string) {
+    const partner = await prisma.partner.findUnique({
+      where: { cnpj },
+      include: {
+        _count: {
+          select: {
+            contractParties: true,
+          },
+        },
+      },
+    });
+
+    return partner ? this.mapPartnerWithCounts(partner) : null;
   },
 };

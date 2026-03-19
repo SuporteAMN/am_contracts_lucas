@@ -1,8 +1,21 @@
 import { z } from "zod";
 import { PartnerType } from "../../generated/prisma/enums.js";
+import { isValidCnpj, normalizeCnpj } from "../../utils/cnpj.js";
+
+const cnpjSchema = z
+  .string()
+  .trim()
+  .transform((value) => normalizeCnpj(value))
+  .refine((value) => value.length === 14, {
+    message: "cnpj must contain 14 digits",
+  })
+  .refine((value) => isValidCnpj(value), {
+    message: "cnpj must be valid",
+  });
 
 export const createPartnerSchema = z.object({
   name: z.string().trim().min(1, "Name is required").max(255),
+  cnpj: cnpjSchema.optional(),
   type: z.nativeEnum(PartnerType),
   contact: z.string().trim().max(255).optional(),
   notes: z.string().trim().max(2000).optional(),
@@ -12,6 +25,7 @@ export const createPartnerSchema = z.object({
 export const updatePartnerSchema = z
   .object({
     name: z.string().trim().min(1, "name is required").max(255).optional(),
+    cnpj: cnpjSchema.optional(),
     type: z.nativeEnum(PartnerType).optional(),
     contact: z.string().trim().max(255).optional(),
     notes: z.string().trim().max(2000).optional(),

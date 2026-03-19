@@ -12,7 +12,9 @@ import { handleServiceError } from "../../utils/handleServiceError.js";
 
 const partnerErrorStatusMap = {
   "Partner not found": 404,
+  "Partner CNPJ already exists": 409,
   "Partner name cannot be changed after contract linkage": 409,
+  "Partner CNPJ cannot be changed after contract linkage": 409,
   "Partner type cannot be changed after contract linkage": 409,
 };
 
