@@ -94,6 +94,10 @@ The local Docker Compose now includes:
 - MinIO
 - MinIO init job for bucket creation
 
+The MinIO container credentials are read from the root `.env` used by Docker Compose.
+The backend reads its own MinIO access credentials from `api/.env`.
+Both files must stay aligned for local and homologation environments.
+
 Relevant ports:
 
 - MinIO S3 API: `9000`
@@ -114,6 +118,14 @@ Important API variables:
 - `MINIO_FORCE_PATH_STYLE`
 - `MAX_UPLOAD_SIZE`
 - `ALLOWED_DOCUMENT_MIME_TYPES`
+
+Important infrastructure variables in the repository root `.env`:
+
+- `MINIO_ROOT_USER`
+- `MINIO_ROOT_PASSWORD`
+- `MINIO_BUCKET`
+- `MINIO_API_PORT`
+- `MINIO_CONSOLE_PORT`
 
 ## Domain Relationship
 

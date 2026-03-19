@@ -1,7 +1,8 @@
 import "dotenv/config";
 import bcrypt from "bcrypt";
-import { PrismaClient } from "../generated/prisma/client.js";
 import { PrismaPg } from "@prisma/adapter-pg";
+
+import { PrismaClient } from "../generated/prisma/client.js";
 import { PartnerType, Role } from "../generated/prisma/enums.js";
 import { validatePasswordComplexity } from "../utils/passwordPolicy.js";
 
@@ -12,10 +13,16 @@ const prisma = new PrismaClient({
 async function main() {
   const adminName = process.env.SEED_ADMIN_NAME ?? "Administrador";
   const adminEmail = process.env.SEED_ADMIN_EMAIL ?? "admin@contracts.local";
-  const adminPassword = process.env.SEED_ADMIN_PASSWORD ?? "Admin@123456";
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD;
   const institutionalPartnerName =
     process.env.DEFAULT_CONTRACTING_PARTNER_NAME ??
     "Associação Abrigo do Marinheiro - AMN";
+
+  if (!adminPassword) {
+    throw new Error(
+      "SEED_ADMIN_PASSWORD must be defined explicitly before running the seed.",
+    );
+  }
 
   const existingInstitutionalPartner = await prisma.partner.findFirst({
     where: { name: institutionalPartnerName },
@@ -27,7 +34,8 @@ async function main() {
         name: institutionalPartnerName,
         type: PartnerType.ENTIDADE,
         active: true,
-        notes: "Parceiro institucional padrão utilizado como contratante nos contratos principais.",
+        notes:
+          "Parceiro institucional padrão utilizado como contratante nos contratos principais.",
       },
     });
 

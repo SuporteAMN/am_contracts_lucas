@@ -126,8 +126,10 @@ npm run dev
 
 Use o usuário de seed, caso ele tenha sido criado:
 
-- e-mail: `admin@contracts.local`
-- senha: a definida no `.env` ou a padrão do seed
+- e-mail: o valor configurado em `SEED_ADMIN_EMAIL`
+- senha: o valor configurado em `SEED_ADMIN_PASSWORD` no seu `api/.env`
+
+Evite manter senha administrativa previsível ou reutilizada entre ambientes.
 
 ## Diagnóstico rápido
 

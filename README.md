@@ -195,6 +195,11 @@ Nesta baseline, o projeto já conta com:
 docker compose up -d
 ```
 
+Observação:
+
+- o `docker-compose.yml` lê as credenciais do MinIO a partir do `.env` na raiz do repositório
+- não há mais fallback para credenciais padrão fracas no compose
+
 ### API
 
 ```bash
@@ -247,6 +252,7 @@ ALLOWED_DOCUMENT_MIME_TYPES=application/pdf
 
 Use:
 
+- `.env.example` para a infraestrutura local com Docker Compose
 - `api/.env.example` para a API
 - `web/.env.example` para o frontend
 - `SETUP-NOVA-MAQUINA.md` para bootstrap de ambiente local

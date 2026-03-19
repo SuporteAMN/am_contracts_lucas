@@ -20,8 +20,8 @@ export const documentStorageConfig = {
   minio: {
     endpoint: process.env.MINIO_ENDPOINT ?? "localhost",
     port: parseNumber(process.env.MINIO_PORT, 9000),
-    accessKey: process.env.MINIO_ACCESS_KEY ?? "minioadmin",
-    secretKey: process.env.MINIO_SECRET_KEY ?? "minioadmin123",
+    accessKey: process.env.MINIO_ACCESS_KEY ?? "",
+    secretKey: process.env.MINIO_SECRET_KEY ?? "",
     bucket: process.env.MINIO_BUCKET ?? "contracts-documents",
     useSsl: parseBoolean(process.env.MINIO_USE_SSL, false),
     region: process.env.MINIO_REGION ?? "us-east-1",
@@ -33,3 +33,11 @@ export const documentStorageConfig = {
     .map((value) => value.trim())
     .filter(Boolean),
 };
+
+if (documentStorageConfig.provider === "MINIO") {
+  if (!documentStorageConfig.minio.accessKey || !documentStorageConfig.minio.secretKey) {
+    throw new Error(
+      "MINIO_ACCESS_KEY and MINIO_SECRET_KEY must be configured when using MINIO storage",
+    );
+  }
+}
