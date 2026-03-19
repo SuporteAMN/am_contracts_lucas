@@ -7,7 +7,8 @@ const props = defineProps<{
   description?: string;
   confirmLabel?: string;
   cancelLabel?: string;
-  confirmTone?: "primary" | "danger";
+  confirmTone?: "primary" | "danger" | "warning";
+  cancelTone?: "default" | "danger";
   confirmDisabled?: boolean;
 }>();
 
@@ -56,12 +57,20 @@ function confirm() {
       </div>
 
       <div class="users-form__actions modal-card__actions">
-        <button class="ghost-button" type="button" @click="close">
+        <button
+          class="ghost-button"
+          :class="{ 'ghost-button--warning': cancelTone === 'danger' }"
+          type="button"
+          @click="close"
+        >
           {{ cancelLabel || "Cancelar" }}
         </button>
         <button
           class="primary-button"
-          :class="{ 'primary-button--danger': confirmTone === 'danger' }"
+          :class="{
+            'primary-button--danger': confirmTone === 'danger',
+            'primary-button--warning': confirmTone === 'warning',
+          }"
           type="button"
           :disabled="confirmDisabled"
           @click="confirm"

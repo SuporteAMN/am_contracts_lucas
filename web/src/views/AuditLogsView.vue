@@ -140,6 +140,142 @@ const changePreview = computed(() => {
   return JSON.stringify(selectedLog.value.changes, null, 2);
 });
 
+function labelForUserRole(role: AuditLog["user"]["role"]) {
+  const labels = {
+    ADMIN: "Administrador",
+    EDITOR: "Editor",
+    VIEWER: "Visualizador",
+  } as const;
+
+  return labels[role] || role;
+}
+
+function extractAuditEntityLabel(log: AuditLog) {
+  if (log.entityType === "USER") {
+    const changesRecord =
+      log.changes && typeof log.changes === "object"
+        ? (log.changes as Record<string, unknown>)
+        : null;
+    const currentRecord =
+      changesRecord?.current && typeof changesRecord.current === "object"
+        ? (changesRecord.current as Record<string, unknown>)
+        : null;
+    const previousRecord =
+      changesRecord?.previous && typeof changesRecord.previous === "object"
+        ? (changesRecord.previous as Record<string, unknown>)
+        : null;
+    const directName =
+      typeof changesRecord?.name === "string"
+        ? changesRecord.name
+        : typeof currentRecord?.name === "string"
+          ? currentRecord.name
+          : typeof previousRecord?.name === "string"
+            ? previousRecord.name
+            : null;
+    const directEmail =
+      typeof changesRecord?.email === "string"
+        ? changesRecord.email
+        : typeof currentRecord?.email === "string"
+          ? currentRecord.email
+          : typeof previousRecord?.email === "string"
+            ? previousRecord.email
+            : null;
+
+    return directName || directEmail || log.user.name || log.user.email;
+  }
+
+  if (log.changes && typeof log.changes === "object") {
+    const changesRecord = log.changes as Record<string, unknown>;
+    const currentRecord =
+      changesRecord.current && typeof changesRecord.current === "object"
+        ? (changesRecord.current as Record<string, unknown>)
+        : null;
+    const previousRecord =
+      changesRecord.previous && typeof changesRecord.previous === "object"
+        ? (changesRecord.previous as Record<string, unknown>)
+        : null;
+
+    const candidates = [
+      changesRecord.title,
+      changesRecord.name,
+      changesRecord.number,
+      changesRecord.contractNumber,
+      changesRecord.fileName,
+      changesRecord.originalFileName,
+      currentRecord?.title,
+      currentRecord?.name,
+      currentRecord?.number,
+      currentRecord?.contractNumber,
+      currentRecord?.fileName,
+      currentRecord?.originalFileName,
+      previousRecord?.title,
+      previousRecord?.name,
+      previousRecord?.number,
+      previousRecord?.contractNumber,
+      previousRecord?.fileName,
+      previousRecord?.originalFileName,
+    ];
+
+    const firstLabel = candidates.find((item) => typeof item === "string" && item.trim());
+
+    if (typeof firstLabel === "string") {
+      return firstLabel;
+    }
+  }
+
+  return log.entityId;
+}
+
+function extractAuditEntitySecondaryInfo(log: AuditLog) {
+  if (log.entityType === "USER") {
+    const changesRecord =
+      log.changes && typeof log.changes === "object"
+        ? (log.changes as Record<string, unknown>)
+        : null;
+    const currentRecord =
+      changesRecord?.current && typeof changesRecord.current === "object"
+        ? (changesRecord.current as Record<string, unknown>)
+        : null;
+    const previousRecord =
+      changesRecord?.previous && typeof changesRecord.previous === "object"
+        ? (changesRecord.previous as Record<string, unknown>)
+        : null;
+    const directEmail =
+      typeof changesRecord?.email === "string"
+        ? changesRecord.email
+        : typeof currentRecord?.email === "string"
+          ? currentRecord.email
+          : typeof previousRecord?.email === "string"
+            ? previousRecord.email
+            : null;
+    const directRole =
+      typeof changesRecord?.role === "string"
+        ? changesRecord.role
+        : typeof currentRecord?.role === "string"
+          ? currentRecord.role
+          : typeof previousRecord?.role === "string"
+            ? previousRecord.role
+            : null;
+
+    const parts = [
+      directEmail || log.user.email,
+      directRole ? labelForUserRole(directRole as AuditLog["user"]["role"]) : null,
+    ].filter(Boolean);
+
+    return parts.join(" • ");
+  }
+
+  return `${labelForEntityType(log.entityType)} • ${log.entityId}`;
+}
+
+function openLogDetails(logId: string) {
+  selectedLogId.value = logId;
+}
+
+function closeLogDetails() {
+  selectedLogId.value = null;
+}
+
 function setFeedback(message: string, tone: "success" | "error" = "success") {
   feedbackMessage.value = message;
   feedbackTone.value = tone;
@@ -246,22 +382,18 @@ async function loadAuditLogs() {
       query.set("to", new Date(filters.to).toISOString());
     }
 
-    query.set("limit", "150");
+    query.set("limit", "300");
 
     const path = query.toString() ? `/audit-logs?${query.toString()}` : "/audit-logs";
     auditLogs.value = await apiRequest<AuditLog[]>(path, {
       token: auth.accessToken,
     });
 
-    if (!selectedLogId.value && auditLogs.value.length > 0) {
-      selectedLogId.value = auditLogs.value[0].id;
-    }
-
     if (
       selectedLogId.value &&
       !auditLogs.value.some((item) => item.id === selectedLogId.value)
     ) {
-      selectedLogId.value = auditLogs.value[0]?.id || null;
+      selectedLogId.value = null;
     }
   } catch (error) {
     setFeedback(
@@ -345,7 +477,7 @@ onMounted(loadAuditLogs);
         </article>
       </section>
 
-      <section class="users-layout">
+      <section class="users-layout" :class="{ 'users-layout--single': !selectedLog }">
         <article class="panel-card users-table-card">
           <div class="users-table-header">
             <div>
@@ -412,7 +544,7 @@ onMounted(loadAuditLogs);
           </div>
 
           <div class="users-table-wrap">
-            <table class="users-table">
+            <table class="users-table audit-table">
               <thead>
                 <tr>
                   <th>
@@ -465,17 +597,17 @@ onMounted(loadAuditLogs);
                     <span>{{ log.description || "Evento sem descrição complementar" }}</span>
                   </td>
                   <td>
-                    <strong>{{ labelForEntityType(log.entityType) }}</strong>
-                    <span>{{ log.entityId }}</span>
+                    <strong>{{ extractAuditEntityLabel(log) }}</strong>
+                    <span>{{ extractAuditEntitySecondaryInfo(log) }}</span>
                   </td>
                   <td>
-                    <strong>{{ log.user.name }}</strong>
-                    <span>{{ log.user.email }}</span>
+                    <strong>{{ log.user.name || log.user.email }}</strong>
+                    <span>{{ log.user.email }} • {{ labelForUserRole(log.user.role) }}</span>
                   </td>
                   <td>{{ formatDateTime(log.timestamp) }}</td>
                   <td class="users-actions">
-                    <button class="table-action" type="button" @click="selectedLogId = log.id">
-                      Detalhar
+                    <button class="table-action" type="button" @click="openLogDetails(log.id)">
+                      Detalhes
                     </button>
                   </td>
                 </tr>
@@ -521,7 +653,7 @@ onMounted(loadAuditLogs);
           </div>
         </article>
 
-        <aside class="panel-card users-form-card">
+        <aside v-if="selectedLog" class="panel-card users-form-card">
           <div class="panel-card__header">
             <p class="users-section-label">Detalhe do evento</p>
             <h4>
@@ -540,6 +672,13 @@ onMounted(loadAuditLogs);
             </span>
           </div>
 
+          <div class="inline-action-bar">
+            <span>Use este painel para entender o contexto e os dados registrados no log.</span>
+            <button class="ghost-button ghost-button--warning" type="button" @click="closeLogDetails">
+              Fechar detalhe
+            </button>
+          </div>
+
           <p
             v-if="feedbackMessage"
             class="feedback users-feedback"
@@ -555,7 +694,7 @@ onMounted(loadAuditLogs);
             </div>
             <div>
               <strong>Responsável</strong>
-              <span>{{ selectedLog.user.name }} ({{ selectedLog.user.email }})</span>
+              <span>{{ selectedLog.user.name || selectedLog.user.email }} • {{ selectedLog.user.email }} • {{ labelForUserRole(selectedLog.user.role) }}</span>
             </div>
             <div>
               <strong>Quando</strong>
@@ -563,7 +702,7 @@ onMounted(loadAuditLogs);
             </div>
             <div>
               <strong>Entidade</strong>
-              <span>{{ labelForEntityType(selectedLog.entityType) }} • {{ selectedLog.entityId }}</span>
+              <span>{{ extractAuditEntityLabel(selectedLog) }} • {{ labelForEntityType(selectedLog.entityType) }}</span>
             </div>
           </div>
 

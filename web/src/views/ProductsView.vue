@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from "vue";
 
+import ActionModal from "../components/ActionModal.vue";
 import AppShell from "../components/AppShell.vue";
 import { ApiError, apiRequest } from "../services/api";
 import { useAuthStore } from "../stores/auth";
 import { downloadCsv } from "../utils/csv";
+import { downloadExcelTable } from "../utils/excel";
 import { canOperateDomain } from "../utils/permissions";
 import {
   formatDateTime,
@@ -35,6 +37,11 @@ const feedbackMessage = ref("");
 const feedbackTone = ref<"success" | "error">("success");
 const selectedServiceId = ref<string | null>(null);
 const isFormPanelOpen = ref(false);
+const productPendingStatusToggle = ref<Product | null>(null);
+const isProductStatusModalOpen = ref(false);
+const productPendingCategoryChange = ref<Product | null>(null);
+const isProductCategoryModalOpen = ref(false);
+const categoryChangeDraft = ref<ProductCategory>("SAUDE");
 
 const draft = reactive({
   name: "",
@@ -160,6 +167,103 @@ function applyApiFieldErrors(error: ApiError) {
   });
 }
 
+function promptToggleProductStatus(product: Product) {
+  productPendingStatusToggle.value = product;
+  isProductStatusModalOpen.value = true;
+}
+
+async function confirmToggleProductStatus() {
+  if (!auth.accessToken || !canEdit.value || !productPendingStatusToggle.value) {
+    return;
+  }
+
+  const targetProduct = productPendingStatusToggle.value;
+
+  try {
+    const updated = await apiRequest<Product>(`/products/${targetProduct.id}`, {
+      method: "PUT",
+      token: auth.accessToken,
+      body: {
+        active: !targetProduct.active,
+      },
+    });
+
+    products.value = products.value.map((product) =>
+      product.id === updated.id ? updated : product,
+    );
+
+    if (selectedServiceId.value === updated.id) {
+      draft.active = updated.active;
+    }
+
+    setFeedback(
+      updated.active
+        ? "Serviço reativado com sucesso."
+        : "Serviço inativado com sucesso.",
+    );
+    isProductStatusModalOpen.value = false;
+    productPendingStatusToggle.value = null;
+  } catch (error) {
+    setFeedback(
+      error instanceof ApiError
+        ? error.message
+        : "Não foi possível alterar o status do serviço.",
+      "error",
+    );
+  }
+}
+
+function promptChangeProductCategory(product: Product) {
+  if (product.contractLinksCount > 0) {
+    setFeedback(
+      "A categoria do serviço não pode ser alterada após vínculo contratual.",
+      "error",
+    );
+    return;
+  }
+
+  productPendingCategoryChange.value = product;
+  categoryChangeDraft.value = product.category;
+  isProductCategoryModalOpen.value = true;
+}
+
+async function confirmProductCategoryChange() {
+  if (!auth.accessToken || !canEdit.value || !productPendingCategoryChange.value) {
+    return;
+  }
+
+  const targetProduct = productPendingCategoryChange.value;
+
+  try {
+    const updated = await apiRequest<Product>(`/products/${targetProduct.id}`, {
+      method: "PUT",
+      token: auth.accessToken,
+      body: {
+        category: categoryChangeDraft.value,
+      },
+    });
+
+    products.value = products.value.map((product) =>
+      product.id === updated.id ? updated : product,
+    );
+
+    if (selectedServiceId.value === updated.id) {
+      draft.category = updated.category;
+    }
+
+    setFeedback(`Categoria de ${updated.name} atualizada com sucesso.`);
+    isProductCategoryModalOpen.value = false;
+    productPendingCategoryChange.value = null;
+  } catch (error) {
+    setFeedback(
+      error instanceof ApiError
+        ? error.message
+        : "Não foi possível alterar a categoria do serviço.",
+      "error",
+    );
+  }
+}
+
 function exportProductsCsv() {
   downloadCsv(
     "servicos.csv",
@@ -171,6 +275,33 @@ function exportProductsCsv() {
       { header: "Observa??es", value: (product) => product.notes || "" },
       { header: "Atualizado em", value: (product) => formatDateTime(product.updatedAt) },
     ],
+  );
+}
+
+function exportProductsExcel() {
+  downloadExcelTable(
+    "servicos.xlsx",
+    filteredProducts.value,
+    [
+      { header: "Nome", value: (product) => product.name, width: 34 },
+      {
+        header: "Categoria",
+        value: (product) => labelForProductCategory(product.category),
+        width: 22,
+      },
+      {
+        header: "Status",
+        value: (product) => (product.active ? "Ativo" : "Inativo"),
+        width: 14,
+      },
+      { header: "Observações", value: (product) => product.notes || "", width: 42 },
+      {
+        header: "Atualizado em",
+        value: (product) => formatDateTime(product.updatedAt),
+        width: 22,
+      },
+    ],
+    { worksheetName: "Serviços" },
   );
 }
 
@@ -355,6 +486,9 @@ onMounted(loadProducts);
             <button class="ghost-button" type="button" @click="exportProductsCsv">
               Exportar CSV
             </button>
+            <button class="ghost-button" type="button" @click="exportProductsExcel">
+              Exportar Excel
+            </button>
             <button class="ghost-button" type="button" @click="clearFilters">
               Limpar filtros
             </button>
@@ -412,9 +546,29 @@ onMounted(loadProducts);
                   <strong>{{ product.name }}</strong>
                   <span>{{ product.notes || "Sem observações adicionais" }}</span>
                 </td>
-                <td>{{ labelForProductCategory(product.category) }}</td>
                 <td>
+                  <button
+                    v-if="canEdit"
+                    class="table-action"
+                    type="button"
+                    @click="promptChangeProductCategory(product)"
+                  >
+                    {{ labelForProductCategory(product.category) }}
+                  </button>
+                  <span v-else>{{ labelForProductCategory(product.category) }}</span>
+                </td>
+                <td>
+                  <button
+                    v-if="canEdit"
+                    class="status-pill status-pill--button"
+                    :class="product.active ? 'status-pill--active' : 'status-pill--inactive'"
+                    type="button"
+                    @click="promptToggleProductStatus(product)"
+                  >
+                    {{ product.active ? "Ativo" : "Inativo" }}
+                  </button>
                   <span
+                    v-else
                     class="status-pill"
                     :class="product.active ? 'status-pill--active' : 'status-pill--inactive'"
                   >
@@ -559,5 +713,50 @@ onMounted(loadProducts);
         </form>
       </aside>
     </section>
+
+    <ActionModal
+      v-model="isProductStatusModalOpen"
+      title="Alterar status do serviço"
+      :description="
+        productPendingStatusToggle?.active
+          ? `Deseja inativar o serviço ${productPendingStatusToggle.name}?`
+          : `Deseja reativar o serviço ${productPendingStatusToggle?.name}?`
+      "
+      confirm-label="Confirmar"
+      cancel-label="Cancelar"
+      @confirm="confirmToggleProductStatus"
+      @cancel="
+        productPendingStatusToggle = null;
+      "
+    />
+
+    <ActionModal
+      v-model="isProductCategoryModalOpen"
+      title="Alterar categoria do serviço"
+      :description="
+        productPendingCategoryChange
+          ? `Selecione a nova categoria para ${productPendingCategoryChange.name}.`
+          : ''
+      "
+      confirm-label="Salvar categoria"
+      cancel-label="Cancelar"
+      @confirm="confirmProductCategoryChange"
+      @cancel="
+        productPendingCategoryChange = null;
+      "
+    >
+      <label class="field">
+        <span>Categoria</span>
+        <select v-model="categoryChangeDraft" class="select-field">
+          <option
+            v-for="category in productCategoryOptions"
+            :key="category"
+            :value="category"
+          >
+            {{ labelForProductCategory(category) }}
+          </option>
+        </select>
+      </label>
+    </ActionModal>
   </AppShell>
 </template>

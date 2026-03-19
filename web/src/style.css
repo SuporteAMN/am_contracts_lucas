@@ -467,6 +467,12 @@ a {
   box-shadow: 0 18px 34px rgba(220, 38, 38, 0.22);
 }
 
+.primary-button--warning {
+  color: #3f2a00;
+  background: linear-gradient(135deg, #fbbf24, #f59e0b);
+  box-shadow: 0 18px 34px rgba(245, 158, 11, 0.22);
+}
+
 .password-layout {
   min-height: 100vh;
   background:
@@ -1074,6 +1080,21 @@ a {
   color: rgba(18, 49, 87, 0.68);
 }
 
+.audit-table th:nth-child(1),
+.audit-table td:nth-child(1) {
+  width: 16%;
+}
+
+.audit-table th:nth-child(2),
+.audit-table td:nth-child(2) {
+  width: 22%;
+}
+
+.audit-table th:nth-child(3),
+.audit-table td:nth-child(3) {
+  width: 26%;
+}
+
 .users-empty-state {
   margin-top: 1rem;
   padding: 1rem;
@@ -1105,6 +1126,18 @@ a {
   flex-wrap: wrap;
 }
 
+.procurement-actions-cell {
+  align-content: flex-start;
+}
+
+.procurement-actions-cell .users-actions {
+  justify-content: flex-end;
+}
+
+.procurement-actions-cell .table-action {
+  margin-top: 0.05rem;
+}
+
 .table-action {
   border: 0;
   background: rgba(18, 49, 87, 0.08);
@@ -1119,13 +1152,37 @@ a {
   color: #b42318;
 }
 
+.table-action--warning {
+  background: rgba(239, 200, 74, 0.22);
+  color: #8a6400;
+}
+
 .status-pill {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   border-radius: 999px;
-  padding: 0.35rem 0.65rem;
-  font-size: 0.82rem;
-  font-weight: 700;
+  min-height: 2.15rem;
+  padding: 0.55rem 0.88rem;
+  font-size: 1rem;
+  line-height: 1.2;
+  font-weight: 700 !important;
+  white-space: nowrap;
+}
+
+.status-pill--button {
+  border: 0;
+  appearance: none;
+  background-clip: padding-box;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  line-height: inherit;
+  font-weight: 700 !important;
+}
+
+.status-pill--button:hover {
+  filter: brightness(0.97);
 }
 
 .status-pill--active {

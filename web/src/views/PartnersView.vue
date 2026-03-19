@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from "vue";
 
+import ActionModal from "../components/ActionModal.vue";
 import AppShell from "../components/AppShell.vue";
 import { ApiError, apiRequest } from "../services/api";
 import { useAuthStore } from "../stores/auth";
 import { downloadCsv } from "../utils/csv";
+import { downloadExcelTable } from "../utils/excel";
 import { canOperateDomain } from "../utils/permissions";
 import {
   formatCnpj,
@@ -40,6 +42,11 @@ const feedbackMessage = ref("");
 const feedbackTone = ref<"success" | "error">("success");
 const selectedPartnerId = ref<string | null>(null);
 const isFormPanelOpen = ref(false);
+const partnerPendingStatusToggle = ref<Partner | null>(null);
+const isPartnerStatusModalOpen = ref(false);
+const partnerPendingTypeChange = ref<Partner | null>(null);
+const isPartnerTypeModalOpen = ref(false);
+const typeChangeDraft = ref<PartnerType>("OPERADORA");
 const fieldErrors = reactive({
   name: "",
   cnpj: "",
@@ -186,6 +193,103 @@ function applyApiFieldErrors(error: ApiError) {
   }
 }
 
+function promptTogglePartnerStatus(partner: Partner) {
+  partnerPendingStatusToggle.value = partner;
+  isPartnerStatusModalOpen.value = true;
+}
+
+async function confirmTogglePartnerStatus() {
+  if (!auth.accessToken || !canEdit.value || !partnerPendingStatusToggle.value) {
+    return;
+  }
+
+  const targetPartner = partnerPendingStatusToggle.value;
+
+  try {
+    const updated = await apiRequest<Partner>(`/partners/${targetPartner.id}`, {
+      method: "PUT",
+      token: auth.accessToken,
+      body: {
+        active: !targetPartner.active,
+      },
+    });
+
+    partners.value = partners.value.map((partner) =>
+      partner.id === updated.id ? updated : partner,
+    );
+
+    if (selectedPartnerId.value === updated.id) {
+      draft.active = updated.active;
+    }
+
+    setFeedback(
+      updated.active
+        ? "Parceiro reativado com sucesso."
+        : "Parceiro inativado com sucesso.",
+    );
+    isPartnerStatusModalOpen.value = false;
+    partnerPendingStatusToggle.value = null;
+  } catch (error) {
+    setFeedback(
+      error instanceof ApiError
+        ? error.message
+        : "Não foi possível alterar o status do parceiro.",
+      "error",
+    );
+  }
+}
+
+function promptChangePartnerType(partner: Partner) {
+  if (partner.contractLinksCount > 0) {
+    setFeedback(
+      "O tipo do parceiro não pode ser alterado após vínculo contratual.",
+      "error",
+    );
+    return;
+  }
+
+  partnerPendingTypeChange.value = partner;
+  typeChangeDraft.value = partner.type;
+  isPartnerTypeModalOpen.value = true;
+}
+
+async function confirmPartnerTypeChange() {
+  if (!auth.accessToken || !canEdit.value || !partnerPendingTypeChange.value) {
+    return;
+  }
+
+  const targetPartner = partnerPendingTypeChange.value;
+
+  try {
+    const updated = await apiRequest<Partner>(`/partners/${targetPartner.id}`, {
+      method: "PUT",
+      token: auth.accessToken,
+      body: {
+        type: typeChangeDraft.value,
+      },
+    });
+
+    partners.value = partners.value.map((partner) =>
+      partner.id === updated.id ? updated : partner,
+    );
+
+    if (selectedPartnerId.value === updated.id) {
+      draft.type = updated.type;
+    }
+
+    setFeedback(`Tipo de ${updated.name} atualizado com sucesso.`);
+    isPartnerTypeModalOpen.value = false;
+    partnerPendingTypeChange.value = null;
+  } catch (error) {
+    setFeedback(
+      error instanceof ApiError
+        ? error.message
+        : "Não foi possível alterar o tipo do parceiro.",
+      "error",
+    );
+  }
+}
+
 function exportPartnersCsv() {
   downloadCsv(
     "parceiros.csv",
@@ -198,6 +302,22 @@ function exportPartnersCsv() {
       { header: "Status", value: (partner) => (partner.active ? "Ativo" : "Inativo") },
       { header: "Atualizado em", value: (partner) => formatDateTime(partner.updatedAt) },
     ],
+  );
+}
+
+function exportPartnersExcel() {
+  downloadExcelTable(
+    "parceiros.xlsx",
+    filteredPartners.value,
+    [
+      { header: "Nome", value: (partner) => partner.name, width: 34 },
+      { header: "CNPJ", value: (partner) => partner.cnpj || "", width: 20 },
+      { header: "Tipo", value: (partner) => labelForPartnerType(partner.type), width: 20 },
+      { header: "Contato", value: (partner) => partner.contact || "", width: 26 },
+      { header: "Status", value: (partner) => (partner.active ? "Ativo" : "Inativo"), width: 14 },
+      { header: "Atualizado em", value: (partner) => formatDateTime(partner.updatedAt), width: 22 },
+    ],
+    { worksheetName: "Parceiros" },
   );
 }
 
@@ -391,6 +511,9 @@ onMounted(loadPartners);
             >
               Novo parceiro
             </button>
+            <button class="ghost-button" type="button" @click="exportPartnersExcel">
+              Exportar Excel
+            </button>
             <button class="ghost-button" type="button" @click="exportPartnersCsv">
               Exportar CSV
             </button>
@@ -489,9 +612,31 @@ onMounted(loadPartners);
                     }}
                   </span>
                 </td>
-                <td>{{ labelForPartnerType(partner.type) }}</td>
                 <td>
+                  <button
+                    v-if="canEdit"
+                    class="table-action"
+                    type="button"
+                    :title="`Alterar tipo de ${partner.name}`"
+                    @click="promptChangePartnerType(partner)"
+                  >
+                    {{ labelForPartnerType(partner.type) }}
+                  </button>
+                  <span v-else>{{ labelForPartnerType(partner.type) }}</span>
+                </td>
+                <td>
+                  <button
+                    v-if="canEdit"
+                    class="status-pill status-pill--button"
+                    :class="partner.active ? 'status-pill--active' : 'status-pill--inactive'"
+                    type="button"
+                    :title="partner.active ? `Inativar ${partner.name}` : `Reativar ${partner.name}`"
+                    @click="promptTogglePartnerStatus(partner)"
+                  >
+                    {{ partner.active ? "Ativo" : "Inativo" }}
+                  </button>
                   <span
+                    v-else
                     class="status-pill"
                     :class="partner.active ? 'status-pill--active' : 'status-pill--inactive'"
                   >
@@ -663,4 +808,41 @@ onMounted(loadPartners);
       </aside>
     </section>
   </AppShell>
+
+  <ActionModal
+    v-model="isPartnerStatusModalOpen"
+    title="Alterar status do parceiro"
+    :description="
+      partnerPendingStatusToggle
+        ? partnerPendingStatusToggle.active
+          ? `Deseja inativar ${partnerPendingStatusToggle.name}? Ele deixará de aparecer nas novas vinculações.`
+          : `Deseja reativar ${partnerPendingStatusToggle.name}? Ele voltará a aparecer nas novas vinculações.`
+        : 'Confirme a alteração de status do parceiro selecionado.'
+    "
+    confirm-label="Confirmar alteração"
+    @confirm="confirmTogglePartnerStatus"
+    @cancel="partnerPendingStatusToggle = null"
+  />
+
+  <ActionModal
+    v-model="isPartnerTypeModalOpen"
+    title="Alterar tipo do parceiro"
+    :description="
+      partnerPendingTypeChange
+        ? `Selecione o novo tipo de ${partnerPendingTypeChange.name}.`
+        : 'Selecione o novo tipo do parceiro.'
+    "
+    confirm-label="Salvar tipo"
+    @confirm="confirmPartnerTypeChange"
+    @cancel="partnerPendingTypeChange = null"
+  >
+    <label class="field">
+      <span>Novo tipo</span>
+      <select v-model="typeChangeDraft" class="select-field">
+        <option v-for="type in partnerTypeOptions" :key="type" :value="type">
+          {{ labelForPartnerType(type) }}
+        </option>
+      </select>
+    </label>
+  </ActionModal>
 </template>

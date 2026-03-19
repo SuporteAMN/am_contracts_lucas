@@ -76,6 +76,9 @@ O sistema já cobre:
 
 - drill-down adicional no dashboard
 - exportações dedicadas no backend para outros módulos críticos
+- revamp de UI/UX da auditoria com filtros mais eficientes e detalhe sob demanda
+- categorização de logs por módulo com carga progressiva sob demanda
+- otimização de acesso ao banco e de carga de dados nas listagens mais pesadas
 - segregação por domínio ou setor
 - observabilidade e logging centralizado
 - integrações externas
@@ -143,6 +146,21 @@ Essa exportação:
 - destaca criticidade por faixa de prazo
 - inclui número, título, contratado, vencimento e dias restantes
 - não persiste arquivo em banco
+
+## Diretriz técnica para exportações e replicação
+
+Para esta implantação e para futuras instâncias da mesma atividade, o projeto deve seguir a seguinte convenção:
+
+- relatórios institucionais, artefatos operacionais recorrentes e arquivos formatados reutilizáveis devem ser gerados preferencialmente no backend
+- exportações oportunísticas de tela, voltadas apenas à conveniência imediata do usuário, podem existir no frontend como exceção controlada
+- quando um artefato tiver valor de governança, padronização institucional, circulação em reuniões ou reutilização por terceiros, ele deve migrar para endpoint dedicado no backend
+
+Aplicação prática atual:
+
+- `Contratos`: permanece como referência de relatório operacional gerado no backend
+- `Parceiros`, `Serviços`, `Certames` e `Auditoria`: podem manter exportações de conveniência no frontend durante homologação, mas a diretriz arquitetural para consolidação e replicação é migrar esses artefatos para o backend
+
+Essa regra reduz heterogeneidade entre módulos, facilita implantação em outras unidades da mesma atividade e prepara a base para auditoria, segurança, padronização visual e melhor controle de performance.
 
 ## Segurança já incorporada
 

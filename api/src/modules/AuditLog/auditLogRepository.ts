@@ -43,14 +43,6 @@ export const auditLogRepository = {
     });
   },
 
-  async deleteByUserId(userId: string) {
-    return prisma.auditLog.deleteMany({
-      where: {
-        userId,
-      },
-    });
-  },
-
   async findAll(filters: ListAuditLogFilters) {
     return prisma.auditLog.findMany({
       where: {

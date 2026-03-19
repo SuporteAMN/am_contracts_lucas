@@ -95,14 +95,18 @@ The contract domain is now explicitly modeled as:
 - expand the existing Vue 3 application in `web/`
 - refine the existing procurement, contracts, and contract detail screens
 - evolve the dashboard into a functional operational panel
+- revamp the audit experience with better module grouping and on-demand detail loading
+- optimize filters and heavy-list loading paths to reduce unnecessary data fetches
 - harden the application through an explicit security and defensive-programming review
 - deepen dashboard and navigation coverage for contract governance
 - migrate critical CSV exports from frontend convenience flows to dedicated backend endpoints
 - prepare the system for homologation with stronger operational controls and safer defaults
+- standardize the export strategy so reusable institutional artifacts are backend-generated across future deployments of the same activity
 
 ### Business Expansion
 
 - audit trail as an enforced application concern
+- richer audit exploration by module, with category-oriented navigation and lazy detail loading
 - stronger contract bootstrap rules, including automatic institutional party defaults
 - renewal and amendment workflows with structured effects and history
 - financial tracking features
@@ -126,6 +130,18 @@ transition is not architectural replacement, but architectural completion:
 - the next phase should focus on completing missing modules, frontend delivery,
   and operational concerns
 
+## Export Strategy Guideline
+
+For this installation and for future instances serving the same operational activity,
+the preferred export strategy is:
+
+- backend for institutional reports, recurring operational artifacts, and reusable formatted files
+- frontend only for convenience exports tied to the current visible list, as a temporary or low-governance exception
+
+This guideline reduces architectural drift between modules, makes replication easier
+in other instances, and prepares the product for stronger formatting, centralized
+authorization, auditability, and performance tuning.
+
 ## Suggested Delivery Sequence
 
 1. Expand the frontend with procurement, contracts, and contract detail flows.
@@ -133,3 +149,4 @@ transition is not architectural replacement, but architectural completion:
 3. Extend automated tests around contract-centered business rules and permissions.
 4. Expand the MinIO-backed storage layer, email delivery, and richer audit logging.
 5. Define deployment, monitoring, and integration boundaries for homologation and production use.
+6. Revisit audit UX and high-volume list performance with on-demand loading strategies.

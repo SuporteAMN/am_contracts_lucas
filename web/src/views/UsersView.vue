@@ -37,6 +37,11 @@ const resetPassword = ref("");
 const formCardRef = ref<HTMLElement | null>(null);
 const userPendingRemoval = ref<ManagedUser | null>(null);
 const isUserRemovalModalOpen = ref(false);
+const userPendingStatusToggle = ref<ManagedUser | null>(null);
+const isUserStatusModalOpen = ref(false);
+const userPendingRoleChange = ref<ManagedUser | null>(null);
+const isUserRoleModalOpen = ref(false);
+const roleChangeDraft = ref<UserRole>("VIEWER");
 
 const draft = reactive({
   name: "",
@@ -304,7 +309,9 @@ async function saveUser() {
       temporaryPassword.value = created.temporaryPassword;
       setFeedback("Usuário criado com senha temporária.");
       clearForm();
-      isFormPanelOpen.value = false;
+      isFormPanelOpen.value = true;
+      await nextTick();
+      formCardRef.value?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   } catch (error) {
     setFeedback(
@@ -359,6 +366,95 @@ async function submitPasswordReset() {
 async function removeUser(user: ManagedUser) {
   userPendingRemoval.value = user;
   isUserRemovalModalOpen.value = true;
+}
+
+function promptToggleUserStatus(user: ManagedUser) {
+  userPendingStatusToggle.value = user;
+  isUserStatusModalOpen.value = true;
+}
+
+function promptChangeUserRole(user: ManagedUser) {
+  userPendingRoleChange.value = user;
+  roleChangeDraft.value = user.role;
+  isUserRoleModalOpen.value = true;
+}
+
+async function confirmToggleUserStatus() {
+  if (!auth.accessToken || !userPendingStatusToggle.value) {
+    return;
+  }
+
+  const targetUser = userPendingStatusToggle.value;
+
+  try {
+    const updatedUser = await apiRequest<ManagedUser>(`/users/${targetUser.id}`, {
+      method: "PATCH",
+      token: auth.accessToken,
+      body: {
+        active: !targetUser.active,
+      },
+    });
+
+    users.value = users.value.map((user) =>
+      user.id === updatedUser.id ? updatedUser : user,
+    );
+
+    if (selectedUserId.value === updatedUser.id) {
+      draft.active = updatedUser.active;
+    }
+
+    setFeedback(
+      updatedUser.active
+        ? "Usuário reativado com sucesso."
+        : "Usuário inativado com sucesso.",
+    );
+    isUserStatusModalOpen.value = false;
+    userPendingStatusToggle.value = null;
+  } catch (error) {
+    setFeedback(
+      error instanceof ApiError
+        ? error.message
+        : "Não foi possível alterar o status do usuário.",
+      "error",
+    );
+  }
+}
+
+async function confirmUserRoleChange() {
+  if (!auth.accessToken || !userPendingRoleChange.value) {
+    return;
+  }
+
+  const targetUser = userPendingRoleChange.value;
+
+  try {
+    const updatedUser = await apiRequest<ManagedUser>(`/users/${targetUser.id}`, {
+      method: "PATCH",
+      token: auth.accessToken,
+      body: {
+        role: roleChangeDraft.value,
+      },
+    });
+
+    users.value = users.value.map((user) =>
+      user.id === updatedUser.id ? updatedUser : user,
+    );
+
+    if (selectedUserId.value === updatedUser.id) {
+      draft.role = updatedUser.role;
+    }
+
+    setFeedback(`Perfil de ${updatedUser.name} atualizado com sucesso.`);
+    isUserRoleModalOpen.value = false;
+    userPendingRoleChange.value = null;
+  } catch (error) {
+    setFeedback(
+      error instanceof ApiError
+        ? error.message
+        : "Não foi possível alterar o perfil do usuário.",
+      "error",
+    );
+  }
 }
 
 async function confirmUserRemoval() {
@@ -530,14 +626,26 @@ onMounted(loadUsers);
                     <strong>{{ user.name }}</strong>
                     <span>{{ user.email }}</span>
                   </td>
-                  <td>{{ formatRole(user.role) }}</td>
                   <td>
-                    <span
-                      class="status-pill"
+                    <button
+                      class="table-action"
+                      type="button"
+                      :title="`Alterar perfil de ${user.name}`"
+                      @click="promptChangeUserRole(user)"
+                    >
+                      {{ formatRole(user.role) }}
+                    </button>
+                  </td>
+                  <td>
+                    <button
+                      class="status-pill status-pill--button"
                       :class="user.active ? 'status-pill--active' : 'status-pill--inactive'"
+                      type="button"
+                      :title="user.active ? `Inativar ${user.name}` : `Reativar ${user.name}`"
+                      @click="promptToggleUserStatus(user)"
                     >
                       {{ user.active ? "Ativo" : "Inativo" }}
-                    </span>
+                    </button>
                   </td>
                   <td>
                     {{
@@ -709,6 +817,53 @@ onMounted(loadUsers);
       </section>
     </template>
   </AppShell>
+
+  <ActionModal
+    v-model="isUserStatusModalOpen"
+    title="Alterar status do usuário"
+    :description="
+      userPendingStatusToggle
+        ? userPendingStatusToggle.active
+          ? `Deseja inativar ${userPendingStatusToggle.name}? O acesso ao sistema será bloqueado até nova ativação.`
+          : `Deseja reativar ${userPendingStatusToggle.name}? O acesso ao sistema será restabelecido com a senha atual.`
+        : 'Confirme a alteração de status do usuário selecionado.'
+    "
+    confirm-label="Confirmar alteração"
+    confirm-tone="primary"
+    @confirm="confirmToggleUserStatus"
+    @cancel="userPendingStatusToggle = null"
+  />
+
+  <ActionModal
+    v-model="isUserRoleModalOpen"
+    title="Alterar perfil do usuário"
+    :description="
+      userPendingRoleChange
+        ? `Selecione o novo perfil de ${userPendingRoleChange.name}.`
+        : 'Selecione o novo perfil do usuário.'
+    "
+    confirm-label="Salvar perfil"
+    :confirm-tone="roleChangeDraft === 'ADMIN' ? 'warning' : 'primary'"
+    :cancel-tone="roleChangeDraft === 'ADMIN' ? 'danger' : 'default'"
+    @confirm="confirmUserRoleChange"
+    @cancel="userPendingRoleChange = null"
+  >
+    <p
+      v-if="roleChangeDraft === 'ADMIN'"
+      class="feedback feedback--error"
+      style="margin-bottom: 1rem;"
+    >
+      Tem certeza que deseja transformar o usuário em Administrador?
+    </p>
+    <label class="field">
+      <span>Novo perfil</span>
+      <select v-model="roleChangeDraft" class="select-field">
+        <option v-for="role in roleOptions" :key="role" :value="role">
+          {{ formatRole(role) }}
+        </option>
+      </select>
+    </label>
+  </ActionModal>
 
   <ActionModal
     v-model="isUserRemovalModalOpen"

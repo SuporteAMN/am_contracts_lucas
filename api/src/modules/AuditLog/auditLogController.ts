@@ -27,7 +27,7 @@ export const auditLogController = {
     } catch (error) {
       if (error instanceof ZodError) {
         return res.status(400).json({
-          message: "Validation error",
+          message: "Erro de validação",
           errors: formatZodError(error),
         });
       }

@@ -183,7 +183,8 @@ const filteredProcesses = computed(() => {
     const matchesSearch =
       search.length === 0 ||
       process.number.toLowerCase().includes(search) ||
-      process.title.toLowerCase().includes(search);
+      process.title.toLowerCase().includes(search) ||
+      process.description?.toLowerCase().includes(search);
     const matchesStatus = filters.status === "ALL" || process.status === filters.status;
     const matchesModality =
       filters.modality === "ALL" || process.modality === filters.modality;
@@ -679,7 +680,11 @@ onMounted(loadProcesses);
         <div class="users-toolbar">
           <label class="field users-toolbar__field">
             <span>Buscar</span>
-            <input v-model="filters.search" type="text" placeholder="Número ou título" />
+            <input
+              v-model="filters.search"
+              type="text"
+              placeholder="Número, título ou descrição"
+            />
           </label>
 
           <label class="field users-toolbar__field">
@@ -767,34 +772,36 @@ onMounted(loadProcesses);
                   <span>Abertura: {{ formatDate(process.openedAt) }}</span>
                   <span>Aprovação: {{ formatDate(process.homologatedAt) }}</span>
                 </td>
-                <td class="users-actions">
-                  <button
-                    v-if="canEdit && nextWorkflowStatus(process.status)"
-                    class="table-action"
-                    type="button"
-                    :disabled="isSubmitting"
-                    @click="advanceProcess(process)"
-                  >
-                    Avançar
-                  </button>
-                  <button
-                    v-if="canEdit && process.status !== 'CANCELLED' && process.status !== 'CLOSED'"
-                    class="table-action table-action--danger"
-                    type="button"
-                    :disabled="isSubmitting"
-                    @click="cancelProcess(process)"
-                  >
-                    Cancelar
-                  </button>
-                  <button
-                    v-if="canEdit"
-                    class="table-action"
-                    type="button"
-                    :disabled="isSubmitting"
-                    @click="editProcess(process)"
-                  >
-                    Editar
-                  </button>
+                <td class="procurement-actions-cell">
+                  <div class="users-actions">
+                    <button
+                      v-if="canEdit && nextWorkflowStatus(process.status)"
+                      class="table-action table-action--warning"
+                      type="button"
+                      :disabled="isSubmitting"
+                      @click="advanceProcess(process)"
+                    >
+                      Avançar
+                    </button>
+                    <button
+                      v-if="canEdit && process.status !== 'CANCELLED' && process.status !== 'CLOSED'"
+                      class="table-action table-action--danger"
+                      type="button"
+                      :disabled="isSubmitting"
+                      @click="cancelProcess(process)"
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      v-if="canEdit"
+                      class="table-action"
+                      type="button"
+                      :disabled="isSubmitting"
+                      @click="editProcess(process)"
+                    >
+                      Editar
+                    </button>
+                  </div>
                 </td>
               </tr>
             </tbody>
