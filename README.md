@@ -16,7 +16,8 @@ O sistema já cobre:
 
 - autenticação e autorização por perfil
 - usuários
-- parceiros e serviços
+- parceiros com CNPJ e validação local
+- serviços
 - certames
 - contratos principais e vinculados
 - partes e serviços do contrato
@@ -36,8 +37,7 @@ O sistema já cobre:
 - invalidação de tokens antigos após troca ou reset de senha
 - rate limit em autenticação e em artefatos sensíveis
 - gestão de usuários
-- parceiros
-- parceiros com CNPJ e validação local
+- parceiros com CNPJ, unicidade e validação local
 - serviços
 - certames com ciclo de vida controlado
 - contratos principais e vinculados
@@ -57,7 +57,7 @@ O sistema já cobre:
 - shell autenticado
 - dashboard operacional refinado
 - usuários
-- parceiros
+- parceiros com suporte a CNPJ
 - serviços
 - certames
 - contratos
@@ -70,7 +70,7 @@ O sistema já cobre:
 - cards de cadastro recolhidos por padrão nos módulos operacionais
 - limpeza rápida de filtros
 - paginação local da auditoria
-- refinamento final da tela de login
+- refinamento da tela de login
 
 ### Ainda em evolução
 
@@ -93,7 +93,7 @@ O domínio atual segue esta lógica:
 - rastreabilidade histórica ocorre por `ContractEvent`
 - `Document` representa a evidência documental do contrato original ou do aditivo
 
-Essa decisão preserva a semântica jurídica do contrato original e evita um modelo simplista de “editar contrato diretamente e pronto”.
+Essa decisão preserva a semântica jurídica do contrato original e evita um modelo simplista de editar contrato diretamente.
 
 Documentação relacionada:
 
@@ -259,6 +259,7 @@ Use:
 - `docs/contract-domain-model.md`
 - `docs/document-storage-architecture.md`
 - `docs/frontend-ux-review.md`
+- `CHANGELOG.md`
 - `SETUP-NOVA-MAQUINA.md`
 
 ## Próximos passos recomendados

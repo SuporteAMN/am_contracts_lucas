@@ -17,9 +17,8 @@
 - Domain modules already exposed:
   - auth
   - users
-- partners
-- partners with CNPJ and local validation
-- products
+  - partners with CNPJ and local validation
+  - products
   - procurement processes
   - contracts
   - contract parties
@@ -113,7 +112,6 @@ The contract domain is now explicitly modeled as:
 
 - provider-substitutable object storage beyond the initial MinIO provider
 - email delivery for onboarding credentials or activation links
-- postal code lookup integration for partner addresses
 - optional institutional legacy integration via API
 - observability and centralized logging
 - future multi-tenant evolution if the product expands beyond a single internal unit

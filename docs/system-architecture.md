@@ -60,6 +60,7 @@ already supports:
 
 - users and roles
 - partners
+- partners with CNPJ and local validation
 - products
 - procurement processes
 - contracts
@@ -115,8 +116,9 @@ The frontend already implements:
 - audit log screen for administrators
 - sortable tables across the main list screens
 - client-side CSV export for the visible filtered lists
+- backend-generated Excel report for expiring principal contracts
 - contextual quick-create flows for procurement processes, partners, and services
-- AMN-centered branding with AdMirabilis product signature
+- institutional shell and operational dashboard focused on contract monitoring
 
 The contract module now follows a non-versioned legal model:
 

@@ -14,88 +14,75 @@ Esta revisão usa como base as heurísticas de Nielsen, com foco em:
 - design estético e minimalista
 - ajuda ao reconhecimento e recuperação de erros
 
-## Achados Prioritários
+## Achados prioritários originais
 
 ### 1. Adequação por papel
 
-- `VIEWER` não deve enxergar painéis de cadastro e edição como elemento central
-  da tela.
-- fluxos de consulta devem priorizar filtros, tabelas, exportação e navegação
-  para detalhe.
-- `ADMIN` e `EDITOR` podem operar formulários, mas não precisam vê-los sempre
-  abertos por padrão em todas as telas.
+- `VIEWER` não deve enxergar painéis de cadastro e edição como elemento central da tela
+- fluxos de consulta devem priorizar filtros, tabelas, exportação e navegação para detalhe
+- `ADMIN` e `EDITOR` podem operar formulários, mas não precisam vê-los sempre abertos por padrão
 
 ### 2. Dashboard acionável
 
-- o dashboard precisa oferecer saídas claras para ação:
-  - abrir listas filtradas
-  - exportar CSV
-  - navegar para auditoria
-  - preparar material para reports e apresentações
-- o painel deve servir como cockpit operacional, não apenas como sumário visual.
+- o dashboard deve oferecer saídas claras para ação
+- o painel precisa apoiar leitura operacional real, não apenas resumo visual
 
 ### 3. Feedbacks e estados
 
-- carregamentos devem ser mais localizados por card, aba ou bloco
+- carregamentos devem ser localizados por card, aba ou bloco
 - feedbacks devem permanecer próximos da ação que os gerou
-- confirmações críticas devem migrar de `prompt/confirm` do navegador para
-  modais próprios
+- confirmações críticas devem migrar de `prompt/confirm` para modais próprios
 
 ### 4. Hierarquia visual
 
 - telas com layout `lista + formulário` precisam reduzir competição visual
-- formulários devem ser recolhidos, contextuais ou claramente subordinados à
-  consulta
-- abas densas como `Aditivos` e `Documentos` precisam separar melhor inventário
-  existente de novas ações
+- formulários devem ser recolhidos, contextuais ou subordinados à consulta
+- abas densas como `Aditivos` e `Documentos` precisam separar melhor inventário e novas ações
 
 ### 5. Clareza textual
 
 - toda a UI deve passar por saneamento de encoding e revisão de microcopy
-- textos devem refletir o contexto institucional da AMN e evitar termos técnicos
-  desnecessários
+- textos devem refletir o contexto institucional do produto e evitar termos técnicos desnecessários
 
-## Plano de Intervenção
+## Situação atual da execução
+
+Já concluído nesta frente:
+
+- separação entre `Operação` e `Administração` no shell
+- adequação da experiência de `VIEWER` e `ADMIN` nas telas de domínio
+- matriz de visibilidade por role no frontend
+- modais próprios para confirmações críticas
+- cards de cadastro colapsados por padrão em usuários, parceiros, serviços, contratos e certames
+- dashboard operacional redesenhado com foco em vigências, base ativa e apoio a reports
+- detalhe do contrato com estados de carregamento e vazio mais claros
+- limpeza rápida de filtros nas listagens principais
+- paginação local inicial na auditoria
+- lapidação da tela de login
+- padronização mais consistente de ações principais e botões operacionais
+
+## Pendências ainda válidas
 
 ### Prioridade 1
 
-- corrigir encoding e textos principais
-- separar navegação em `Operação` e `Administração`
-- ocultar painéis de cadastro para `VIEWER`
-- manter ações visíveis apenas quando fizerem sentido por papel
+- aprofundar drill-down do dashboard
+- ampliar relatórios e navegações orientadas a reunião e acompanhamento
 
 ### Prioridade 2
 
-- introduzir modais próprios para confirmações e transições críticas
-- remover dependência de `window.prompt` e `window.confirm`
+- revisar responsividade fina do dashboard e de telas densas em larguras menores
+- consolidar mais estados vazios e textos de apoio em módulos menos usados
 
 ### Prioridade 3
 
-- revisar o padrão `lista + formulário sempre aberto`
-- recolher formulários por padrão em `Contratos` e `Certames`
-- aplicar colapso completo do card lateral nos módulos operacionais em que a
-  consulta deve prevalecer sobre o cadastro contínuo
-- reorganizar `Detalhe do contrato` para distinguir consulta e ação
+- revisar o detalhe do contrato com foco em evolução de UX para aditivos e documentos
+- avaliar melhorias adicionais na experiência de auditoria quando o volume crescer
 
-### Prioridade 4
+## Leitura atual
 
-- tornar o dashboard mais acionável
-- adicionar links para listas, relatórios e exportações
-- criar caminhos úteis para preparação de apresentações e reports externos
+A maior parte da revisão heurística inicial já foi absorvida no produto.
 
-### Prioridade 5
+O frontend deixou a fase de protótipo e hoje já opera como sistema interno utilizável. O foco de UX agora deixa de ser correção estrutural ampla e passa a ser refinamento incremental, principalmente em:
 
-- refinar estados vazios, loaders e feedbacks por bloco
-- consolidar uma linguagem de produto mais madura e natural
-
-## Situação da execução
-
-Já avançado nesta frente:
-
-- separação entre `Operação` e `Administração` no shell
-- adequação da experiência de `VIEWER`
-- modais próprios para confirmações críticas
-- cards de cadastro colapsados por padrão em usuários, parceiros, serviços,
-  contratos e certames
-- dashboard e detalhe do contrato com estados de carregamento e vazio mais
-  localizados
+- drill-down e reporting no dashboard
+- ergonomia de módulos densos
+- clareza em cenários de uso prolongado
