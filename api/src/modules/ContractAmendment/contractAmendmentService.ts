@@ -2,6 +2,7 @@ import { prisma } from "../../config/prisma.js";
 import { Prisma } from "../../generated/prisma/client.js";
 import {
   AmendmentAdjustType,
+  AmendmentType,
   AuditAction,
   AuditEntityType,
   ContractEventType,
@@ -300,6 +301,36 @@ function buildApplicationPlan(
   };
 }
 
+function withImplicitAdjusts(
+  contract: NonNullable<Awaited<ReturnType<typeof contractRepository.findById>>>,
+  amendmentType: AmendmentType,
+  effectiveDateIso: string,
+  adjusts: CreateContractAmendmentInput["adjusts"],
+) {
+  if (amendmentType !== AmendmentType.RENEWAL) {
+    return adjusts;
+  }
+
+  const alreadyAdjustsEndDate = adjusts.some(
+    (adjust) => adjust.adjustType === AmendmentAdjustType.END_DATE,
+  );
+
+  if (alreadyAdjustsEndDate) {
+    return adjusts;
+  }
+
+  return [
+    ...adjusts,
+    {
+      adjustType: AmendmentAdjustType.END_DATE,
+      previousValue: contract.endDate.toISOString(),
+      newValue: effectiveDateIso,
+      notes:
+        "Ajuste automático de vigência aplicado a partir da data efetiva do aditivo de renovação.",
+    },
+  ];
+}
+
 export const contractAmendmentService = {
   async create(
     contractId: string,
@@ -331,12 +362,19 @@ export const contractAmendmentService = {
       effectiveDate,
     });
 
-    ensureNoDuplicatedAdjustTypes(data.adjusts);
+    const normalizedInputAdjusts = withImplicitAdjusts(
+      contract,
+      data.type,
+      effectiveDate.toISOString(),
+      data.adjusts,
+    );
+
+    ensureNoDuplicatedAdjustTypes(normalizedInputAdjusts);
 
     const { contractPatch, normalizedAdjusts, effectEvents } = buildApplicationPlan(
       contract,
       data.amendmentNumber,
-      data.adjusts,
+      normalizedInputAdjusts,
     );
 
     const amendment = await prisma.$transaction(async (tx) => {

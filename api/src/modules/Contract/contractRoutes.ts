@@ -24,6 +24,12 @@ contractRoutes.get(
 );
 
 contractRoutes.get(
+  "/suggest-number",
+  requireRole("EDITOR"),
+  contractController.suggestNumber,
+);
+
+contractRoutes.get(
   "/reports/expiring-workbook",
   requireRole("ADMIN", "EDITOR", "VIEWER"),
   artifactRateLimit,

@@ -18,6 +18,7 @@ import type { CreateDocumentInput, ReplaceDocumentInput } from "./documentSchema
 import {
   buildDocumentChecksum,
   isPdfBuffer,
+  normalizeUploadedOriginalName,
   sanitizeDocumentFileName,
 } from "./documentUpload.js";
 import { documentRepository } from "./documentRepository.js";
@@ -149,10 +150,12 @@ function presentDocument<T extends {
 }>(document: T) {
   const contractId = document.contractId ?? "";
   const downloadPath = buildDownloadPath(contractId, document.id, document.amendmentId ?? undefined);
+  const normalizedOriginalFileName = normalizeUploadedOriginalName(document.originalFileName);
 
   return {
     ...document,
-    fileName: document.originalFileName,
+    originalFileName: normalizedOriginalFileName,
+    fileName: normalizedOriginalFileName,
     description: document.notes,
     downloadPath,
     fileUrl: downloadPath,
@@ -166,7 +169,8 @@ async function uploadDocumentObject(
 ) {
   const storageProvider = getStorageProvider();
   const documentId = crypto.randomUUID();
-  const safeFileName = sanitizeDocumentFileName(file.originalname);
+  const normalizedOriginalName = normalizeUploadedOriginalName(file.originalname);
+  const safeFileName = sanitizeDocumentFileName(normalizedOriginalName);
   const storageKey = buildStorageKey(contractId, safeFileName, documentId, amendmentId);
   const checksum = buildDocumentChecksum(file.buffer);
 
@@ -181,7 +185,7 @@ async function uploadDocumentObject(
   return {
     id: documentId,
     fileName: safeFileName,
-    originalFileName: file.originalname,
+    originalFileName: normalizedOriginalName,
     mimeType: file.mimetype,
     fileSize: file.size,
     storageProvider: storageProvider.providerName as StorageProvider,

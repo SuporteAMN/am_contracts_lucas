@@ -50,6 +50,89 @@ type UpdateContractInput = {
   notes?: string;
 };
 
+type ContractNumberPattern = {
+  prefix: string;
+  separator: "-" | "/";
+  order: "year-first" | "sequence-first";
+  sequenceWidth: number;
+};
+
+function parseContractNumberPattern(
+  contractNumber: string,
+  year: number,
+): (ContractNumberPattern & { sequence: number }) | null {
+  const normalized = contractNumber.trim().toUpperCase();
+  const yearToken = String(year);
+  const patterns: Array<{
+    regex: RegExp;
+    order: ContractNumberPattern["order"];
+  }> = [
+    {
+      regex: /^(?<prefix>[A-Z]+-)?(?<year>\d{4})(?<separator>[-/])(?<sequence>\d{1,6})$/,
+      order: "year-first",
+    },
+    {
+      regex: /^(?<prefix>[A-Z]+-)?(?<sequence>\d{1,6})(?<separator>[-/])(?<year>\d{4})$/,
+      order: "sequence-first",
+    },
+  ];
+
+  for (const pattern of patterns) {
+    const match = normalized.match(pattern.regex);
+
+    if (!match?.groups || match.groups.year !== yearToken) {
+      continue;
+    }
+
+      const sequenceToken = match.groups.sequence;
+
+      if (!sequenceToken) {
+        continue;
+      }
+
+      const sequence = Number(sequenceToken);
+
+    if (!Number.isInteger(sequence) || sequence <= 0) {
+      continue;
+    }
+
+    return {
+      prefix: (match.groups.prefix ?? "CT-").replace(/-?$/, "-"),
+      separator: (match.groups.separator as "-" | "/") ?? "-",
+      order: pattern.order,
+        sequenceWidth: Math.max(3, sequenceToken.length),
+      sequence,
+    };
+  }
+
+  return null;
+}
+
+function findNextAvailableSequence(usedSequences: number[]) {
+  const used = new Set(usedSequences.filter((value) => Number.isInteger(value) && value > 0));
+  let sequence = 1;
+
+  while (used.has(sequence)) {
+    sequence += 1;
+  }
+
+  return sequence;
+}
+
+function buildSuggestedContractNumber(
+  pattern: ContractNumberPattern,
+  year: number,
+  sequence: number,
+) {
+  const sequenceToken = String(sequence).padStart(pattern.sequenceWidth, "0");
+
+  if (pattern.order === "sequence-first") {
+    return `${pattern.prefix}${sequenceToken}${pattern.separator}${year}`;
+  }
+
+  return `${pattern.prefix}${year}${pattern.separator}${sequenceToken}`;
+}
+
 function requiresStatusReason(status: ContractStatus) {
   return status === ContractStatus.RESCINDIDO || status === ContractStatus.ANULADO;
 }
@@ -100,6 +183,58 @@ async function validateContractRelations(data: {
 }
 
 export const contractService = {
+  async suggestNextContractNumber(referenceYear = new Date().getFullYear()) {
+    const contractNumbers = await contractRepository.findAllContractNumbers();
+    const parsedPatterns = contractNumbers
+      .filter((contractNumber): contractNumber is string => typeof contractNumber === "string")
+      .map((contractNumber) => parseContractNumberPattern(contractNumber, referenceYear))
+      .filter((item): item is NonNullable<typeof item> => Boolean(item));
+
+    const styleVotes = new Map<string, { pattern: ContractNumberPattern; count: number }>();
+
+    for (const item of parsedPatterns) {
+      const key = `${item.prefix}|${item.separator}|${item.order}|${item.sequenceWidth}`;
+      const current = styleVotes.get(key);
+
+      if (current) {
+        current.count += 1;
+      } else {
+        styleVotes.set(key, {
+          count: 1,
+          pattern: {
+            prefix: item.prefix,
+            separator: item.separator,
+            order: item.order,
+            sequenceWidth: item.sequenceWidth,
+          },
+        });
+      }
+    }
+
+    const chosenPattern =
+      [...styleVotes.values()].sort((left, right) => {
+        if (right.count !== left.count) {
+          return right.count - left.count;
+        }
+
+        return right.pattern.sequenceWidth - left.pattern.sequenceWidth;
+      })[0]?.pattern ?? {
+        prefix: "CT-",
+        separator: "-",
+        order: "year-first",
+        sequenceWidth: 3,
+      };
+
+    const usedSequences = parsedPatterns.map((item) => item.sequence);
+    const nextSequence = findNextAvailableSequence(usedSequences);
+
+    return {
+      year: referenceYear,
+      sequence: nextSequence,
+      contractNumber: buildSuggestedContractNumber(chosenPattern, referenceYear, nextSequence),
+    };
+  },
+
   async create(data: CreateContractInput, actorUserId: string) {
     if (data.startDate > data.endDate) {
       throw new Error("A data de início não pode ser posterior à data de fim.");

@@ -51,6 +51,16 @@ function mapCurrentValue(currentValue: number) {
 }
 
 export const contractRepository = {
+  async findAllContractNumbers() {
+    const contracts = await prisma.contract.findMany({
+      select: {
+        contractNumber: true,
+      },
+    });
+
+    return contracts.map((contract) => contract.contractNumber);
+  },
+
   async findDefaultContractingPartner() {
     const defaultPartnerName =
       process.env.DEFAULT_CONTRACTING_PARTNER_NAME ??
@@ -151,6 +161,11 @@ export const contractRepository = {
   async findAll() {
     const contracts = await prisma.contract.findMany({
       include: {
+        _count: {
+          select: {
+            amendments: true,
+          },
+        },
         parties: {
           where: {
             role: ContractPartyRole.CONTRATADO,
@@ -173,6 +188,7 @@ export const contractRepository = {
     return contracts.map((contract) => ({
       ...contract,
       contractedPartyName: contract.parties[0]?.partner.name ?? null,
+      amendmentCount: contract._count.amendments,
     }));
   },
 

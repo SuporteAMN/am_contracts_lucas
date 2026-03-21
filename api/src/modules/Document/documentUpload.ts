@@ -23,6 +23,18 @@ export function buildDocumentChecksum(fileBuffer: Buffer) {
   return crypto.createHash("sha256").update(fileBuffer).digest("base64");
 }
 
+export function normalizeUploadedOriginalName(fileName: string) {
+  if (!/[ÃÂâ�]/.test(fileName)) {
+    return fileName;
+  }
+
+  try {
+    return Buffer.from(fileName, "latin1").toString("utf8");
+  } catch {
+    return fileName;
+  }
+}
+
 export function isPdfBuffer(fileBuffer: Buffer) {
   return fileBuffer.subarray(0, 5).toString("utf-8") === "%PDF-";
 }

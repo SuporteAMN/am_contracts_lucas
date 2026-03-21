@@ -30,6 +30,16 @@ const contractErrorMap = {
 };
 
 export const contractController = {
+  async suggestNumber(_req: Request, res: Response) {
+    try {
+      const suggestion = await contractService.suggestNextContractNumber();
+      return res.status(200).json(suggestion);
+    } catch (error) {
+      const handled = handleServiceError(error, contractErrorMap, 500);
+      return res.status(handled.statusCode).json(handled.body);
+    }
+  },
+
   async create(req: Request, res: Response) {
     try {
       const parsedBody = createContractSchema.parse(req.body);

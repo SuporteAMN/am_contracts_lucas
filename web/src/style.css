@@ -1274,6 +1274,16 @@ a {
   font-size: 0.92rem;
 }
 
+.inline-action-bar--tight {
+  justify-content: space-between;
+  gap: 0.5rem 0.8rem;
+  margin: 0.15rem 0 0.35rem;
+}
+
+.inline-action-bar--tight span {
+  font-size: 0.84rem;
+}
+
 .inline-create-card {
   margin-top: -0.2rem;
 }
@@ -1302,6 +1312,8 @@ a {
 .contract-detail-hero__actions {
   display: flex;
   justify-content: flex-start;
+  gap: 0.75rem;
+  flex-wrap: wrap;
   margin-bottom: 1rem;
 }
 
@@ -1320,6 +1332,16 @@ a {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1rem;
+}
+
+.contract-linked-list {
+  margin-bottom: 1rem;
+}
+
+.contract-linked-list__items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
 }
 
 .detail-tabs {
@@ -1386,6 +1408,74 @@ a {
   margin-top: 1rem;
 }
 
+.amendment-link-list {
+  display: grid;
+  gap: 0.8rem;
+  margin-top: 1rem;
+}
+
+.amendment-link-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  padding: 1rem 1.1rem;
+  border: 1px solid rgba(18, 49, 87, 0.08);
+  background: rgba(255, 255, 255, 0.85);
+  border-radius: 1rem;
+  text-align: left;
+}
+
+.amendment-link-card h4 {
+  margin: 0.15rem 0 0.2rem;
+}
+
+.detail-overlay-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(12, 28, 52, 0.34);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  z-index: 40;
+}
+
+.detail-overlay-card {
+  width: min(980px, 100%);
+  max-height: calc(100vh - 3rem);
+  overflow: auto;
+}
+
+.amendment-overlay-card {
+  display: grid;
+  gap: 1rem;
+}
+
+.amendment-overlay-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.amendment-adjust-list {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.amendment-adjust-item {
+  padding: 0.8rem 0.95rem;
+  border-radius: 0.85rem;
+  background: rgba(244, 248, 252, 0.95);
+  border: 1px solid rgba(18, 49, 87, 0.08);
+}
+
+.amendment-adjust-item span {
+  display: block;
+  margin-top: 0.2rem;
+}
+
 .side-note-card {
   margin-top: 1.2rem;
   padding-top: 1.2rem;
@@ -1448,6 +1538,10 @@ a {
     .auth-hero__art {
       display: none;
     }
+
+  .detail-overlay-backdrop {
+    padding: 1rem;
+  }
 
   .shell__header,
   .module-item,

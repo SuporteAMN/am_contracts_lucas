@@ -15,6 +15,7 @@ import {
   contractPartyRoleOptions,
   formatDate,
   formatDateTime,
+  labelForAmendmentAdjustType,
   labelForAmendmentType,
   labelForContractPartyRole,
   labelForContractStatus,
@@ -35,6 +36,7 @@ type Contract = {
   title: string;
   description?: string | null;
   contractType: string;
+  parentContractId?: string | null;
   startDate: string;
   endDate: string;
   status: string;
@@ -119,6 +121,7 @@ const canEdit = computed(() => canOperateDomain(auth.role));
 const activeTab = ref<"overview" | "parties" | "products" | "amendments" | "documents">("overview");
 
 const contract = ref<Contract | null>(null);
+const linkedContracts = ref<Contract[]>([]);
 const parties = ref<ContractParty[]>([]);
 const productLinks = ref<ContractProductLink[]>([]);
 const amendments = ref<ContractAmendment[]>([]);
@@ -140,6 +143,19 @@ const quickProductFeedback = ref("");
 const quickProductTone = ref<"success" | "error">("success");
 const partyPendingRemoval = ref<ContractParty | null>(null);
 const isPartyRemovalModalOpen = ref(false);
+const sectionFeedback = reactive({
+  partiesMessage: "",
+  partiesTone: "success" as "success" | "error",
+  productsMessage: "",
+  productsTone: "success" as "success" | "error",
+  amendmentsMessage: "",
+  amendmentsTone: "success" as "success" | "error",
+  contractDocumentsMessage: "",
+  contractDocumentsTone: "success" as "success" | "error",
+});
+const amendmentSectionFeedback = reactive<
+  Record<string, { message: string; tone: "success" | "error" }>
+>({});
 
 const submitting = reactive({
   party: false,
@@ -154,6 +170,10 @@ const submitting = reactive({
 const hasLoadedPartnerCatalog = ref(false);
 const hasLoadedProductCatalog = ref(false);
 const hasLoadedAmendmentDocuments = ref(false);
+const isLinkedContractsOpen = ref(false);
+const isAmendmentCreateOpen = ref(false);
+const expandedAmendmentDocumentFormId = ref<string | null>(null);
+const selectedAmendmentId = ref<string | null>(null);
 
 const partyDraft = reactive({
   partnerId: "",
@@ -218,6 +238,26 @@ const totalDocuments = computed(
   () => documents.value.length + totalAmendmentDocuments.value,
 );
 
+const selectedAmendment = computed(
+  () => amendments.value.find((item) => item.id === selectedAmendmentId.value) || null,
+);
+
+function resolveInitialTab() {
+  const requestedTab = route.query.tab;
+
+  if (
+    requestedTab === "overview" ||
+    requestedTab === "parties" ||
+    requestedTab === "products" ||
+    requestedTab === "amendments" ||
+    requestedTab === "documents"
+  ) {
+    return requestedTab;
+  }
+
+  return "overview";
+}
+
 const overviewNextStep = computed(() => {
   if (parties.value.length === 0) {
     return "Inclua as partes do contrato para registrar os participantes formais.";
@@ -239,6 +279,45 @@ function setFeedback(message: string, tone: "success" | "error" = "success") {
   feedbackTone.value = tone;
 }
 
+function setSectionFeedback(
+  section:
+    | "parties"
+    | "products"
+    | "amendments"
+    | "contractDocuments",
+  message: string,
+  tone: "success" | "error" = "success",
+) {
+  if (section === "parties") {
+    sectionFeedback.partiesMessage = message;
+    sectionFeedback.partiesTone = tone;
+    return;
+  }
+
+  if (section === "products") {
+    sectionFeedback.productsMessage = message;
+    sectionFeedback.productsTone = tone;
+    return;
+  }
+
+  if (section === "amendments") {
+    sectionFeedback.amendmentsMessage = message;
+    sectionFeedback.amendmentsTone = tone;
+    return;
+  }
+
+  sectionFeedback.contractDocumentsMessage = message;
+  sectionFeedback.contractDocumentsTone = tone;
+}
+
+function setAmendmentSectionFeedback(
+  amendmentId: string,
+  message: string,
+  tone: "success" | "error" = "success",
+) {
+  amendmentSectionFeedback[amendmentId] = { message, tone };
+}
+
 function setQuickPartnerFeedback(
   message: string,
   tone: "success" | "error" = "success",
@@ -253,6 +332,32 @@ function setQuickProductFeedback(
 ) {
   quickProductFeedback.value = message;
   quickProductTone.value = tone;
+}
+
+function resolveApiErrorMessage(error: unknown, fallback: string) {
+  if (error instanceof ApiError) {
+    return error.errors?.[0]?.message || error.message;
+  }
+
+  return fallback;
+}
+
+function openAmendmentDetail(amendmentId: string) {
+  selectedAmendmentId.value = amendmentId;
+}
+
+function closeAmendmentDetail() {
+  selectedAmendmentId.value = null;
+  expandedAmendmentDocumentFormId.value = null;
+}
+
+function toggleAmendmentCreate() {
+  isAmendmentCreateOpen.value = !isAmendmentCreateOpen.value;
+}
+
+function toggleAmendmentDocumentForm(amendmentId: string) {
+  expandedAmendmentDocumentFormId.value =
+    expandedAmendmentDocumentFormId.value === amendmentId ? null : amendmentId;
 }
 
 function resetQuickPartnerDraft() {
@@ -460,21 +565,26 @@ async function loadDetail() {
   isLoading.value = true;
 
   try {
-    const [loadedContract, loadedParties, loadedProducts, loadedAmendments, loadedDocuments] =
+    const [loadedContract, loadedParties, loadedProducts, loadedAmendments, loadedDocuments, loadedContracts] =
       await Promise.all([
         apiRequest<Contract>(`/contracts/${contractId.value}`, { token: auth.accessToken }),
         apiRequest<ContractParty[]>(`/contracts/${contractId.value}/parties`, { token: auth.accessToken }),
         apiRequest<ContractProductLink[]>(`/contracts/${contractId.value}/products`, { token: auth.accessToken }),
         apiRequest<AmendmentApiResponse[]>(`/contracts/${contractId.value}/amendments`, { token: auth.accessToken }),
         apiRequest<DocumentItem[]>(`/contracts/${contractId.value}/documents`, { token: auth.accessToken }),
+        apiRequest<Contract[]>("/contracts", { token: auth.accessToken }),
       ]);
 
-    contract.value = loadedContract;
-    parties.value = loadedParties;
-    productLinks.value = loadedProducts;
-    amendments.value = loadedAmendments.map(normalizeAmendment);
-    documents.value = loadedDocuments;
-    amendmentDocuments.value = {};
+      contract.value = loadedContract;
+      linkedContracts.value = loadedContracts.filter(
+        (item) => item.parentContractId === loadedContract.id,
+      );
+      parties.value = loadedParties;
+      productLinks.value = loadedProducts;
+      amendments.value = loadedAmendments.map(normalizeAmendment);
+      documents.value = loadedDocuments;
+      amendmentDocuments.value = {};
+      isLinkedContractsOpen.value = false;
     hasLoadedAmendmentDocuments.value = false;
     amendmentDraft.amendmentNumber =
       loadedAmendments.length > 0
@@ -593,6 +703,26 @@ watch(
   { immediate: false },
 );
 
+watch(
+  contractId,
+  async (nextId, previousId) => {
+    if (!nextId || nextId === previousId) {
+      return;
+    }
+
+    feedbackMessage.value = "";
+    activeTab.value = resolveInitialTab();
+    hasLoadedAmendmentDocuments.value = false;
+    amendmentDocuments.value = {};
+    isLinkedContractsOpen.value = false;
+    selectedAmendmentId.value = null;
+    expandedAmendmentDocumentFormId.value = null;
+
+    await loadDetail();
+  },
+  { immediate: false },
+);
+
 async function createParty() {
   if (!auth.accessToken || !canEdit.value) return;
   submitting.party = true;
@@ -612,9 +742,9 @@ async function createParty() {
     partyDraft.role = "CONTRATADO";
     partyDraft.isPrimary = false;
     partyDraft.signOrder = "";
-    setFeedback("Parte vinculada com sucesso.");
+    setSectionFeedback("parties", "Parte vinculada com sucesso.");
   } catch (error) {
-    setFeedback(error instanceof ApiError ? error.message : "Não foi possível vincular a parte.", "error");
+    setSectionFeedback("parties", error instanceof ApiError ? error.message : "Não foi possível vincular a parte.", "error");
   } finally {
     submitting.party = false;
   }
@@ -634,11 +764,11 @@ async function confirmPartyRemoval() {
       token: auth.accessToken,
     });
     parties.value = parties.value.filter((item) => item.id !== partyPendingRemoval.value?.id);
-    setFeedback("Parte removida do contrato.");
+    setSectionFeedback("parties", "Parte removida do contrato.");
     isPartyRemovalModalOpen.value = false;
     partyPendingRemoval.value = null;
   } catch (error) {
-    setFeedback(error instanceof ApiError ? error.message : "Não foi possível remover a parte.", "error");
+    setSectionFeedback("parties", error instanceof ApiError ? error.message : "Não foi possível remover a parte.", "error");
   }
 }
 
@@ -653,9 +783,9 @@ async function createProductLink() {
     });
     productLinks.value = [created, ...productLinks.value];
     productDraft.productId = "";
-    setFeedback("Serviço vinculado ao contrato.");
+    setSectionFeedback("products", "Serviço vinculado ao contrato.");
   } catch (error) {
-    setFeedback(error instanceof ApiError ? error.message : "Não foi possível vincular o serviço.", "error");
+    setSectionFeedback("products", error instanceof ApiError ? error.message : "Não foi possível vincular o serviço.", "error");
   } finally {
     submitting.product = false;
   }
@@ -740,9 +870,9 @@ async function removeProduct(productId: string) {
       token: auth.accessToken,
     });
     productLinks.value = productLinks.value.filter((item) => item.productId !== productId);
-    setFeedback("Serviço desvinculado do contrato.");
+    setSectionFeedback("products", "Serviço desvinculado do contrato.");
   } catch (error) {
-    setFeedback(error instanceof ApiError ? error.message : "Não foi possível remover o serviço.", "error");
+    setSectionFeedback("products", error instanceof ApiError ? error.message : "Não foi possível remover o serviço.", "error");
   }
 }
 
@@ -780,11 +910,20 @@ async function createAmendment() {
     amendments.value = [normalizedCreated, ...amendments.value];
     amendmentDocuments.value = { ...amendmentDocuments.value, [normalizedCreated.id]: [] };
     ensureAmendmentDraft(normalizedCreated.id);
+    contract.value = await apiRequest<Contract>(`/contracts/${contractId.value}`, {
+      token: auth.accessToken,
+    });
     amendmentDraft.amendmentNumber = normalizedCreated.amendmentNumber + 1;
     resetAmendmentDraft();
-    setFeedback("Aditivo cadastrado com sucesso.");
+    isAmendmentCreateOpen.value = false;
+    selectedAmendmentId.value = normalizedCreated.id;
+    setSectionFeedback("amendments", "Aditivo cadastrado com sucesso.");
   } catch (error) {
-    setFeedback(error instanceof ApiError ? error.message : "Não foi possível cadastrar o aditivo.", "error");
+    setSectionFeedback(
+      "amendments",
+      resolveApiErrorMessage(error, "Não foi possível cadastrar o aditivo."),
+      "error",
+    );
   } finally {
     submitting.amendment = false;
   }
@@ -815,7 +954,7 @@ async function createDocument(target: "contract" | "amendment", amendmentId?: st
       documentDraft.file = null;
       documentDraft.type = "ATTACHMENT";
       documentDraft.description = "";
-      setFeedback("Documento do contrato cadastrado.");
+      setSectionFeedback("contractDocuments", "Documento do contrato cadastrado.");
     } else if (amendmentId) {
       amendmentDocuments.value = {
         ...amendmentDocuments.value,
@@ -826,10 +965,15 @@ async function createDocument(target: "contract" | "amendment", amendmentId?: st
         type: "ATTACHMENT",
         description: "",
       };
-      setFeedback("Documento do aditivo cadastrado.");
+      setAmendmentSectionFeedback(amendmentId, "Documento do aditivo cadastrado.");
     }
   } catch (error) {
-    setFeedback(error instanceof ApiError ? error.message : "Não foi possível cadastrar o documento.", "error");
+    const message = error instanceof ApiError ? error.message : "Não foi possível cadastrar o documento.";
+    if (target === "contract") {
+      setSectionFeedback("contractDocuments", message, "error");
+    } else if (amendmentId) {
+      setAmendmentSectionFeedback(amendmentId, message, "error");
+    }
   } finally {
     submitting.contractDocument = false;
     submitting.amendmentDocumentId = "";
@@ -856,13 +1000,38 @@ async function updateDocumentStatus(documentId: string, action: "archive" | "del
     } else {
       documents.value = documents.value.map((item) => (item.id === updated.id ? updated : item));
     }
-    setFeedback(action === "archive" ? "Documento arquivado." : "Documento marcado como excluído.");
+    if (amendmentId) {
+      setAmendmentSectionFeedback(
+        amendmentId,
+        action === "archive" ? "Documento arquivado." : "Documento marcado como excluído.",
+      );
+    } else {
+      setSectionFeedback(
+        "contractDocuments",
+        action === "archive" ? "Documento arquivado." : "Documento marcado como excluído.",
+      );
+    }
   } catch (error) {
-    setFeedback(error instanceof ApiError ? error.message : "Não foi possível atualizar o documento.", "error");
+    const message = error instanceof ApiError ? error.message : "Não foi possível atualizar o documento.";
+    if (amendmentId) {
+      setAmendmentSectionFeedback(amendmentId, message, "error");
+    } else {
+      setSectionFeedback("contractDocuments", message, "error");
+    }
   }
 }
 
 onMounted(loadDetail);
+onMounted(() => {
+  activeTab.value = resolveInitialTab();
+});
+
+watch(
+  () => route.query.tab,
+  () => {
+    activeTab.value = resolveInitialTab();
+  },
+);
 </script>
 
 <template>
@@ -877,14 +1046,45 @@ onMounted(loadDetail);
       </div>
     </section>
 
-    <section v-if="contract" class="panel-card contract-detail-hero">
-      <div class="contract-detail-hero__actions">
-        <RouterLink class="ghost-button contract-detail-back" :to="{ name: 'contracts' }">
-          Voltar para contratos
-        </RouterLink>
-      </div>
-      <div>
-        <p class="users-section-label">Contrato</p>
+      <section v-if="contract" class="panel-card contract-detail-hero">
+        <div class="contract-detail-hero__actions">
+          <RouterLink class="ghost-button contract-detail-back" :to="{ name: 'contracts' }">
+            Voltar para contratos
+          </RouterLink>
+          <RouterLink
+            v-if="contract.parentContractId"
+            class="ghost-button"
+            :to="{ name: 'contract-detail', params: { id: contract.parentContractId } }"
+          >
+            Ir para o contrato pai
+          </RouterLink>
+          <button
+            v-if="contract.contractType === 'PRINCIPAL' && linkedContracts.length > 0"
+            class="ghost-button"
+            type="button"
+            @click="isLinkedContractsOpen = !isLinkedContractsOpen"
+          >
+            {{ isLinkedContractsOpen ? "Ocultar vinculados" : "Exibir vinculados" }}
+          </button>
+        </div>
+        <div
+          v-if="contract.contractType === 'PRINCIPAL' && linkedContracts.length > 0 && isLinkedContractsOpen"
+          class="detail-subsection contract-linked-list"
+        >
+          <p class="users-section-label">Contratos vinculados</p>
+          <div class="contract-linked-list__items">
+            <RouterLink
+              v-for="linkedContract in linkedContracts"
+              :key="linkedContract.id"
+              class="table-action"
+              :to="{ name: 'contract-detail', params: { id: linkedContract.id } }"
+            >
+              {{ linkedContract.contractNumber }} - {{ linkedContract.title }}
+            </RouterLink>
+          </div>
+        </div>
+        <div>
+          <p class="users-section-label">Contrato</p>
         <h3>{{ contract.contractNumber }} - {{ contract.title }}</h3>
         <p class="dashboard-hero__text contract-detail-text">
           {{ contract.description || "Centro operacional para acompanhar vigência, partes, serviços, aditivos e documentos do contrato." }}
@@ -997,13 +1197,20 @@ onMounted(loadDetail);
       <aside v-if="canEdit" class="panel-card users-form-card">
         <div class="panel-card__header">
           <p class="users-section-label">Nova parte</p>
-          <h4>Vinculação de parceiro ao contrato</h4>
+          <h4>Vincula??o de parceiro ao contrato</h4>
         </div>
         <form class="users-form" @submit.prevent="createParty">
           <div v-if="isLoadingPartnerCatalog" class="detail-subsection">
-            <strong>Carregando catálogo de parceiros...</strong>
+            <strong>Carregando catélogo de parceiros...</strong>
             <span>Assim que a base estiver pronta, você poderá selecionar ou cadastrar uma nova parte.</span>
           </div>
+          <p
+            v-if="sectionFeedback.partiesMessage"
+            class="feedback"
+            :class="sectionFeedback.partiesTone === 'error' ? 'feedback--error' : 'feedback--success'"
+          >
+            {{ sectionFeedback.partiesMessage }}
+          </p>
 
           <label class="field">
             <span>Parceiro</span>
@@ -1062,7 +1269,7 @@ onMounted(loadDetail);
               <textarea
                 v-model="quickPartnerDraft.notes"
                 rows="2"
-                placeholder="Informações úteis para o uso contratual."
+                placeholder="Informa??es ?teis para o uso contratual."
                 :disabled="submitting.quickPartner"
               />
             </label>
@@ -1184,6 +1391,13 @@ onMounted(loadDetail);
             <strong>Carregando catálogo de serviços...</strong>
             <span>Assim que os itens estiverem disponíveis, você poderá vincular um serviço existente ou cadastrar um novo.</span>
           </div>
+          <p
+            v-if="sectionFeedback.productsMessage"
+            class="feedback"
+            :class="sectionFeedback.productsTone === 'error' ? 'feedback--error' : 'feedback--success'"
+          >
+            {{ sectionFeedback.productsMessage }}
+          </p>
 
           <label class="field">
             <span>Serviço</span>
@@ -1203,7 +1417,7 @@ onMounted(loadDetail);
           <div v-if="isQuickCreateProductOpen" class="detail-subsection inline-create-card">
             <strong>Cadastro rápido de serviço</strong>
             <span>
-              Use este bloco para registrar um novo item do catálogo e já vinculá-lo ao contrato.
+              Use este bloco para registrar um novo item do catélogo e já vinculá-lo ao contrato.
             </span>
             <div class="form-grid">
               <label class="field">
@@ -1297,6 +1511,14 @@ onMounted(loadDetail);
             <p class="users-section-label">Aditivos do contrato</p>
             <h4>{{ amendments.length }} registros</h4>
           </div>
+          <button
+            v-if="canEdit"
+            class="primary-button"
+            type="button"
+            @click="toggleAmendmentCreate"
+          >
+            {{ isAmendmentCreateOpen ? "Fechar novo aditivo" : "Novo aditivo" }}
+          </button>
         </div>
 
         <div v-if="isLoadingAmendmentDocuments" class="users-empty-state">
@@ -1307,107 +1529,28 @@ onMounted(loadDetail);
           Nenhum aditivo registrado até o momento.
         </div>
 
-        <div v-else class="stack-layout nested-card">
-          <article v-for="amendment in amendments" :key="amendment.id" class="panel-card amendment-card">
-            <div class="users-table-header">
-              <div>
-                <p class="users-section-label">Aditivo {{ amendment.amendmentNumber }}</p>
-                <h4>{{ amendment.title }}</h4>
-                <span>
-                  {{ labelForAmendmentType(amendment.amendmentType) }} | Assinado em
-                  {{ formatDate(amendment.signedAt) }} | Vigência {{ formatDate(amendment.effectiveDate) }}
-                </span>
-              </div>
+        <div v-else class="amendment-link-list">
+          <button
+            v-for="amendment in amendments"
+            :key="amendment.id"
+            class="amendment-link-card"
+            type="button"
+            @click="openAmendmentDetail(amendment.id)"
+          >
+            <div>
+              <p class="users-section-label">Aditivo {{ amendment.amendmentNumber }}</p>
+              <h4>{{ amendment.title }}</h4>
+              <span>
+                {{ labelForAmendmentType(amendment.amendmentType) }} | Vigência
+                {{ formatDate(amendment.effectiveDate) }}
+              </span>
             </div>
-
-            <div class="detail-subsection">
-              <strong>Descrição</strong>
-              <span>{{ amendment.description || "Sem descrição adicional." }}</span>
-            </div>
-
-            <div class="users-table-wrap">
-              <div
-                v-if="!isLoadingAmendmentDocuments && (amendmentDocuments[amendment.id] || []).length === 0"
-                class="users-empty-state"
-              >
-                Nenhum documento registrado para este aditivo até o momento.
-              </div>
-
-              <table class="users-table">
-                <thead>
-                  <tr>
-                    <th>Documento</th>
-                    <th>Tipo</th>
-                    <th>Status</th>
-                    <th>Upload</th>
-                    <th>Ações</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="document in amendmentDocuments[amendment.id] || []" :key="document.id">
-                    <td>
-                      <strong>{{ document.fileName }}</strong>
-                      <span>{{ document.description || "Documento armazenado no repositório institucional." }}</span>
-                    </td>
-                    <td>{{ labelForDocumentType(document.type) }}</td>
-                    <td>{{ labelForDocumentStatus(document.status) }}</td>
-                    <td>
-                      <strong>{{ formatDateTime(document.uploadedAt) }}</strong>
-                      <span>{{ document.uploadedBy.name }}</span>
-                    </td>
-                    <td class="users-actions">
-                      <button class="table-action" type="button" @click="openDocument(document)">Abrir</button>
-                      <button v-if="canEdit" class="table-action" type="button" @click="updateDocumentStatus(document.id, 'archive', amendment.id)">
-                        Arquivar
-                      </button>
-                      <button v-if="canEdit" class="table-action table-action--danger" type="button" @click="updateDocumentStatus(document.id, 'delete', amendment.id)">
-                        Excluir
-                      </button>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-
-            <form v-if="canEdit" class="users-form nested-form" @submit.prevent="createDocument('amendment', amendment.id)">
-              <div class="panel-card__header">
-                <p class="users-section-label">Novo documento</p>
-                <h4>PDF do aditivo</h4>
-              </div>
-              <label class="field">
-                <span>Arquivo PDF</span>
-                <input
-                  type="file"
-                  accept="application/pdf"
-                  required
-                  :disabled="!canEdit"
-                  @change="updateDocumentDraftFile('amendment', $event, amendment.id)"
-                />
-                <small v-if="amendmentDocumentDrafts[amendment.id].file">
-                  {{ amendmentDocumentDrafts[amendment.id].file?.name }}
-                </small>
-              </label>
-              <label class="field">
-                <span>Tipo documental</span>
-                <select v-model="amendmentDocumentDrafts[amendment.id].type" class="select-field" :disabled="!canEdit">
-                  <option value="AMENDMENT">Termo aditivo</option>
-                  <option value="ATTACHMENT">Anexo de aditivo</option>
-                  <option value="SUPPORTING_DOCUMENT">Documento de suporte</option>
-                </select>
-              </label>
-              <label class="field">
-                <span>Descrição</span>
-                <textarea v-model="amendmentDocumentDrafts[amendment.id].description" rows="2" :disabled="!canEdit" />
-              </label>
-              <button class="ghost-button" type="submit" :disabled="submitting.amendmentDocumentId === amendment.id || !canEdit || !amendmentDocumentDrafts[amendment.id].file">
-                {{ submitting.amendmentDocumentId === amendment.id ? "Registrando..." : "Registrar documento do aditivo" }}
-              </button>
-            </form>
-          </article>
+            <span class="table-action">Detalhes</span>
+          </button>
         </div>
       </article>
 
-      <aside v-if="canEdit" class="panel-card users-form-card">
+      <aside v-if="canEdit && isAmendmentCreateOpen" class="panel-card users-form-card">
         <div class="panel-card__header">
           <p class="users-section-label">Novo aditivo</p>
           <h4>Registrar alteração formal do contrato</h4>
@@ -1417,8 +1560,18 @@ onMounted(loadDetail);
           <span>
             Registre o aditivo primeiro e, na sequência, anexe o respectivo documento em PDF.
           </span>
+          <span>
+            Para aditivos de renovação, a data de vigência passa a atualizar automaticamente o prazo operacional do contrato.
+          </span>
         </div>
         <form class="users-form" @submit.prevent="createAmendment">
+          <p
+            v-if="sectionFeedback.amendmentsMessage"
+            class="feedback"
+            :class="sectionFeedback.amendmentsTone === 'error' ? 'feedback--error' : 'feedback--success'"
+          >
+            {{ sectionFeedback.amendmentsMessage }}
+          </p>
           <div class="form-grid form-grid--triple">
             <label class="field">
               <span>Número</span>
@@ -1444,12 +1597,12 @@ onMounted(loadDetail);
             </label>
             <label class="field">
               <span>Vigência</span>
-              <input v-model="amendmentDraft.effectiveDate" type="date" :disabled="!canEdit" />
+              <input v-model="amendmentDraft.effectiveDate" type="date" required :disabled="!canEdit" />
             </label>
           </div>
           <label class="field">
             <span>Descrição</span>
-            <textarea v-model="amendmentDraft.description" rows="3" :disabled="!canEdit" />
+            <textarea v-model="amendmentDraft.description" rows="3" required :disabled="!canEdit" />
           </label>
           <label class="field">
             <span>Observações</span>
@@ -1473,6 +1626,173 @@ onMounted(loadDetail);
         </div>
       </aside>
     </section>
+
+    <div
+      v-if="selectedAmendment"
+      class="detail-overlay-backdrop"
+      @click.self="closeAmendmentDetail"
+    >
+      <article class="panel-card detail-overlay-card amendment-overlay-card">
+        <div class="users-table-header">
+          <div>
+            <p class="users-section-label">Aditivo {{ selectedAmendment.amendmentNumber }}</p>
+            <h4>{{ selectedAmendment.title }}</h4>
+            <span>
+              {{ labelForAmendmentType(selectedAmendment.amendmentType) }}
+              <template v-if="selectedAmendment.signedAt">
+                | Assinado em {{ formatDate(selectedAmendment.signedAt) }}
+              </template>
+              | Vigência {{ formatDate(selectedAmendment.effectiveDate) }}
+            </span>
+          </div>
+          <button class="ghost-button" type="button" @click="closeAmendmentDetail">
+            Fechar
+          </button>
+        </div>
+
+        <div class="detail-subsection">
+          <strong>Descrição</strong>
+          <span>{{ selectedAmendment.description || "Sem descrição adicional." }}</span>
+        </div>
+
+        <div v-if="selectedAmendment.adjusts.length > 0" class="detail-subsection">
+          <strong>Efeitos aplicados</strong>
+          <div class="amendment-adjust-list">
+            <div
+              v-for="adjust in selectedAmendment.adjusts"
+              :key="adjust.id || `${selectedAmendment.id}-${adjust.adjustType}`"
+              class="amendment-adjust-item"
+            >
+              <strong>{{ labelForAmendmentAdjustType(adjust.adjustType) }}</strong>
+              <span>
+                {{ adjust.previousValue ?? "—" }} -> {{ adjust.newValue ?? "—" }}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="users-table-wrap">
+          <div
+            v-if="!isLoadingAmendmentDocuments && (amendmentDocuments[selectedAmendment.id] || []).length === 0"
+            class="users-empty-state"
+          >
+            Nenhum documento registrado para este aditivo até o momento.
+          </div>
+
+          <table v-else class="users-table">
+            <thead>
+              <tr>
+                <th>Documento</th>
+                <th>Tipo</th>
+                <th>Status</th>
+                <th>Upload</th>
+                <th>Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="document in amendmentDocuments[selectedAmendment.id] || []"
+                :key="document.id"
+              >
+                <td>
+                  <strong>{{ document.fileName }}</strong>
+                  <span>{{ document.description || "Documento armazenado no repositório institucional." }}</span>
+                </td>
+                <td>{{ labelForDocumentType(document.type) }}</td>
+                <td>{{ labelForDocumentStatus(document.status) }}</td>
+                <td>
+                  <strong>{{ formatDateTime(document.uploadedAt) }}</strong>
+                  <span>{{ document.uploadedBy.name }}</span>
+                </td>
+                <td class="users-actions">
+                  <button class="table-action" type="button" @click="openDocument(document)">Abrir</button>
+                  <button
+                    v-if="canEdit"
+                    class="table-action"
+                    type="button"
+                    @click="updateDocumentStatus(document.id, 'archive', selectedAmendment.id)"
+                  >
+                    Arquivar
+                  </button>
+                  <button
+                    v-if="canEdit"
+                    class="table-action table-action--danger"
+                    type="button"
+                    @click="updateDocumentStatus(document.id, 'delete', selectedAmendment.id)"
+                  >
+                    Excluir
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div v-if="canEdit" class="amendment-overlay-actions">
+          <button class="ghost-button" type="button" @click="toggleAmendmentDocumentForm(selectedAmendment.id)">
+            {{ expandedAmendmentDocumentFormId === selectedAmendment.id ? "Fechar documento" : "Novo documento" }}
+          </button>
+        </div>
+
+        <form
+          v-if="canEdit && expandedAmendmentDocumentFormId === selectedAmendment.id"
+          class="users-form nested-form"
+          @submit.prevent="createDocument('amendment', selectedAmendment.id)"
+        >
+          <div class="panel-card__header">
+            <p class="users-section-label">Novo documento</p>
+            <h4>PDF do aditivo</h4>
+          </div>
+          <p
+            v-if="amendmentSectionFeedback[selectedAmendment.id]?.message"
+            class="feedback"
+            :class="amendmentSectionFeedback[selectedAmendment.id]?.tone === 'error' ? 'feedback--error' : 'feedback--success'"
+          >
+            {{ amendmentSectionFeedback[selectedAmendment.id]?.message }}
+          </p>
+          <label class="field">
+            <span>Arquivo PDF</span>
+            <input
+              type="file"
+              accept="application/pdf"
+              required
+              :disabled="!canEdit"
+              @change="updateDocumentDraftFile('amendment', $event, selectedAmendment.id)"
+            />
+            <small v-if="amendmentDocumentDrafts[selectedAmendment.id].file">
+              {{ amendmentDocumentDrafts[selectedAmendment.id].file?.name }}
+            </small>
+          </label>
+          <label class="field">
+            <span>Tipo documental</span>
+            <select
+              v-model="amendmentDocumentDrafts[selectedAmendment.id].type"
+              class="select-field"
+              :disabled="!canEdit"
+            >
+              <option value="AMENDMENT">Termo aditivo</option>
+              <option value="ATTACHMENT">Anexo de aditivo</option>
+              <option value="SUPPORTING_DOCUMENT">Documento de suporte</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Descrição</span>
+            <textarea
+              v-model="amendmentDocumentDrafts[selectedAmendment.id].description"
+              rows="2"
+              :disabled="!canEdit"
+            />
+          </label>
+          <button
+            class="ghost-button"
+            type="submit"
+            :disabled="submitting.amendmentDocumentId === selectedAmendment.id || !canEdit || !amendmentDocumentDrafts[selectedAmendment.id].file"
+          >
+            {{ submitting.amendmentDocumentId === selectedAmendment.id ? "Registrando..." : "Registrar documento do aditivo" }}
+          </button>
+        </form>
+      </article>
+    </div>
 
     <section v-if="activeTab === 'documents'" class="users-layout" :class="{ 'users-layout--single': !canEdit }">
       <article class="panel-card users-table-card">
@@ -1539,6 +1859,13 @@ onMounted(loadDetail);
           </span>
         </div>
         <form class="users-form" @submit.prevent="createDocument('contract')">
+          <p
+            v-if="sectionFeedback.contractDocumentsMessage"
+            class="feedback"
+            :class="sectionFeedback.contractDocumentsTone === 'error' ? 'feedback--error' : 'feedback--success'"
+          >
+            {{ sectionFeedback.contractDocumentsMessage }}
+          </p>
           <label class="field">
             <span>Arquivo PDF</span>
             <input
@@ -1584,8 +1911,8 @@ onMounted(loadDetail);
     title="Remover parte do contrato"
     :description="
       partyPendingRemoval
-        ? `Confirme a remoção de ${partyPendingRemoval.partner.name} deste contrato.`
-        : 'Confirme a remoção da parte selecionada.'
+        ? `Confirme a remo??o de ${partyPendingRemoval.partner.name} deste contrato.`
+        : 'Confirme a remo??o da parte selecionada.'
     "
     confirm-label="Remover parte"
     confirm-tone="danger"
@@ -1594,3 +1921,4 @@ onMounted(loadDetail);
   />
 </AppShell>
 </template>
+

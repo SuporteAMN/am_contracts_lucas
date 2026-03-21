@@ -1,4 +1,4 @@
-<script setup lang="ts">
+﻿<script setup lang="ts">
 import { computed, onMounted, reactive, ref } from "vue";
 import { RouterLink } from "vue-router";
 import AppShell from "../components/AppShell.vue";
@@ -37,6 +37,7 @@ type Contract = {
   contractNumber: string;
   title: string;
   contractedPartyName?: string | null;
+  amendmentCount?: number;
   description?: string | null;
   contractType: ContractType;
   startDate: string;
@@ -92,6 +93,7 @@ const selectedContractId = ref<string | null>(null);
 const isFormPanelOpen = ref(false);
 const isQuickCreateProcurementOpen = ref(false);
 const isCreatingProcurement = ref(false);
+const isSuggestingContractNumber = ref(false);
 const quickProcurementFeedback = ref("");
 const quickProcurementTone = ref<"success" | "error">("success");
 
@@ -135,7 +137,7 @@ const filters = reactive({
 });
 const sortState = reactive({
   key: "contractNumber" as ContractSortKey,
-  direction: "asc" as SortDirection,
+  direction: "desc" as SortDirection,
 });
 
 const relationFilters = reactive({
@@ -156,38 +158,14 @@ const shouldShowTerminationDate = computed(() =>
 const activeGuidance = computed(() => contractGuidance[draft.contractType]);
 
 const availableParentContracts = computed(() => {
-  const search = relationFilters.parentContractSearch.trim().toLowerCase();
-
   return contracts.value
     .filter((item) => item.contractType === "PRINCIPAL")
-    .filter((item) => item.id !== selectedContractId.value)
-    .filter((item) => {
-      if (!search) {
-        return true;
-      }
-
-      return (
-        item.contractNumber.toLowerCase().includes(search) ||
-        item.title.toLowerCase().includes(search)
-      );
-    });
+    .filter((item) => item.id !== selectedContractId.value);
 });
 
 const availableProcurementProcesses = computed(() => {
-  const search = relationFilters.procurementSearch.trim().toLowerCase();
-
   return procurementProcesses.value
-    .filter((item) => item.status !== "CANCELLED")
-    .filter((item) => {
-      if (!search) {
-        return true;
-      }
-
-      return (
-        item.number.toLowerCase().includes(search) ||
-        item.title.toLowerCase().includes(search)
-      );
-    });
+    .filter((item) => item.status !== "CANCELLED");
 });
 
 const selectedProcurementLabel = computed(() => {
@@ -219,6 +197,21 @@ const selectedParentContractLabel = computed(() => {
 
   return `${contract.contractNumber} - ${contract.title}`;
 });
+
+function procurementOptionLabel(process: ProcurementProcessSummary) {
+  return `${process.number} - ${process.title} (${labelForProcurementStatus(process.status)})`;
+}
+
+function parentContractOptionLabel(contract: Contract) {
+  return `${contract.contractNumber} - ${contract.title}`;
+}
+
+function applyParentContractDates(contract: Contract) {
+  draft.startDate = toDateInput(contract.startDate);
+  draft.endDate = toDateInput(contract.endDate);
+  fieldErrors.startDate = "";
+  fieldErrors.endDate = "";
+}
 
 const filteredContracts = computed(() => {
   const filtered = contracts.value.filter((contract) => {
@@ -397,6 +390,84 @@ function procurementLabel(id?: string | null) {
   return `${process.number} - ${process.title}`;
 }
 
+function syncProcurementSelection() {
+  const search = relationFilters.procurementSearch.trim().toLowerCase();
+
+  if (!search) {
+    draft.procurementProcessId = "";
+    return;
+  }
+
+  const exactMatch = availableProcurementProcesses.value.find((process) => {
+    const fullLabel = procurementOptionLabel(process).toLowerCase();
+    return (
+      fullLabel === search ||
+      process.number.toLowerCase() === search ||
+      process.title.toLowerCase() === search
+    );
+  });
+
+  const partialMatches = availableProcurementProcesses.value.filter((process) => {
+    const fullLabel = procurementOptionLabel(process).toLowerCase();
+    return (
+      fullLabel.includes(search) ||
+      process.number.toLowerCase().includes(search) ||
+      process.title.toLowerCase().includes(search)
+    );
+  });
+
+  const match = exactMatch ?? (partialMatches.length === 1 ? partialMatches[0] : null);
+
+  draft.procurementProcessId = match?.id ?? "";
+
+  if (match) {
+    relationFilters.procurementSearch = procurementOptionLabel(match);
+  }
+}
+
+function syncParentContractSelection() {
+  const search = relationFilters.parentContractSearch.trim().toLowerCase();
+
+  if (!search) {
+    draft.parentContractId = "";
+    validateContractRelations();
+    return;
+  }
+
+  const exactMatch = availableParentContracts.value.find((contract) => {
+    const fullLabel = parentContractOptionLabel(contract).toLowerCase();
+    return (
+      fullLabel === search ||
+      contract.contractNumber.toLowerCase() === search ||
+      contract.title.toLowerCase() === search
+    );
+  });
+
+  const partialMatches = availableParentContracts.value.filter((contract) => {
+    const fullLabel = parentContractOptionLabel(contract).toLowerCase();
+    return (
+      fullLabel.includes(search) ||
+      contract.contractNumber.toLowerCase().includes(search) ||
+      contract.title.toLowerCase().includes(search)
+    );
+  });
+
+  const match = exactMatch ?? (partialMatches.length === 1 ? partialMatches[0] : null);
+
+  draft.parentContractId = match?.id ?? "";
+
+  if (match) {
+    relationFilters.parentContractSearch = parentContractOptionLabel(match);
+    fieldErrors.parentContractId = "";
+  }
+
+  if (match && !isEditing.value) {
+    applyParentContractDates(match);
+  }
+
+  validateContractRelations();
+}
+
 function exportContractsCsv() {
   downloadCsv(
     "contratos.csv",
@@ -473,6 +544,39 @@ async function exportContractsWorkbook() {
         : "Não foi possível exportar o Excel de contratos.",
       "error",
     );
+  }
+}
+
+async function suggestContractNumber() {
+  if (!auth.accessToken || !canEdit.value || isEditing.value) {
+    return;
+  }
+
+  isSuggestingContractNumber.value = true;
+
+  try {
+    const suggestion = await apiRequest<{
+      contractNumber: string;
+      year: number;
+      sequence: number;
+    }>("/contracts/suggest-number", {
+      token: auth.accessToken,
+    });
+
+    draft.contractNumber = suggestion.contractNumber;
+    fieldErrors.contractNumber = "";
+    setFeedback(
+      `Número sugerido: ${suggestion.contractNumber} (${suggestion.sequence}º contrato identificado para ${suggestion.year}).`,
+    );
+  } catch (error) {
+    setFeedback(
+      error instanceof ApiError
+        ? error.message
+        : "Não foi possível sugerir o número do contrato.",
+      "error",
+    );
+  } finally {
+    isSuggestingContractNumber.value = false;
   }
 }
 
@@ -580,8 +684,12 @@ function editContract(contract: Contract) {
   draft.procurementProcessId = contract.procurementProcessId || "";
   draft.parentContractId = contract.parentContractId || "";
   draft.notes = contract.notes || "";
-  relationFilters.procurementSearch = "";
-  relationFilters.parentContractSearch = "";
+  relationFilters.procurementSearch = selectedProcurementLabel.value.startsWith("Nenhum")
+    ? ""
+    : selectedProcurementLabel.value;
+  relationFilters.parentContractSearch = selectedParentContractLabel.value.startsWith("Nenhum")
+    ? ""
+    : selectedParentContractLabel.value;
   syncConditionalFields();
   clearFieldErrors();
   feedbackMessage.value = "";
@@ -603,7 +711,13 @@ async function loadContracts() {
     ]);
 
     contracts.value = loadedContracts;
-    procurementProcesses.value = loadedProcesses;
+      procurementProcesses.value = loadedProcesses;
+      relationFilters.procurementSearch = draft.procurementProcessId
+        ? selectedProcurementLabel.value
+        : relationFilters.procurementSearch;
+      relationFilters.parentContractSearch = draft.parentContractId
+        ? selectedParentContractLabel.value
+        : relationFilters.parentContractSearch;
   } catch (error) {
     setFeedback(
       error instanceof ApiError
@@ -724,10 +838,10 @@ async function createProcurementInline() {
       },
     );
 
-    procurementProcesses.value = [created, ...procurementProcesses.value];
-    draft.procurementProcessId = created.id;
-    relationFilters.procurementSearch = created.number;
-    setQuickProcurementFeedback("Certame cadastrado e selecionado no contrato.");
+      procurementProcesses.value = [created, ...procurementProcesses.value];
+      draft.procurementProcessId = created.id;
+      relationFilters.procurementSearch = procurementOptionLabel(created);
+      setQuickProcurementFeedback("Certame cadastrado e selecionado no contrato.");
     setFeedback("Certame criado no fluxo do contrato.");
     closeQuickCreateProcurement();
   } catch (error) {
@@ -822,6 +936,7 @@ onMounted(loadContracts);
                 <th><button class="table-sort-button" :class="{ 'table-sort-button--active': sortState.key === 'status' }" type="button" @click="toggleSort('status')">{{ sortLabel("status", "Status") }}</button></th>
                 <th><button class="table-sort-button" :class="{ 'table-sort-button--active': sortState.key === 'endDate' }" type="button" @click="toggleSort('endDate')">{{ sortLabel("endDate", "Vigência") }}</button></th>
                 <th><button class="table-sort-button" :class="{ 'table-sort-button--active': sortState.key === 'procurement' }" type="button" @click="toggleSort('procurement')">{{ sortLabel("procurement", "Certame") }}</button></th>
+                <th>Aditivos</th>
                 <th>Ações</th>
               </tr>
             </thead>
@@ -837,10 +952,22 @@ onMounted(loadContracts);
                 <td>{{ labelForContractType(contract.contractType) }}</td>
                 <td>{{ labelForContractStatus(contract.status) }}</td>
                 <td>
-                  <strong>{{ formatDate(contract.startDate) }}</strong>
-                  <span>até {{ formatDate(contract.endDate) }}</span>
+                  <strong>{{ formatDate(contract.endDate) }}</strong>
+                  <span>Início: {{ formatDate(contract.startDate) }}</span>
                 </td>
                 <td>{{ procurementLabel(contract.procurementProcessId) }}</td>
+                <td>
+                  <RouterLink
+                    class="table-action"
+                    :to="{
+                      name: 'contract-detail',
+                      params: { id: contract.id },
+                      query: { tab: 'amendments' },
+                    }"
+                  >
+                    {{ contract.amendmentCount ?? 0 }}
+                  </RouterLink>
+                </td>
                 <td class="users-actions">
                   <RouterLink
                     class="table-action"
@@ -911,6 +1038,18 @@ onMounted(loadContracts);
         <form class="users-form" @submit.prevent="saveContract">
           <label class="field">
             <span>Número</span>
+            <div class="inline-action-bar inline-action-bar--tight">
+              <span>Identificador principal do contrato na base.</span>
+              <button
+                v-if="canEdit && !isEditing"
+                class="ghost-button"
+                type="button"
+                :disabled="isSuggestingContractNumber"
+                @click="suggestContractNumber"
+              >
+                {{ isSuggestingContractNumber ? "Sugerindo..." : "Sugerir número" }}
+              </button>
+            </div>
             <input
               v-model="draft.contractNumber"
               :class="{ 'input-error': Boolean(fieldErrors.contractNumber) }"
@@ -967,6 +1106,28 @@ onMounted(loadContracts);
             </label>
           </div>
 
+          <label v-if="parentContractRequired" class="field">
+            <span>Contrato pai</span>
+            <input
+              v-model="relationFilters.parentContractSearch"
+              list="contract-parent-options"
+              type="text"
+              placeholder="Digite ou selecione o contrato principal"
+              :disabled="!canEdit"
+              :class="{ 'input-error': Boolean(fieldErrors.parentContractId) }"
+              @input="syncParentContractSelection"
+              @blur="syncParentContractSelection"
+            />
+            <datalist id="contract-parent-options">
+              <option
+                v-for="contract in availableParentContracts"
+                :key="contract.id"
+                :value="parentContractOptionLabel(contract)"
+              />
+            </datalist>
+            <small v-if="fieldErrors.parentContractId" class="field-error">{{ fieldErrors.parentContractId }}</small>
+          </label>
+
           <div class="form-grid">
             <label class="field">
               <span>Início</span>
@@ -996,27 +1157,23 @@ onMounted(loadContracts);
           </div>
 
           <label class="field">
-            <span>Buscar certame</span>
+            <span>Certame</span>
             <input
               v-model="relationFilters.procurementSearch"
+              list="contract-procurement-options"
               type="text"
-              placeholder="Digite número ou título do certame"
+              placeholder="Digite ou selecione um certame"
               :disabled="!canEdit"
+              @input="syncProcurementSelection"
+              @blur="syncProcurementSelection"
             />
-          </label>
-
-          <label class="field">
-            <span>Certame</span>
-            <select v-model="draft.procurementProcessId" class="select-field" :disabled="!canEdit">
-              <option value="">Sem vínculo</option>
+            <datalist id="contract-procurement-options">
               <option
                 v-for="process in availableProcurementProcesses"
                 :key="process.id"
-                :value="process.id"
-              >
-                {{ process.number }} - {{ process.title }} ({{ labelForProcurementStatus(process.status) }})
-              </option>
-            </select>
+                :value="procurementOptionLabel(process)"
+              />
+            </datalist>
           </label>
 
           <div v-if="canEdit" class="inline-action-bar">
@@ -1135,46 +1292,6 @@ onMounted(loadContracts);
                 Cancelar
               </button>
             </div>
-          </div>
-
-          <div class="field field--readonly">
-            <span>Certame selecionado</span>
-            <div class="readonly-field">{{ selectedProcurementLabel }}</div>
-          </div>
-
-          <label v-if="parentContractRequired" class="field">
-            <span>Buscar contrato pai</span>
-            <input
-              v-model="relationFilters.parentContractSearch"
-              type="text"
-              placeholder="Digite número ou título do contrato principal"
-              :disabled="!canEdit"
-            />
-          </label>
-
-          <label v-if="parentContractRequired" class="field">
-            <span>Contrato pai</span>
-            <select v-model="draft.parentContractId" class="select-field" :class="{ 'input-error': Boolean(fieldErrors.parentContractId) }" :disabled="!canEdit" @change="validateContractRelations">
-              <option value="">Selecione o contrato principal</option>
-              <option
-                v-for="contract in availableParentContracts"
-                :key="contract.id"
-                :value="contract.id"
-              >
-                {{ contract.contractNumber }} - {{ contract.title }}
-              </option>
-            </select>
-            <small v-if="fieldErrors.parentContractId" class="field-error">{{ fieldErrors.parentContractId }}</small>
-          </label>
-
-          <div v-if="parentContractRequired" class="field field--readonly">
-            <span>Contrato pai selecionado</span>
-            <div class="readonly-field">{{ selectedParentContractLabel }}</div>
-          </div>
-
-          <div v-else class="field field--readonly">
-            <span>Contrato pai</span>
-            <div class="readonly-field">Não se aplica a contratos principais.</div>
           </div>
 
           <label v-if="shouldShowStatusReason" class="field">
