@@ -70,49 +70,65 @@ a {
 
 .auth-layout {
   display: grid;
-  grid-template-columns: 1.1fr 0.9fr;
+  grid-template-columns: minmax(420px, 1.08fr) minmax(380px, 0.92fr);
+  min-height: 100vh;
+  gap: 0;
+  padding: 0;
+  align-items: stretch;
+}
+
+.auth-hero,
+.auth-card-wrap {
   min-height: 100vh;
 }
 
 .auth-hero {
   position: relative;
   overflow: hidden;
-  padding: 4rem 4.5rem;
+  padding: 3.2rem 3.8rem 3.6rem 1.6rem;
   display: flex;
-  flex-direction: column;
   justify-content: center;
-  gap: 1.4rem;
   background:
     linear-gradient(155deg, rgba(15, 39, 68, 0.96), rgba(24, 67, 111, 0.92)),
     linear-gradient(135deg, rgba(239, 200, 74, 0.22), transparent 60%);
   color: white;
-  /* align-items: center; */
+}
+
+.auth-hero__inner {
+  display: grid;
+  grid-template-columns: minmax(150px, 0.36fr) minmax(0, 0.64fr);
+  gap: 0;
+  align-items: stretch;
+  width: 100%;
+  max-width: 52rem;
+}
+
+.auth-hero__art {
+  margin-left: 0;
+  background: url("/amn_overlay_transparente.svg") center center / auto 100% no-repeat;
+  min-height: 100%;
+}
+
+.auth-hero__content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  min-height: 100%;
+  gap: 1.9rem;
 }
 
 .auth-hero__overlay {
   position: absolute;
   inset: 0;
-  background:
-    radial-gradient(
-      circle at 15% 20%,
-      rgba(245, 217, 104, 0.2),
-      transparent 24%
-    ),
-    radial-gradient(
-      circle at 80% 80%,
-      rgba(118, 172, 237, 0.2),
-      transparent 24%
-    );
+  background: transparent;
   pointer-events: none;
-}
-
-.auth-hero > * {
-  position: relative;
-  z-index: 1;
 }
 
 .auth-hero__logo {
   width: min(320px, 70%);
+  margin-top: 0.2rem;
   filter: drop-shadow(0 16px 28px rgba(0, 0, 0, 0.18));
 }
 
@@ -155,7 +171,11 @@ a {
 }
 
 .auth-hero h1 {
+  font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
   font-size: clamp(2.5rem, 5vw, 4.5rem);
+  font-weight: 400;
+  letter-spacing: -0.03em;
+  line-height: 0.98;
   max-width: 13ch;
 }
 
@@ -171,6 +191,7 @@ a {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
+  margin-top: 0.8rem;
 }
 
 .auth-hero__signature,
@@ -1410,10 +1431,23 @@ a {
     grid-template-columns: 1fr;
   }
 
-  .auth-hero {
-    min-height: 46vh;
-    padding: 2rem;
-  }
+  .auth-layout--triple {
+      gap: 0;
+      padding: 0;
+    }
+
+    .auth-hero {
+      min-height: 46vh;
+      padding: 2rem;
+    }
+
+    .auth-hero__inner {
+      grid-template-columns: 1fr;
+    }
+
+    .auth-hero__art {
+      display: none;
+    }
 
   .shell__header,
   .module-item,

@@ -1,0 +1,244 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="1400" viewBox="0 0 400 1400">
+
+  <!-- ═══════════════════════════════════════════════
+       FUNDO: transparente (sem rect de fundo)
+       Elementos: brancos e dourados (#efc84a)
+       Layout: 5 seções verticais + separadores
+  ═══════════════════════════════════════════════ -->
+
+  <!-- ─── TOPO — Âncora identitária ─── -->
+  <!-- Âncora sólida grande, centralizada -->
+  <g transform="translate(200, 148)">
+    <!-- Anel -->
+    <circle cx="0" cy="-56" r="26" fill="none" stroke="#ffffff" stroke-width="4"/>
+    <circle cx="0" cy="-56" r="6" fill="#efc84a"/>
+    <!-- Corrente (traço curto acima) -->
+    <line x1="0" y1="-82" x2="0" y2="-96" stroke="#efc84a" stroke-width="3" stroke-linecap="round"/>
+    <!-- Haste -->
+    <line x1="0" y1="-30" x2="0" y2="72" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>
+    <!-- Travessa -->
+    <line x1="-52" y1="-6" x2="52" y2="-6" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>
+    <!-- Boias das pontas da travessa -->
+    <ellipse cx="-52" cy="-6" rx="7" ry="5" fill="#efc84a"/>
+    <ellipse cx="52" cy="-6" rx="7" ry="5" fill="#efc84a"/>
+    <!-- Braços curvos -->
+    <path d="M0 72 Q-42 64 -52 42" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>
+    <path d="M0 72 Q42 64 52 42" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>
+    <!-- Garras (flukes) -->
+    <ellipse cx="-53" cy="40" rx="9" ry="6" fill="#efc84a"/>
+    <ellipse cx="53" cy="40" rx="9" ry="6" fill="#efc84a"/>
+  </g>
+
+  <!-- Rosa dos ventos decorativa (fundo do herói) -->
+  <g transform="translate(200,148)" opacity="0.12" fill="none" stroke="#ffffff" stroke-width="1">
+    <circle cx="0" cy="0" r="108"/>
+    <circle cx="0" cy="0" r="76"/>
+    <line x1="0" y1="-108" x2="0" y2="108"/>
+    <line x1="-108" y1="0" x2="108" y2="0"/>
+    <line x1="-76" y1="-76" x2="76" y2="76"/>
+    <line x1="76" y1="-76" x2="-76" y2="76"/>
+    <polygon points="0,-108 -7,-84 7,-84" fill="#efc84a" stroke="none" opacity="0.6"/>
+    <polygon points="0,108 -7,84 7,84" fill="#ffffff" stroke="none" opacity="0.4"/>
+    <polygon points="-108,0 -84,-7 -84,7" fill="#ffffff" stroke="none" opacity="0.4"/>
+    <polygon points="108,0 84,-7 84,7" fill="#ffffff" stroke="none" opacity="0.4"/>
+  </g>
+
+  <!-- Texto tagline -->
+  <text x="200" y="308" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="300" fill="#ffffff" text-anchor="middle" letter-spacing="3.5" opacity="0.75">UM MAR DE BENEFÍCIOS</text>
+  <text x="200" y="324" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="300" fill="#efc84a" text-anchor="middle" letter-spacing="3.5" opacity="0.9">PARA A FAMÍLIA NAVAL</text>
+
+  <!-- Separador dourado -->
+  <line x1="80" y1="344" x2="320" y2="344" stroke="#efc84a" stroke-width="0.8" opacity="0.4"/>
+  <circle cx="200" cy="344" r="3" fill="#efc84a" opacity="0.6"/>
+
+  <!-- ═══════════════════════════════════════
+       SEÇÃO 1 — EDUCAÇÃO (y≈410)
+  ═══════════════════════════════════════ -->
+  <!-- Ícone: capelo + livro aberto -->
+  <g transform="translate(200, 415)">
+    <!-- Livro aberto (sólido) -->
+    <path d="M-36 18 L-36 -22 Q-36 -28 -30 -28 L-4 -28 L-4 22 Q-20 18 -36 18 Z" fill="#ffffff" opacity="0.9"/>
+    <path d="M36 18 L36 -22 Q36 -28 30 -28 L4 -28 L4 22 Q20 18 36 18 Z" fill="#ffffff" opacity="0.75"/>
+    <!-- Lombada central -->
+    <rect x="-4" y="-28" width="8" height="50" rx="2" fill="#efc84a" opacity="0.9"/>
+    <!-- Linhas de texto (página esq.) -->
+    <line x1="-28" y1="-14" x2="-8" y2="-14" stroke="#18436f" stroke-width="2" opacity="0.35" stroke-linecap="round"/>
+    <line x1="-28" y1="-5" x2="-8" y2="-5" stroke="#18436f" stroke-width="2" opacity="0.35" stroke-linecap="round"/>
+    <line x1="-28" y1="4" x2="-8" y2="4" stroke="#18436f" stroke-width="2" opacity="0.35" stroke-linecap="round"/>
+    <line x1="-28" y1="13" x2="-16" y2="13" stroke="#18436f" stroke-width="2" opacity="0.25" stroke-linecap="round"/>
+    <!-- Capelo (sólido dourado) -->
+    <polygon points="0,-52 -30,-38 30,-38" fill="#efc84a"/>
+    <rect x="-22" y="-38" width="44" height="11" rx="2" fill="#efc84a" opacity="0.85"/>
+    <!-- Borla -->
+    <line x1="26" y1="-38" x2="26" y2="-22" stroke="#efc84a" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="26" cy="-20" r="4" fill="#efc84a"/>
+  </g>
+  <!-- Texto -->
+  <text x="200" y="470" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="700" fill="#efc84a" text-anchor="middle" letter-spacing="2">EDUCAÇÃO</text>
+  <text x="200" y="488" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="300" fill="#ffffff" text-anchor="middle" letter-spacing="1" opacity="0.7">Capacitação &amp; Formação Profissional</text>
+
+  <!-- Separador fino -->
+  <line x1="140" y1="506" x2="260" y2="506" stroke="#ffffff" stroke-width="0.5" opacity="0.2"/>
+  <!-- Conector pontilhado -->
+  <line x1="200" y1="510" x2="200" y2="534" stroke="#efc84a" stroke-width="1" stroke-dasharray="2,5" opacity="0.35"/>
+
+  <!-- ═══════════════════════════════════════
+       SEÇÃO 2 — SAÚDE E BEM-ESTAR (y≈590)
+  ═══════════════════════════════════════ -->
+  <g transform="translate(200, 590)">
+    <!-- Escudo sólido -->
+    <path d="M0,-48 L38,-26 L38,10 Q38,44 0,58 Q-38,44 -38,10 L-38,-26 Z" fill="#ffffff" opacity="0.9"/>
+    <!-- Cruz sólida dourada -->
+    <rect x="-11" y="-28" width="22" height="54" rx="5" fill="#efc84a"/>
+    <rect x="-28" y="-11" width="56" height="22" rx="5" fill="#efc84a"/>
+    <!-- Pulse (sobre a cruz) -->
+    <path d="M-34 4 L-20 4 L-13 -10 L-4 22 L5 -8 L13 4 L34 4" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="200" y="656" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="700" fill="#efc84a" text-anchor="middle" letter-spacing="2">SAÚDE</text>
+  <text x="200" y="673" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="300" fill="#ffffff" text-anchor="middle" letter-spacing="1" opacity="0.7">Apoio Médico &amp; Bem-Estar</text>
+
+  <line x1="140" y1="690" x2="260" y2="690" stroke="#ffffff" stroke-width="0.5" opacity="0.2"/>
+  <line x1="200" y1="694" x2="200" y2="718" stroke="#efc84a" stroke-width="1" stroke-dasharray="2,5" opacity="0.35"/>
+
+  <!-- ═══════════════════════════════════════
+       SEÇÃO 3 — ESPORTE E LAZER (y≈778)
+  ═══════════════════════════════════════ -->
+  <g transform="translate(200, 778)">
+    <!-- Troféu sólido -->
+    <path d="M-28,-42 Q-36,-42 -36,-20 Q-36,4 -10,16 L-10,30 L-22,30 L-22,42 L22,42 L22,30 L10,30 L10,16 Q36,4 36,-20 Q36,-42 28,-42 Z" fill="#ffffff" opacity="0.9"/>
+    <!-- Preenchimento interno -->
+    <path d="M-22,-42 L22,-42 L18,-6 Q0,10 -18,-6 Z" fill="#efc84a" opacity="0.35"/>
+    <!-- Alças detalhe -->
+    <line x1="-28" y1="-30" x2="-36" y2="-30" stroke="#efc84a" stroke-width="3" stroke-linecap="round"/>
+    <line x1="28" y1="-30" x2="36" y2="-30" stroke="#efc84a" stroke-width="3" stroke-linecap="round"/>
+    <!-- Estrela sólida dourada -->
+    <polygon points="0,-28 4,-17 16,-17 7,-10 10,2 0,-5 -10,2 -7,-10 -16,-17 -4,-17" fill="#efc84a"/>
+    <!-- Base -->
+    <rect x="-26" y="40" width="52" height="6" rx="3" fill="#efc84a" opacity="0.85"/>
+    <!-- Medalha esquerda -->
+    <circle cx="-54" cy="4" r="16" fill="#ffffff" opacity="0.75"/>
+    <circle cx="-54" cy="4" r="9" fill="none" stroke="#efc84a" stroke-width="2"/>
+    <line x1="-54" y1="-12" x2="-54" y2="-28" stroke="#efc84a" stroke-width="2.5" stroke-linecap="round"/>
+    <!-- Medalha direita -->
+    <circle cx="54" cy="4" r="16" fill="#ffffff" opacity="0.75"/>
+    <circle cx="54" cy="4" r="9" fill="none" stroke="#efc84a" stroke-width="2"/>
+    <line x1="54" y1="-12" x2="54" y2="-28" stroke="#efc84a" stroke-width="2.5" stroke-linecap="round"/>
+  </g>
+  <text x="200" y="838" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="700" fill="#efc84a" text-anchor="middle" letter-spacing="2">ESPORTE E LAZER</text>
+  <text x="200" y="855" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="300" fill="#ffffff" text-anchor="middle" letter-spacing="1" opacity="0.7">Competições &amp; Qualidade de Vida</text>
+
+  <line x1="140" y1="872" x2="260" y2="872" stroke="#ffffff" stroke-width="0.5" opacity="0.2"/>
+  <line x1="200" y1="876" x2="200" y2="900" stroke="#efc84a" stroke-width="1" stroke-dasharray="2,5" opacity="0.35"/>
+
+  <!-- ═══════════════════════════════════════
+       SEÇÃO 4 — PROJETOS SOCIAIS (y≈960)
+  ═══════════════════════════════════════ -->
+  <g transform="translate(200, 960)">
+    <!-- Figura central adulto (sólido) -->
+    <circle cx="0" cy="-32" r="15" fill="#ffffff" opacity="0.95"/>
+    <path d="M-22,-14 Q-30,12 -24,38 L24,38 Q30,12 22,-14 Q11,-5 0,-5 Q-11,-5 -22,-14 Z" fill="#ffffff" opacity="0.95"/>
+    <!-- Filho esquerdo -->
+    <circle cx="-46" cy="-24" r="11" fill="#ffffff" opacity="0.7"/>
+    <path d="M-58,-12 Q-64,8 -60,26 L-32,26 Q-28,8 -34,-12 Q-42,-5 -46,-5 Q-50,-5 -58,-12 Z" fill="#ffffff" opacity="0.7"/>
+    <!-- Filho direito -->
+    <circle cx="46" cy="-24" r="11" fill="#ffffff" opacity="0.7"/>
+    <path d="M34,-12 Q28,8 32,26 L60,26 Q64,8 58,-12 Q50,-5 46,-5 Q42,-5 34,-12 Z" fill="#ffffff" opacity="0.7"/>
+    <!-- Coração dourado sólido acima -->
+    <path d="M0,-54 Q0,-66 -12,-66 Q-24,-66 -24,-54 Q-24,-42 0,-32 Q24,-42 24,-54 Q24,-66 12,-66 Q0,-66 0,-54 Z" fill="#efc84a"/>
+    <!-- Arco conexão pontilhado -->
+    <path d="M-36,-12 Q0,-22 36,-12" fill="none" stroke="#efc84a" stroke-width="1.8" stroke-dasharray="4,3" opacity="0.6"/>
+  </g>
+  <text x="200" y="1014" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="700" fill="#efc84a" text-anchor="middle" letter-spacing="2">PROJETOS SOCIAIS</text>
+  <text x="200" y="1031" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="300" fill="#ffffff" text-anchor="middle" letter-spacing="1" opacity="0.7">Apoio &amp; Voluntariado Naval</text>
+
+  <line x1="140" y1="1048" x2="260" y2="1048" stroke="#ffffff" stroke-width="0.5" opacity="0.2"/>
+  <line x1="200" y1="1052" x2="200" y2="1076" stroke="#efc84a" stroke-width="1" stroke-dasharray="2,5" opacity="0.35"/>
+
+  <!-- ═══════════════════════════════════════
+       SEÇÃO 5 — SEGUROS E BENEFÍCIOS (y≈1148)
+  ═══════════════════════════════════════ -->
+  <g transform="translate(200, 1148)">
+    <!-- Guarda-chuva (sólido) -->
+    <path d="M-48,0 Q-48,-60 0,-65 Q48,-60 48,0 Z" fill="#ffffff" opacity="0.9"/>
+    <!-- Raios internos do guarda-chuva -->
+    <line x1="0" y1="-65" x2="-48" y2="0" stroke="#18436f" stroke-width="1.2" opacity="0.15"/>
+    <line x1="0" y1="-65" x2="-24" y2="0" stroke="#18436f" stroke-width="1.2" opacity="0.15"/>
+    <line x1="0" y1="-65" x2="0" y2="0" stroke="#18436f" stroke-width="1.2" opacity="0.15"/>
+    <line x1="0" y1="-65" x2="24" y2="0" stroke="#18436f" stroke-width="1.2" opacity="0.15"/>
+    <line x1="0" y1="-65" x2="48" y2="0" stroke="#18436f" stroke-width="1.2" opacity="0.15"/>
+    <!-- Cabo -->
+    <path d="M0,0 L0,34 Q0,48 -15,48 Q-30,48 -30,36" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round"/>
+    <!-- Ponta do cabo -->
+    <circle cx="-30" cy="36" r="4" fill="#efc84a"/>
+    <!-- Stack de moedas (sólido dourado) -->
+    <!-- Moeda inferior -->
+    <ellipse cx="44" cy="36" rx="20" ry="7" fill="#efc84a"/>
+    <rect x="24" y="22" width="40" height="14" fill="#efc84a"/>
+    <!-- Moeda do meio -->
+    <ellipse cx="44" cy="22" rx="20" ry="7" fill="#f5d060"/>
+    <rect x="24" y="8" width="40" height="14" fill="#f5d060"/>
+    <!-- Moeda superior -->
+    <ellipse cx="44" cy="8" rx="20" ry="7" fill="#ffffff" opacity="0.9"/>
+    <!-- Borda das moedas -->
+    <ellipse cx="44" cy="36" rx="20" ry="7" fill="none" stroke="#c98f00" stroke-width="1.2" opacity="0.6"/>
+    <ellipse cx="44" cy="22" rx="20" ry="7" fill="none" stroke="#c98f00" stroke-width="1.2" opacity="0.6"/>
+    <ellipse cx="44" cy="8" rx="20" ry="7" fill="none" stroke="#c98f00" stroke-width="1.2" opacity="0.6"/>
+    <!-- Símbolo $ na moeda superior -->
+    <text x="44" y="12" font-family="Arial, sans-serif" font-size="9" font-weight="700" fill="#c98f00" text-anchor="middle" opacity="0.8">$</text>
+    <!-- Estrela sparkle -->
+    <path d="M-52,-24 L-50,-16 L-42,-14 L-50,-12 L-52,-4 L-54,-12 L-62,-14 L-54,-16 Z" fill="#efc84a" opacity="0.8"/>
+    <path d="M56,-38 L57.5,-32 L64,-30 L57.5,-28 L56,-22 L54.5,-28 L48,-30 L54.5,-32 Z" fill="#ffffff" opacity="0.6"/>
+  </g>
+  <text x="200" y="1208" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="700" fill="#efc84a" text-anchor="middle" letter-spacing="2">SEGUROS E BENEFÍCIOS</text>
+  <text x="200" y="1225" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="300" fill="#ffffff" text-anchor="middle" letter-spacing="1" opacity="0.7">Proteção &amp; Rede de Descontos</text>
+
+  <!-- ─── SEPARADOR FINAL e rodapé ─── -->
+  <line x1="80" y1="1252" x2="320" y2="1252" stroke="#efc84a" stroke-width="0.8" opacity="0.35"/>
+  <circle cx="200" cy="1252" r="3" fill="#efc84a" opacity="0.5"/>
+
+  <!-- Ondas decorativas (rodapé) -->
+  <g transform="translate(0,1290)" opacity="0.3">
+    <path d="M0 20 Q50 2 100 20 Q150 38 200 20 Q250 2 300 20 Q350 38 400 20" fill="none" stroke="#ffffff" stroke-width="1.5"/>
+    <path d="M0 34 Q50 16 100 34 Q150 52 200 34 Q250 16 300 34 Q350 52 400 34" fill="none" stroke="#ffffff" stroke-width="1" opacity="0.5"/>
+    <!-- Silhueta barco pequeno -->
+    <g transform="translate(200,6)" opacity="0.75">
+      <path d="M-32 16 Q-24 6 -14 4 L-14 -8 L14 -8 L14 4 Q24 6 32 16 Z" fill="#ffffff"/>
+      <line x1="0" y1="-8" x2="0" y2="-30" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+      <polygon points="0,-28 14,-14 0,-8" fill="#efc84a" opacity="0.9"/>
+    </g>
+  </g>
+
+  <!-- Âncora pequena no rodapé -->
+  <g transform="translate(200,1365)" opacity="0.45">
+    <circle cx="0" cy="-18" r="10" fill="none" stroke="#efc84a" stroke-width="2"/>
+    <circle cx="0" cy="-18" r="3" fill="#efc84a"/>
+    <line x1="0" y1="-8" x2="0" y2="20" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
+    <line x1="-17" y1="2" x2="17" y2="2" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M0 20 Q-13 16 -17 6" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M0 20 Q13 16 17 6" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="-17" cy="5" r="4" fill="#efc84a"/>
+    <circle cx="17" cy="5" r="4" fill="#efc84a"/>
+  </g>
+
+  <!-- ─── ELEMENTOS FLUTUANTES (partículas) ─── -->
+  <!-- Estrelinhas espalhadas -->
+  <g fill="#efc84a">
+    <path d="M34 370 L35.4 374.3 L40 374.3 L36.3 376.9 L37.7 381.2 L34 378.6 L30.3 381.2 L31.7 376.9 L28 374.3 L32.6 374.3 Z" opacity="0.55"/>
+    <path d="M366 560 L367 563 L370 563 L367.5 565 L368.5 568 L366 566.5 L363.5 568 L364.5 565 L362 563 L365 563 Z" opacity="0.45"/>
+    <path d="M32 740 L33.2 743.7 L37 743.7 L34 745.8 L35.2 749.5 L32 747.4 L28.8 749.5 L30 745.8 L27 743.7 L30.8 743.7 Z" opacity="0.5"/>
+    <path d="M368 930 L369 933 L372 933 L369.5 935 L370.5 938 L368 936.5 L365.5 938 L366.5 935 L364 933 L367 933 Z" opacity="0.4"/>
+    <path d="M30 1120 L31.2 1123.7 L35 1123.7 L32 1125.8 L33.2 1129.5 L30 1127.4 L26.8 1129.5 L28 1125.8 L25 1123.7 L28.8 1123.7 Z" opacity="0.5"/>
+  </g>
+  <!-- Bolinhas decorativas -->
+  <circle cx="50" cy="460" r="3" fill="#ffffff" opacity="0.15"/>
+  <circle cx="350" cy="460" r="3" fill="#ffffff" opacity="0.15"/>
+  <circle cx="50" cy="640" r="3" fill="#efc84a" opacity="0.25"/>
+  <circle cx="350" cy="640" r="3" fill="#efc84a" opacity="0.25"/>
+  <circle cx="50" cy="830" r="3" fill="#ffffff" opacity="0.15"/>
+  <circle cx="350" cy="830" r="3" fill="#ffffff" opacity="0.15"/>
+  <circle cx="50" cy="1010" r="3" fill="#efc84a" opacity="0.25"/>
+  <circle cx="350" cy="1010" r="3" fill="#efc84a" opacity="0.25"/>
+  <circle cx="50" cy="1200" r="3" fill="#ffffff" opacity="0.15"/>
+  <circle cx="350" cy="1200" r="3" fill="#ffffff" opacity="0.15"/>
+
+</svg>
