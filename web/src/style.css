@@ -50,6 +50,7 @@ body,
 
 body {
   color: var(--navy-900);
+  user-select: none;
 }
 
 button,
@@ -57,6 +58,13 @@ input,
 select,
 textarea {
   font: inherit;
+}
+
+input,
+select,
+textarea,
+[contenteditable="true"] {
+  user-select: text;
 }
 
 button {
@@ -191,7 +199,7 @@ a {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
-  margin-top: 0.8rem;
+  margin-top: 0.35rem;
 }
 
 .auth-hero__signature,
@@ -202,16 +210,18 @@ a {
   width: fit-content;
   padding: 0.5rem 0.8rem;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  color: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.98);
+  color: rgba(18, 49, 87, 0.88);
+}
+
+.auth-hero__signature {
+  margin-top: auto;
 }
 
 .auth-hero__signature img,
 .password-card__brand img {
-  height: 20px;
+  height: 34px;
   width: auto;
 }
 
@@ -729,18 +739,14 @@ a {
 }
 
 .shell__signature-logo {
-  height: 26px;
+  height: 42px;
   width: auto;
-  opacity: 0.88;
+  opacity: 0.98;
 }
 
 .shell__signature strong,
 .shell__signature span {
   display: block;
-}
-
-.shell__signature strong {
-  color: var(--admirabilis-blue);
 }
 
 .shell__signature span,
@@ -1375,10 +1381,11 @@ a {
 .detail-tab--active {
   background: linear-gradient(
     135deg,
-    rgba(239, 200, 74, 0.22),
-    rgba(95, 147, 203, 0.18)
+    rgba(95, 147, 203, 0.24),
+    rgba(24, 67, 111, 0.18)
   );
-  border-color: rgba(239, 200, 74, 0.32);
+  border-color: rgba(95, 147, 203, 0.34);
+  color: var(--navy-950);
 }
 
 .detail-list {

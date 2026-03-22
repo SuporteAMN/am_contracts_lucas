@@ -87,10 +87,6 @@ async function submit() {
         <div class="auth-hero__art" aria-hidden="true" />
 
         <div class="auth-hero__content">
-          <div class="auth-hero__signature">
-            <img src="/logo-admirabilis.png" alt="AdMirabilis" />
-            <span>AdMirabilis Contracts</span>
-          </div>
           <div class="auth-hero__overlay" />
           <img class="auth-hero__logo" src="/logo-amn.png" alt="AMN" />
           <p class="auth-hero__eyebrow">Um mar de benefícios para a Família Naval</p>
@@ -100,6 +96,9 @@ async function submit() {
             <span>Certames</span>
             <span>Serviços</span>
             <span>Parceiros</span>
+          <div class="auth-hero__signature">
+            <img src="/admirabilis_contracts_logo.png" alt="AdMirabilis Contracts" />
+          </div>
           </div>
         </div>
       </div>

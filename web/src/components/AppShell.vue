@@ -149,13 +149,9 @@ async function handleChangePassword() {
         <div class="shell__signature">
           <img
             class="shell__signature-logo"
-            src="/logo-admirabilis.png"
-            alt="AdMirabilis"
+            src="/admirabilis_contracts_logo.png"
+            alt="AdMirabilis Contracts"
           />
-          <div>
-            <strong>AdMirabilis Contracts</strong>
-            <span>Software desenvolvido para a AMN</span>
-          </div>
         </div>
 
         <small>© Adriano Medeiros - AdMirabilis Software</small>
