@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from "vue";
+import { computed, onMounted, reactive, ref, watch } from "vue";
 
 import ActionModal from "../components/ActionModal.vue";
 import AppShell from "../components/AppShell.vue";
 import { ApiError, apiRequest } from "../services/api";
 import { useAuthStore } from "../stores/auth";
 import { downloadCsv } from "../utils/csv";
+import { downloadExcelTable } from "../utils/excel";
 import { canOperateDomain } from "../utils/permissions";
 import {
   formatDate,
@@ -231,6 +232,11 @@ function setFeedback(message: string, tone: "success" | "error" = "success") {
   feedbackTone.value = tone;
 }
 
+function resetTransientUiState() {
+  feedbackMessage.value = "";
+  feedbackTone.value = "success";
+}
+
 function clearFieldErrors() {
   fieldErrors.number = "";
   fieldErrors.title = "";
@@ -261,6 +267,99 @@ function validateProcessTitle() {
 
   fieldErrors.title = "";
   return true;
+}
+
+function exportProcessesExcel() {
+  downloadExcelTable(
+    "certames.xlsx",
+    filteredProcesses.value,
+    [
+      { header: "Número", value: (process) => process.number, width: 18 },
+      { header: "Título", value: (process) => process.title, width: 40 },
+      {
+        header: "Modalidade",
+        value: (process) => labelForProcurementModality(process.modality),
+        width: 24,
+      },
+      {
+        header: "Status",
+        value: (process) => labelForProcurementStatus(process.status),
+        width: 20,
+      },
+      {
+        header: "Publicação",
+        value: (process) => formatDate(process.publishedAt),
+        width: 16,
+      },
+      {
+        header: "Abertura",
+        value: (process) => formatDate(process.openedAt),
+        width: 16,
+      },
+      {
+        header: "Homologação",
+        value: (process) => formatDate(process.homologatedAt),
+        width: 16,
+      },
+    ],
+    { worksheetName: "Certames" },
+  );
+}
+
+function suggestProcessNumber() {
+  const currentYear = new Date().getFullYear();
+  const yearToken = String(currentYear);
+  const parsedPatterns = processes.value
+    .map((process) => process.number.trim().toUpperCase())
+    .map((number) => {
+      const sequenceFirst = number.match(/^(?<prefix>[A-Z]+-)?(?<sequence>\d{1,6})[-/](?<year>\d{4})$/);
+      if (sequenceFirst?.groups?.year === yearToken) {
+        return {
+          prefix: (sequenceFirst.groups.prefix ?? "PP-").replace(/-?$/, "-"),
+          separator: "-",
+          sequence: Number(sequenceFirst.groups.sequence),
+          order: "sequence-first" as const,
+          width: Math.max(3, sequenceFirst.groups.sequence.length),
+        };
+      }
+
+      const yearFirst = number.match(/^(?<prefix>[A-Z]+-)?(?<year>\d{4})[-/](?<sequence>\d{1,6})$/);
+      if (yearFirst?.groups?.year === yearToken) {
+        return {
+          prefix: (yearFirst.groups.prefix ?? "PP-").replace(/-?$/, "-"),
+          separator: "-",
+          sequence: Number(yearFirst.groups.sequence),
+          order: "year-first" as const,
+          width: Math.max(3, yearFirst.groups.sequence.length),
+        };
+      }
+
+      return null;
+    })
+    .filter((item): item is NonNullable<typeof item> => Boolean(item));
+
+  const used = new Set(parsedPatterns.map((item) => item.sequence));
+
+  let nextSequence = 1;
+  while (used.has(nextSequence)) {
+    nextSequence += 1;
+  }
+
+  const chosenPattern =
+    parsedPatterns.sort((left, right) => right.width - left.width)[0] ?? {
+      prefix: "PP-",
+      separator: "-",
+      order: "sequence-first" as const,
+      width: 3,
+    };
+
+  const sequenceToken = String(nextSequence).padStart(chosenPattern.width, "0");
+  draft.number =
+    chosenPattern.order === "year-first"
+      ? `${chosenPattern.prefix}${yearToken}${chosenPattern.separator}${sequenceToken}`
+      : `${chosenPattern.prefix}${sequenceToken}${chosenPattern.separator}${yearToken}`;
+  fieldErrors.number = "";
+  setFeedback(`Número sugerido: ${draft.number}.`);
 }
 
 function validateStatusDates() {
@@ -637,6 +736,17 @@ async function confirmCancelProcess() {
 }
 
 onMounted(loadProcesses);
+
+watch(
+  () => auth.currentUser?.id ?? null,
+  () => {
+    resetTransientUiState();
+  },
+);
+
+onMounted(() => {
+  resetTransientUiState();
+});
 </script>
 
 <template>
@@ -670,6 +780,9 @@ onMounted(loadProcesses);
             </button>
             <button class="ghost-button" type="button" @click="exportProcessesCsv">
               Exportar CSV
+            </button>
+            <button class="ghost-button" type="button" @click="exportProcessesExcel">
+              Exportar Excel
             </button>
             <button class="ghost-button" type="button" @click="clearFilters">
               Limpar filtros
@@ -847,7 +960,17 @@ onMounted(loadProcesses);
 
         <form class="users-form" @submit.prevent="saveProcess">
           <label class="field">
-            <span>Número</span>
+            <div class="field-label-with-action">
+              <span>Número</span>
+              <button
+                v-if="canEdit && !isEditing"
+                class="table-action"
+                type="button"
+                @click="suggestProcessNumber"
+              >
+                Sugerir número
+              </button>
+            </div>
             <input
               v-model="draft.number"
               :class="{ 'input-error': Boolean(fieldErrors.number) }"

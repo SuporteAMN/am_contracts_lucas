@@ -54,38 +54,34 @@ cd F:\dev\projects\javascript\codex-contracts-manager\api
 npm install
 ```
 
-## 7. Gerar o client Prisma
+## 7. Executar o bootstrap local da API
 
 ```powershell
-npx.cmd prisma generate
+npm run bootstrap
 ```
 
-## 8. Aplicar as migrations
+Esse comando único:
 
-Opção recomendada para desenvolvimento local:
+- gera o client Prisma
+- recria o schema do banco local conforme o `schema.prisma` atual
+- remove os dados existentes da base local
+- executa o seed
 
-```powershell
-npm.cmd exec prisma migrate dev
-```
-
-Opção alternativa para ambiente mais controlado:
-
-```powershell
-npm.cmd exec prisma migrate deploy
-```
-
-## 9. Rodar o seed
-
-```powershell
-npm.cmd exec prisma db seed
-```
+Os testes automatizados da API usam um banco separado, definido em `api/.env.test`.
+Assim, `npm test` não deve mais resetar a base local usada para homologação manual.
 
 O seed garante:
 
 - usuário admin inicial, se ainda não existir
 - parceiro institucional `Associação Abrigo do Marinheiro - AMN`, se ainda não existir
 
-## 10. Validar o MinIO local
+Importante:
+
+- esse fluxo é indicado para desenvolvimento e homologação local
+- o comando é destrutivo para o banco local
+- não use esse bootstrap em produção
+
+## 8. Validar o MinIO local
 
 - API S3: `http://localhost:9000`
 - Console: `http://localhost:9001`
@@ -94,13 +90,13 @@ Bucket esperado:
 
 - `contracts-documents`
 
-## 11. Subir a API
+## 9. Subir a API
 
 ```powershell
 npm run dev
 ```
 
-## 12. Instalar dependências do frontend
+## 10. Instalar dependências do frontend
 
 Em outro terminal:
 
@@ -109,20 +105,20 @@ cd F:\dev\projects\javascript\codex-contracts-manager\web
 npm install
 ```
 
-## 13. Subir o frontend
+## 11. Subir o frontend
 
 ```powershell
 npm run dev
 ```
 
-## 14. Validar URLs locais
+## 12. Validar URLs locais
 
 - API: `http://localhost:3000`
 - frontend: `http://localhost:5173`
 - MinIO API: `http://localhost:9000`
 - MinIO Console: `http://localhost:9001`
 
-## 15. Testar login
+## 13. Testar login
 
 Use o usuário de seed, caso ele tenha sido criado:
 
@@ -151,4 +147,4 @@ Se aparecer erro de conexão:
 - cada máquina cria sua própria instância local do PostgreSQL ao subir `docker compose`
 - usar a mesma porta `5432` em máquinas diferentes não gera conflito
 - não assuma que duas máquinas estão compartilhando o mesmo banco só porque usam o mesmo projeto
-- sempre rode migrations antes do seed
+- para ambiente local, prefira `npm run bootstrap` em vez de rodar generate, sync e seed separadamente

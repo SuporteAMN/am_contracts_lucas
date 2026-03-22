@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import bcrypt from "bcrypt";
 import request from "supertest";
 import {
-  AmendmentType,
   ContractStatus,
   ContractType,
   Role,
@@ -46,10 +45,8 @@ test("document flow for contract and amendment", async (t) => {
     data: {
       contractId: contract.id,
       amendmentNumber: 1,
-      title: "Primeiro termo aditivo",
-      type: AmendmentType.TERM_CHANGE,
-      effectiveDate: new Date("2026-06-01T00:00:00.000Z"),
-      description: "Prorrogação do prazo contratual.",
+      signatureDate: new Date("2026-06-01T00:00:00.000Z"),
+      notes: "Prorrogação do prazo contratual.",
     },
   });
 
@@ -135,10 +132,7 @@ test("document flow for contract and amendment", async (t) => {
     });
 
   assert.equal(amendmentDocumentResponse.status, 201);
-  assert.equal(
-    amendmentDocumentResponse.body.amendmentId,
-    amendment.id,
-  );
+  assert.equal(amendmentDocumentResponse.body.amendmentId, amendment.id);
   assert.equal(amendmentDocumentResponse.body.status, "ACTIVE");
 
   const duplicatedMainAmendmentDocumentResponse = await request(app)

@@ -7,6 +7,7 @@ import {
   contractIdParamSchema,
   contractPartyParamsSchema,
   createContractPartySchema,
+  updateContractPartySchema,
 } from "./contractPartySchemas.js";
 
 const contractPartyErrorStatusMap = {
@@ -58,6 +59,32 @@ export const contractPartyController = {
         await contractPartyService.listByContractId(id);
 
       return res.status(200).json(contractParties);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({
+          message: "Validation error",
+          errors: formatZodError(error),
+        });
+      }
+
+      const { statusCode, body } = handleServiceError(
+        error,
+        contractPartyErrorStatusMap,
+        500,
+      );
+
+      return res.status(statusCode).json(body);
+    }
+  },
+
+  async update(req: Request, res: Response) {
+    try {
+      const { id, partyId } = contractPartyParamsSchema.parse(req.params);
+      const data = updateContractPartySchema.parse(req.body);
+
+      const result = await contractPartyService.update(id, partyId, data);
+
+      return res.status(200).json(result);
     } catch (error) {
       if (error instanceof ZodError) {
         return res.status(400).json({

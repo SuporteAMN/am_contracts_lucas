@@ -1,4 +1,4 @@
-import { Request, Response } from "express";
+﻿import { Request, Response } from "express";
 import { ZodError } from "zod";
 import { userService } from "./userService.js";
 import {
@@ -12,15 +12,14 @@ import { handleServiceError } from "../../utils/handleServiceError.js";
 
 const userErrorMap = {
   "User already exists": 409,
-  "Email already in use": 409,
-  "User is inactive": 403,
-  "User not found": 404,
-  "You cannot delete your own user": 409,
-  "At least one active admin must remain": 409,
-  "New password must be different from the current password": 409,
-  "New password must be different from the immediately previous password": 409,
-  "Password must be at least 8 characters long and include an uppercase letter, a number, and a special character":
-    400,
+  "E-mail já está em uso.": 409,
+  "Usuário está inativo.": 403,
+  "Usuário não encontrado.": 404,
+  "Você não pode desativar o próprio usuário.": 409,
+  "Ao menos um administrador ativo deve permanecer.": 409,
+  "A nova senha deve ser diferente da senha atual.": 409,
+  "A nova senha deve ser diferente da senha imediatamente anterior.": 409,
+  "A senha deve ter ao menos 8 caracteres e incluir letra maiúscula, número e caractere especial.": 400,
 };
 
 export const userController = {
@@ -29,19 +28,22 @@ export const userController = {
       const parsedBody = createUserSchema.parse(req.body);
       const actorUserId = (req as any).user.id;
 
-      const user = await userService.create({
-        name: parsedBody.name,
-        email: parsedBody.email,
-        ...(parsedBody.role !== undefined && {
-          role: parsedBody.role,
-        }),
-      }, actorUserId);
+      const user = await userService.create(
+        {
+          name: parsedBody.name,
+          email: parsedBody.email,
+          ...(parsedBody.role !== undefined && {
+            role: parsedBody.role,
+          }),
+        },
+        actorUserId,
+      );
 
       return res.status(201).json(user);
     } catch (error) {
       if (error instanceof ZodError) {
         return res.status(400).json({
-          message: "Validation error",
+          message: "Erro de validação",
           errors: formatZodError(error),
         });
       }
@@ -82,7 +84,7 @@ export const userController = {
     } catch (error) {
       if (error instanceof ZodError) {
         return res.status(400).json({
-          message: "Validation error",
+          message: "Erro de validação",
           errors: formatZodError(error),
         });
       }
@@ -109,7 +111,7 @@ export const userController = {
     } catch (error) {
       if (error instanceof ZodError) {
         return res.status(400).json({
-          message: "Validation error",
+          message: "Erro de validação",
           errors: formatZodError(error),
         });
       }
@@ -131,7 +133,7 @@ export const userController = {
     } catch (error) {
       if (error instanceof ZodError) {
         return res.status(400).json({
-          message: "Validation error",
+          message: "Erro de validação",
           errors: formatZodError(error),
         });
       }

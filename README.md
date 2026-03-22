@@ -223,10 +223,24 @@ Observação:
 ```bash
 cd api
 npm install
-npx prisma generate
-npx prisma migrate dev
+npm run bootstrap
 npm run dev
 ```
+
+O comando `npm run bootstrap`:
+
+- gera o client Prisma
+- recria o schema do banco local a partir do estado atual do `schema.prisma`
+- apaga dados existentes da base local
+- executa o seed
+
+Use esse comando quando quiser preparar uma base local limpa e coerente com o código atual.
+
+Importante:
+
+- ele é apropriado para desenvolvimento e homologação local
+- ele é destrutivo para os dados do banco local
+- ele não deve ser usado em ambiente produtivo
 
 ### Testes da API
 
@@ -234,6 +248,15 @@ npm run dev
 cd api
 npm test
 ```
+
+O comando `npm test` agora usa uma base isolada de testes:
+
+- carrega variáveis de `api/.env.test`
+- garante a existência do banco `codex_contracts_manager_test`
+- recria o schema de teste antes da suíte
+- nunca deve tocar o banco local de homologação configurado em `api/.env`
+
+Para preparar outro ambiente de testes local, use `api/.env.test.example` como referência.
 
 ### Frontend
 

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import bcrypt from "bcrypt";
 import request from "supertest";
 import {
-  AmendmentType,
+  AmendmentAdjustmentType,
   ContractEventType,
   PartnerType,
   Role,
@@ -17,7 +17,7 @@ const contractNumber = `CT-${Date.now()}`;
 const pdfBuffer = Buffer.from("%PDF-1.4\n% Amendment flow test\n", "utf-8");
 const institutionalPartnerName = "Associação Abrigo do Marinheiro - AMN";
 
-test("contract amendment flow applies structured adjusts and records events", async (t) => {
+test("contract amendment flow applies structured adjustments and records events", async (t) => {
   const passwordHash = await bcrypt.hash(editorPassword, 10);
 
   const editor = await prisma.user.create({
@@ -140,26 +140,48 @@ test("contract amendment flow applies structured adjusts and records events", as
     .set("Authorization", `Bearer ${editorToken}`)
     .send({
       amendmentNumber: 3,
-      type: AmendmentType.MIXED,
-      effectiveDate: "2026-12-15T00:00:00.000Z",
       signatureDate: "2026-12-10T00:00:00.000Z",
-      description: "Renovação contratual com reajuste financeiro",
       notes: "Fluxo principal de teste",
-      adjusts: [
+      adjustments: [
         {
-          adjustType: "END_DATE",
-          newValue: "2027-12-31T00:00:00.000Z",
+          adjustType: AmendmentAdjustmentType.TERM_EXTENSION,
+          effectiveDate: "2026-12-15T00:00:00.000Z",
+          newEndDate: "2027-12-31T00:00:00.000Z",
+          reason: "Prorrogação anual do instrumento",
         },
         {
-          adjustType: "CURRENT_VALUE",
-          newValue: 112000,
+          adjustType: AmendmentAdjustmentType.PRICE_ADJUSTMENT,
+          effectiveDate: "2026-12-15T00:00:00.000Z",
+          percentage: 12,
+          notes: "Reajuste anual registrado como marco histórico",
         },
       ],
     });
 
   assert.equal(amendmentResponse.status, 201);
   createdAmendmentId = amendmentResponse.body.id;
-  assert.equal(amendmentResponse.body.adjusts.length, 2);
+  assert.equal(amendmentResponse.body.adjustments.length, 2);
+
+  const updatedAmendmentResponse = await request(app)
+    .put(`/contracts/${createdContractId}/amendments/${createdAmendmentId}`)
+    .set("Authorization", `Bearer ${editorToken}`)
+    .send({
+      amendmentNumber: 4,
+      signatureDate: "2026-12-11T00:00:00.000Z",
+      notes: "Aditivo reformulado durante a homologação",
+      adjustments: [
+        {
+          adjustType: AmendmentAdjustmentType.TERM_EXTENSION,
+          effectiveDate: "2026-12-20T00:00:00.000Z",
+          newEndDate: "2028-01-31T00:00:00.000Z",
+          reason: "Nova prorrogação consolidada",
+        },
+      ],
+    });
+
+  assert.equal(updatedAmendmentResponse.status, 200);
+  assert.equal(updatedAmendmentResponse.body.amendmentNumber, 4);
+  assert.equal(updatedAmendmentResponse.body.adjustments.length, 1);
 
   const updatedContractResponse = await request(app)
     .get(`/contracts/${createdContractId}`)
@@ -168,9 +190,9 @@ test("contract amendment flow applies structured adjusts and records events", as
   assert.equal(updatedContractResponse.status, 200);
   assert.equal(
     updatedContractResponse.body.endDate,
-    "2027-12-31T00:00:00.000Z",
+    "2028-01-31T00:00:00.000Z",
   );
-  assert.equal(Number(updatedContractResponse.body.currentValue), 112000);
+  assert.equal(Number(updatedContractResponse.body.currentValue), 100000);
 
   const amendmentDocumentResponse = await request(app)
     .post(`/contracts/${createdContractId}/amendments/${createdAmendmentId}/documents`)
@@ -192,28 +214,27 @@ test("contract amendment flow applies structured adjusts and records events", as
   assert.equal(eventsResponse.status, 200);
   assert.ok(
     eventsResponse.body.some(
-      (event: { type: string; description: string }) =>
-        event.type === ContractEventType.CONTRACT_CREATED,
+      (event: { type: string }) => event.type === ContractEventType.CONTRACT_CREATED,
     ),
   );
   assert.ok(
     eventsResponse.body.some(
-      (event: { type: string; description: string }) =>
-        event.type === ContractEventType.AMENDMENT_CREATED,
+      (event: { type: string }) => event.type === ContractEventType.AMENDMENT_CREATED,
     ),
   );
   assert.ok(
     eventsResponse.body.some(
       (event: { type: string; description: string }) =>
         event.type === ContractEventType.CONTRACT_RENEWED &&
-        event.description.includes("A-003"),
+        event.description.includes("Prazo contratual"),
     ),
   );
   assert.ok(
     eventsResponse.body.some(
       (event: { type: string; description: string }) =>
-        event.type === ContractEventType.CONTRACT_VALUE_CHANGED &&
-        event.description.includes("112000"),
+        event.type === ContractEventType.AMENDMENT_APPLIED &&
+        (event.description.includes("reaplicado") ||
+          event.description.includes("Prazo contratual")),
     ),
   );
   assert.ok(

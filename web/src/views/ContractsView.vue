@@ -1,5 +1,5 @@
 ﻿<script setup lang="ts">
-import { computed, onMounted, reactive, ref } from "vue";
+import { computed, onMounted, reactive, ref, watch } from "vue";
 import { RouterLink } from "vue-router";
 import AppShell from "../components/AppShell.vue";
 import { ApiError, apiDownload, apiRequest } from "../services/api";
@@ -266,6 +266,13 @@ const isFormActive = computed(
 function setFeedback(message: string, tone: "success" | "error" = "success") {
   feedbackMessage.value = message;
   feedbackTone.value = tone;
+}
+
+function resetTransientUiState() {
+  feedbackMessage.value = "";
+  feedbackTone.value = "success";
+  quickProcurementFeedback.value = "";
+  quickProcurementTone.value = "success";
 }
 
 function clearFieldErrors() {
@@ -857,6 +864,17 @@ async function createProcurementInline() {
 }
 
 onMounted(loadContracts);
+
+watch(
+  () => auth.currentUser?.id ?? null,
+  () => {
+    resetTransientUiState();
+  },
+);
+
+onMounted(() => {
+  resetTransientUiState();
+});
 </script>
 
 <template>
@@ -1054,7 +1072,7 @@ onMounted(loadContracts);
               v-model="draft.contractNumber"
               :class="{ 'input-error': Boolean(fieldErrors.contractNumber) }"
               type="text"
-              placeholder="Ex.: CT-2026-014"
+              placeholder="Ex.: CT-014-2026"
               required
               :disabled="!canEdit || isEditing"
               @blur="validateContractNumber"

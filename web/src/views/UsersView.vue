@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, reactive, ref } from "vue";
+import { computed, nextTick, onMounted, reactive, ref, watch } from "vue";
 
 import ActionModal from "../components/ActionModal.vue";
 import AppShell from "../components/AppShell.vue";
@@ -69,7 +69,8 @@ const selectedUser = computed(
 const summary = computed(() => ({
   total: users.value.length,
   active: users.value.filter((user) => user.active).length,
-  pendingPasswordChange: users.value.filter((user) => user.mustChangePassword).length,
+  pendingPasswordChange: users.value.filter((user) => user.mustChangePassword)
+    .length,
 }));
 
 const filteredUsers = computed(() => {
@@ -99,15 +100,15 @@ const filteredUsers = computed(() => {
         return factor * Number(left.active) - factor * Number(right.active);
       case "password":
         return (
-          factor *
-          Number(left.mustChangePassword) -
+          factor * Number(left.mustChangePassword) -
           factor * Number(right.mustChangePassword)
         );
       case "updatedAt":
       default:
         return (
           factor *
-          (new Date(left.updatedAt).getTime() - new Date(right.updatedAt).getTime())
+          (new Date(left.updatedAt).getTime() -
+            new Date(right.updatedAt).getTime())
         );
     }
   });
@@ -141,6 +142,12 @@ const roleOptions: UserRole[] = ["ADMIN", "EDITOR", "VIEWER"];
 function setFeedback(message: string, tone: "success" | "error" = "success") {
   feedbackMessage.value = message;
   feedbackTone.value = tone;
+}
+
+function resetTransientUiState() {
+  feedbackMessage.value = "";
+  feedbackTone.value = "success";
+  temporaryPassword.value = "";
 }
 
 function clearForm() {
@@ -220,21 +227,17 @@ function formatDate(value: string) {
 }
 
 function exportUsersCsv() {
-  downloadCsv(
-    "usuarios.csv",
-    filteredUsers.value,
-    [
-      { header: "Nome", value: (user) => user.name },
-      { header: "E-mail", value: (user) => user.email },
-      { header: "Papel", value: (user) => formatRole(user.role) },
-      { header: "Status", value: (user) => (user.active ? "Ativo" : "Inativo") },
-      {
-        header: "Troca de senha pendente",
-        value: (user) => (user.mustChangePassword ? "Sim" : "Não"),
-      },
-      { header: "Atualizado em", value: (user) => formatDate(user.updatedAt) },
-    ],
-  );
+  downloadCsv("usuarios.csv", filteredUsers.value, [
+    { header: "Nome", value: (user) => user.name },
+    { header: "E-mail", value: (user) => user.email },
+    { header: "Papel", value: (user) => formatRole(user.role) },
+    { header: "Status", value: (user) => (user.active ? "Ativo" : "Inativo") },
+    {
+      header: "Troca de senha pendente",
+      value: (user) => (user.mustChangePassword ? "Sim" : "Não"),
+    },
+    { header: "Atualizado em", value: (user) => formatDate(user.updatedAt) },
+  ]);
 }
 
 function clearFilters() {
@@ -387,13 +390,16 @@ async function confirmToggleUserStatus() {
   const targetUser = userPendingStatusToggle.value;
 
   try {
-    const updatedUser = await apiRequest<ManagedUser>(`/users/${targetUser.id}`, {
-      method: "PATCH",
-      token: auth.accessToken,
-      body: {
-        active: !targetUser.active,
+    const updatedUser = await apiRequest<ManagedUser>(
+      `/users/${targetUser.id}`,
+      {
+        method: "PATCH",
+        token: auth.accessToken,
+        body: {
+          active: !targetUser.active,
+        },
       },
-    });
+    );
 
     users.value = users.value.map((user) =>
       user.id === updatedUser.id ? updatedUser : user,
@@ -428,13 +434,16 @@ async function confirmUserRoleChange() {
   const targetUser = userPendingRoleChange.value;
 
   try {
-    const updatedUser = await apiRequest<ManagedUser>(`/users/${targetUser.id}`, {
-      method: "PATCH",
-      token: auth.accessToken,
-      body: {
-        role: roleChangeDraft.value,
+    const updatedUser = await apiRequest<ManagedUser>(
+      `/users/${targetUser.id}`,
+      {
+        method: "PATCH",
+        token: auth.accessToken,
+        body: {
+          role: roleChangeDraft.value,
+        },
       },
-    });
+    );
 
     users.value = users.value.map((user) =>
       user.id === updatedUser.id ? updatedUser : user,
@@ -476,7 +485,7 @@ async function confirmUserRemoval() {
       clearForm();
     }
 
-    setFeedback("Usu?rio exclu?do com sucesso.");
+    setFeedback("Usu?rio excluído com sucesso.");
     isUserRemovalModalOpen.value = false;
     userPendingRemoval.value = null;
   } catch (error) {
@@ -490,6 +499,17 @@ async function confirmUserRemoval() {
 }
 
 onMounted(loadUsers);
+
+watch(
+  () => auth.currentUser?.id ?? null,
+  () => {
+    resetTransientUiState();
+  },
+);
+
+onMounted(() => {
+  resetTransientUiState();
+});
 </script>
 
 <template>
@@ -508,8 +528,8 @@ onMounted(loadUsers);
     <section v-if="!isAdmin" class="panel-card users-locked">
       <h4>Acesso restrito</h4>
       <span>
-        Apenas administradores podem acessar a gestão de usuários no estado atual
-        do sistema.
+        Apenas administradores podem acessar a gestão de usuários no estado
+        atual do sistema.
       </span>
     </section>
 
@@ -532,7 +552,10 @@ onMounted(loadUsers);
         </article>
       </section>
 
-      <section class="users-layout" :class="{ 'users-layout--single': !isFormPanelOpen }">
+      <section
+        class="users-layout"
+        :class="{ 'users-layout--single': !isFormPanelOpen }"
+      >
         <article class="panel-card users-table-card">
           <div class="users-table-header">
             <div>
@@ -546,10 +569,18 @@ onMounted(loadUsers);
               </h4>
             </div>
             <div class="users-actions">
-              <button class="primary-button" type="button" @click="openCreateForm">
+              <button
+                class="primary-button"
+                type="button"
+                @click="openCreateForm"
+              >
                 Novo usuário
               </button>
-              <button class="ghost-button" type="button" @click="exportUsersCsv">
+              <button
+                class="ghost-button"
+                type="button"
+                @click="exportUsersCsv"
+              >
                 Exportar CSV
               </button>
               <button class="ghost-button" type="button" @click="clearFilters">
@@ -593,27 +624,64 @@ onMounted(loadUsers);
               <thead>
                 <tr>
                   <th>
-                    <button class="table-sort-button" :class="{ 'table-sort-button--active': sortState.key === 'name' }" type="button" @click="toggleSort('name')">
+                    <button
+                      class="table-sort-button"
+                      :class="{
+                        'table-sort-button--active': sortState.key === 'name',
+                      }"
+                      type="button"
+                      @click="toggleSort('name')"
+                    >
                       {{ sortLabel("name", "Usuário") }}
                     </button>
                   </th>
                   <th>
-                    <button class="table-sort-button" :class="{ 'table-sort-button--active': sortState.key === 'role' }" type="button" @click="toggleSort('role')">
+                    <button
+                      class="table-sort-button"
+                      :class="{
+                        'table-sort-button--active': sortState.key === 'role',
+                      }"
+                      type="button"
+                      @click="toggleSort('role')"
+                    >
                       {{ sortLabel("role", "Papel") }}
                     </button>
                   </th>
                   <th>
-                    <button class="table-sort-button" :class="{ 'table-sort-button--active': sortState.key === 'status' }" type="button" @click="toggleSort('status')">
+                    <button
+                      class="table-sort-button"
+                      :class="{
+                        'table-sort-button--active': sortState.key === 'status',
+                      }"
+                      type="button"
+                      @click="toggleSort('status')"
+                    >
                       {{ sortLabel("status", "Status") }}
                     </button>
                   </th>
                   <th>
-                    <button class="table-sort-button" :class="{ 'table-sort-button--active': sortState.key === 'password' }" type="button" @click="toggleSort('password')">
+                    <button
+                      class="table-sort-button"
+                      :class="{
+                        'table-sort-button--active':
+                          sortState.key === 'password',
+                      }"
+                      type="button"
+                      @click="toggleSort('password')"
+                    >
                       {{ sortLabel("password", "Senha") }}
                     </button>
                   </th>
                   <th>
-                    <button class="table-sort-button" :class="{ 'table-sort-button--active': sortState.key === 'updatedAt' }" type="button" @click="toggleSort('updatedAt')">
+                    <button
+                      class="table-sort-button"
+                      :class="{
+                        'table-sort-button--active':
+                          sortState.key === 'updatedAt',
+                      }"
+                      type="button"
+                      @click="toggleSort('updatedAt')"
+                    >
                       {{ sortLabel("updatedAt", "Atualizado") }}
                     </button>
                   </th>
@@ -639,9 +707,17 @@ onMounted(loadUsers);
                   <td>
                     <button
                       class="status-pill status-pill--button"
-                      :class="user.active ? 'status-pill--active' : 'status-pill--inactive'"
+                      :class="
+                        user.active
+                          ? 'status-pill--active'
+                          : 'status-pill--inactive'
+                      "
                       type="button"
-                      :title="user.active ? `Inativar ${user.name}` : `Reativar ${user.name}`"
+                      :title="
+                        user.active
+                          ? `Inativar ${user.name}`
+                          : `Reativar ${user.name}`
+                      "
                       @click="promptToggleUserStatus(user)"
                     >
                       {{ user.active ? "Ativo" : "Inativo" }}
@@ -674,7 +750,10 @@ onMounted(loadUsers);
               </tbody>
             </table>
 
-            <div v-if="!isLoading && filteredUsers.length === 0" class="users-empty-state">
+            <div
+              v-if="!isLoading && filteredUsers.length === 0"
+              class="users-empty-state"
+            >
               Nenhum usuário encontrado com os filtros atuais. Ajuste a busca ou
               crie um novo acesso para continuar.
             </div>
@@ -692,26 +771,38 @@ onMounted(loadUsers);
               {{ isEditing ? "Editar usuário" : "Novo usuário" }}
             </p>
             <h4>
-              {{ isEditing ? "Atualize dados e políticas" : "Cadastrar novo acesso" }}
+              {{
+                isEditing
+                  ? "Atualize dados e políticas"
+                  : "Cadastrar novo acesso"
+              }}
             </h4>
             <span>{{ userGuidance.title }}</span>
           </div>
 
-        <div class="inline-action-bar">
-          <span>
-            {{ isEditing ? "Revise permissões, status e senha administrativa com cuidado." : "Preencha os dados mínimos para liberar um novo acesso ao sistema." }}
-          </span>
-          <button class="ghost-button ghost-button--warning" type="button" @click="cancelEditing">
-            Fechar painel
-          </button>
-        </div>
+          <div class="inline-action-bar">
+            <span>
+              {{
+                isEditing
+                  ? "Revise permissões, status e senha administrativa com cuidado."
+                  : "Preencha os dados mínimos para liberar um novo acesso ao sistema."
+              }}
+            </span>
+            <button
+              class="ghost-button ghost-button--warning"
+              type="button"
+              @click="cancelEditing"
+            >
+              Fechar painel
+            </button>
+          </div>
 
-        <div class="detail-subsection">
-          <strong>Orientação de cadastro</strong>
-          <span>{{ userGuidance.body }}</span>
-        </div>
+          <div class="detail-subsection">
+            <strong>Orientação de cadastro</strong>
+            <span>{{ userGuidance.body }}</span>
+          </div>
 
-        <form class="users-form" @submit.prevent="saveUser">
+          <form class="users-form" @submit.prevent="saveUser">
             <label class="field">
               <span>Nome</span>
               <input
@@ -749,13 +840,21 @@ onMounted(loadUsers);
             <p
               v-if="feedbackMessage"
               class="feedback users-feedback"
-              :class="feedbackTone === 'error' ? 'feedback--error' : 'feedback--success'"
+              :class="
+                feedbackTone === 'error'
+                  ? 'feedback--error'
+                  : 'feedback--success'
+              "
             >
               {{ feedbackMessage }}
             </p>
 
             <div class="users-form__actions">
-            <button class="primary-button" type="submit" :disabled="isSubmitting">
+              <button
+                class="primary-button"
+                type="submit"
+                :disabled="isSubmitting"
+              >
                 {{
                   isSubmitting
                     ? "Salvando..."
@@ -772,17 +871,24 @@ onMounted(loadUsers);
               >
                 Cancelar edição
               </button>
-              <button class="ghost-button" type="button" @click="openCreateForm">
+              <button
+                class="ghost-button"
+                type="button"
+                @click="openCreateForm"
+              >
                 Limpar
               </button>
             </div>
 
-            <div v-if="temporaryPassword" class="panel-card temporary-password-card">
+            <div
+              v-if="temporaryPassword"
+              class="panel-card temporary-password-card"
+            >
               <p class="users-section-label">Senha temporária gerada</p>
               <h4>{{ temporaryPassword }}</h4>
               <span>
-                Registre essa senha com cuidado e encaminhe-a por canal seguro. O
-                usuário será obrigado a trocá-la no primeiro acesso.
+                Registre essa senha com cuidado e encaminhe-a por canal seguro.
+                O usuário será obrigado a trocá-la no primeiro acesso.
               </span>
             </div>
           </form>
@@ -808,7 +914,11 @@ onMounted(loadUsers);
                 />
               </label>
 
-              <button class="ghost-button" type="submit" :disabled="isSubmitting">
+              <button
+                class="ghost-button"
+                type="submit"
+                :disabled="isSubmitting"
+              >
                 Redefinir senha
               </button>
             </form>
@@ -851,7 +961,7 @@ onMounted(loadUsers);
     <p
       v-if="roleChangeDraft === 'ADMIN'"
       class="feedback feedback--error"
-      style="margin-bottom: 1rem;"
+      style="margin-bottom: 1rem"
     >
       Tem certeza que deseja transformar o usuário em Administrador?
     </p>

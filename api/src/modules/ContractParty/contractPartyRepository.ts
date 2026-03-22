@@ -1,5 +1,8 @@
 import { prisma } from "../../config/prisma.js";
-import type { CreateContractPartyInput } from "./contractPartySchemas.js";
+import type {
+  CreateContractPartyInput,
+  UpdateContractPartyInput,
+} from "./contractPartySchemas.js";
 
 export const contractPartyRepository = {
   async create(contractId: string, data: CreateContractPartyInput) {
@@ -72,6 +75,21 @@ export const contractPartyRepository = {
   async deleteById(id: string) {
     return prisma.contractParty.delete({
       where: { id },
+    });
+  },
+
+  async updateById(id: string, data: UpdateContractPartyInput) {
+    return prisma.contractParty.update({
+      where: { id },
+      data: {
+        ...(data.partnerId !== undefined && { partnerId: data.partnerId }),
+        ...(data.role !== undefined && { role: data.role }),
+        ...(data.isPrimary !== undefined && { isPrimary: data.isPrimary }),
+        ...(data.signOrder !== undefined && { signOrder: data.signOrder }),
+      },
+      include: {
+        partner: true,
+      },
     });
   },
 };

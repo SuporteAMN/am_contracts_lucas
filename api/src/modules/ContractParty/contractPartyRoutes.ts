@@ -22,6 +22,12 @@ contractPartyRoutes.get(
   contractPartyController.findAllByContract,
 );
 
+contractPartyRoutes.patch(
+  "/:partyId",
+  requireRole("EDITOR"),
+  contractPartyController.update,
+);
+
 contractPartyRoutes.delete(
   "/:partyId",
   requireRole("EDITOR"),

@@ -91,25 +91,30 @@ enum ContractPartyRole {
   OUTRO
 }
 
-enum AmendmentType {
-  RENEWAL
+enum AmendmentAdjustmentType {
+  TERM_EXTENSION
   PRICE_ADJUSTMENT
-  TERM_CHANGE
-  SCOPE_CHANGE
   TERMINATION
-  MIXED
+  SERVICE_ADDITION
+  SERVICE_REMOVAL
+  SCOPE_CHANGE
+  PAYMENT_TERMS_CHANGE
+  AUTO_RENEWAL_CHANGE
+  START_DATE_CHANGE
   OTHER
 }
 
-enum AmendmentAdjustType {
-  START_DATE
-  END_DATE
-  CURRENT_VALUE
-  STATUS
-  AUTO_RENEWAL
-  PAYMENT_TERMS
-  SCOPE_SUMMARY
-  TERMINATION_DATE
+enum ContractLandmarkType {
+  CONTRACT_CREATED
+  TERM_EXTENDED
+  PRICE_ADJUSTED
+  TERMINATED
+  SERVICE_ADDED
+  SERVICE_REMOVED
+  SCOPE_CHANGED
+  PAYMENT_TERMS_CHANGED
+  AUTO_RENEWAL_CHANGED
+  START_DATE_CHANGED
   OTHER
 }
 
@@ -300,6 +305,7 @@ model Contract {
   documents  Document[]
   amendments Amendment[]
   events     ContractEvent[]
+  landmarks  ContractLandmark[]
 
   @@index([procurementProcessId])
   @@index([contractType])
@@ -347,40 +353,53 @@ model Amendment {
   id              String                @id @default(cuid())
   contractId      String
   amendmentNumber Int
-  title           String?
-  type            AmendmentType        @map("amendmentType")
-  effectiveDate   DateTime
-  signatureDate   DateTime?            @map("signedAt")
-  description     String
+  signatureDate   DateTime             @map("signedAt")
   notes           String?
   createdAt       DateTime              @default(now())
   updatedAt       DateTime              @updatedAt
 
-  contract  Contract          @relation(fields: [contractId], references: [id], onDelete: Cascade)
-  adjusts   AmendmentAdjust[]
-  documents Document[]
+  contract           Contract               @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  adjustments        AmendmentAdjustment[]
+  referencedDocuments Document[]
 
   @@unique([contractId, amendmentNumber])
   @@index([contractId])
-  @@index([type])
   @@map("contract_amendments")
 }
 
-model AmendmentAdjust {
-  id            String              @id @default(cuid())
+model AmendmentAdjustment {
+  id            String                  @id @default(cuid())
   amendmentId   String
-  adjustType    AmendmentAdjustType
-  previousValue Json?
-  newValue      Json?
-  notes         String?
-  createdAt     DateTime            @default(now())
-  updatedAt     DateTime            @updatedAt
+  adjustType    AmendmentAdjustmentType
+  parameters    Json
+  effectSummary String?
+  createdAt     DateTime                @default(now())
+  updatedAt     DateTime                @updatedAt
 
   amendment Amendment @relation(fields: [amendmentId], references: [id], onDelete: Cascade)
 
   @@index([amendmentId])
   @@index([adjustType])
-  @@map("amendment_adjusts")
+  @@map("amendment_adjustments")
+}
+
+model ContractLandmark {
+  id            String               @id @default(cuid())
+  contractId    String
+  type          ContractLandmarkType
+  effectiveDate DateTime
+  referenceType ReferenceType
+  referenceId   String?
+  summary       String
+  payload       Json?
+  createdAt     DateTime             @default(now())
+
+  contract Contract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+
+  @@index([contractId, effectiveDate])
+  @@index([type])
+  @@index([referenceType, referenceId])
+  @@map("contract_landmarks")
 }
 
 model ContractEvent {
@@ -402,7 +421,7 @@ model ContractEvent {
 
 model Document {
   id                   String         @id @default(cuid())
-  contractId           String?
+  contractId           String
   amendmentId          String?        @map("contractAmendmentId")
   replacedByDocumentId String?
   fileName             String
@@ -421,7 +440,7 @@ model Document {
   createdAt            DateTime       @default(now())
   updatedAt            DateTime       @updatedAt
 
-  contract          Contract?          @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  contract          Contract           @relation(fields: [contractId], references: [id], onDelete: Cascade)
   amendment         Amendment?         @relation(fields: [amendmentId], references: [id], onDelete: SetNull)
   uploadedBy        User               @relation(fields: [uploadedByUserId], references: [id], onDelete: Restrict)
   replacedBy        Document?          @relation("DocumentReplacement", fields: [replacedByDocumentId], references: [id], onDelete: SetNull)

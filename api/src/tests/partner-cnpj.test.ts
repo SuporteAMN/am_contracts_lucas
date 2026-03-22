@@ -89,5 +89,5 @@ test("partner CNPJ is validated locally and kept unique", async (t) => {
     });
 
   assert.equal(duplicateCnpjResponse.status, 409);
-  assert.equal(duplicateCnpjResponse.body.message, "Partner CNPJ already exists");
+  assert.equal(duplicateCnpjResponse.body.message, "Já existe um parceiro com este CNPJ.");
 });

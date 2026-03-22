@@ -6,8 +6,9 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
-    "test": "tsx --test --test-concurrency=1 src/tests/**/*.test.ts",
-    "start": "node dist/server.js"
+    "test": "tsx src/scripts/test-runner.ts",
+    "start": "node dist/server.js",
+    "bootstrap": "npm exec prisma generate && npm exec prisma db push --force-reset --accept-data-loss && npm exec prisma db seed"
   },
   "keywords": [],
   "author": "",
@@ -33,6 +34,7 @@
     "@types/jsonwebtoken": "^9.0.10",
     "@types/multer": "^2.0.0",
     "@types/node": "^25.3.5",
+    "@types/pg": "^8.20.0",
     "@types/supertest": "^7.2.0",
     "dotenv": "^17.3.1",
     "prisma": "^7.4.2",

@@ -4,6 +4,7 @@ import bcrypt from "bcrypt";
 import request from "supertest";
 import {
   AuditEntityType,
+  PartnerType,
   ProcurementModality,
   ProcurementStatus,
   Role,
@@ -16,6 +17,9 @@ const editorPassword = "Editor@123";
 
 test("procurement process lifecycle and contract linkage rules", async (t) => {
   const passwordHash = await bcrypt.hash(editorPassword, 10);
+  const defaultPartnerName =
+    process.env.DEFAULT_CONTRACTING_PARTNER_NAME ??
+    "Associação Abrigo do Marinheiro - AMN";
 
   const editor = await prisma.user.create({
     data: {
@@ -28,6 +32,34 @@ test("procurement process lifecycle and contract linkage rules", async (t) => {
       passwordChangedAt: new Date(),
     },
   });
+
+  const defaultPartner = await prisma.partner.findFirst({
+    where: {
+      name: defaultPartnerName,
+    },
+  });
+
+  if (!defaultPartner) {
+    await prisma.partner.create({
+      data: {
+        name: defaultPartnerName,
+        type: PartnerType.ENTIDADE,
+        active: true,
+      },
+    });
+  } else if (!defaultPartner.active || defaultPartner.type !== PartnerType.ENTIDADE) {
+    await prisma.partner.update({
+      where: {
+        id: defaultPartner.id,
+      },
+      data: {
+        active: true,
+        type: PartnerType.ENTIDADE,
+      },
+    });
+  }
+
+  const defaultPartnerCreated = !defaultPartner;
 
   t.after(async () => {
     await prisma.auditLog.deleteMany({
@@ -43,6 +75,22 @@ test("procurement process lifecycle and contract linkage rules", async (t) => {
         },
       },
     });
+
+    await prisma.contractParty.deleteMany({
+      where: {
+        partner: {
+          name: defaultPartnerName,
+        },
+      },
+    });
+
+    if (defaultPartnerCreated) {
+      await prisma.partner.deleteMany({
+        where: {
+          name: defaultPartnerName,
+        },
+      });
+    }
 
     await prisma.procurementProcess.deleteMany({
       where: {
@@ -82,7 +130,7 @@ test("procurement process lifecycle and contract linkage rules", async (t) => {
   assert.equal(invalidPublishedResponse.status, 400);
   assert.equal(
     invalidPublishedResponse.body.message,
-    "publishedAt is required for the current status",
+    "A data de publicação é obrigatória para o status atual.",
   );
 
   const processNumber = `PROC-${Date.now()}`;
@@ -112,7 +160,7 @@ test("procurement process lifecycle and contract linkage rules", async (t) => {
   assert.equal(invalidTransitionResponse.status, 400);
   assert.equal(
     invalidTransitionResponse.body.message,
-    "Invalid procurement process status transition",
+    "Transição de status do certame inválida.",
   );
 
   const publishedResponse = await request(app)
@@ -147,7 +195,7 @@ test("procurement process lifecycle and contract linkage rules", async (t) => {
   assert.equal(forbiddenNumberChangeResponse.status, 400);
   assert.equal(
     forbiddenNumberChangeResponse.body.message,
-    "number cannot be changed after status OPEN",
+    "O número não pode ser alterado após o status Aberto.",
   );
 
   const evaluationResponse = await request(app)
@@ -178,7 +226,7 @@ test("procurement process lifecycle and contract linkage rules", async (t) => {
   assert.equal(approvedWithoutHomologationResponse.status, 400);
   assert.equal(
     approvedWithoutHomologationResponse.body.message,
-    "homologatedAt is required for the current status",
+    "A data de aprovação é obrigatória para o status atual.",
   );
 
   const approvedResponse = await request(app)
@@ -244,7 +292,7 @@ test("procurement process lifecycle and contract linkage rules", async (t) => {
   assert.equal(contractOnCancelledResponse.status, 400);
   assert.equal(
     contractOnCancelledResponse.body.message,
-    "Contracts cannot be linked to cancelled procurement processes",
+    "Contratos não podem ser vinculados a certames cancelados.",
   );
 
   const auditEntries = await prisma.auditLog.findMany({

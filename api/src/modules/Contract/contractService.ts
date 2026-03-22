@@ -221,7 +221,7 @@ export const contractService = {
       })[0]?.pattern ?? {
         prefix: "CT-",
         separator: "-",
-        order: "year-first",
+        order: "sequence-first",
         sequenceWidth: 3,
       };
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from "vue";
+import { computed, onMounted, reactive, ref, watch } from "vue";
 
 import ActionModal from "../components/ActionModal.vue";
 import AppShell from "../components/AppShell.vue";
@@ -136,6 +136,11 @@ const isFormActive = computed(
 function setFeedback(message: string, tone: "success" | "error" = "success") {
   feedbackMessage.value = message;
   feedbackTone.value = tone;
+}
+
+function resetTransientUiState() {
+  feedbackMessage.value = "";
+  feedbackTone.value = "success";
 }
 
 function clearFieldErrors() {
@@ -452,6 +457,17 @@ async function saveProduct() {
 }
 
 onMounted(loadProducts);
+
+watch(
+  () => auth.currentUser?.id ?? null,
+  () => {
+    resetTransientUiState();
+  },
+);
+
+onMounted(() => {
+  resetTransientUiState();
+});
 </script>
 
 <template>

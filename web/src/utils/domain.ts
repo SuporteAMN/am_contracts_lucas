@@ -63,25 +63,16 @@ export const contractPartyRoleOptions = [
   "OUTRO",
 ] as const;
 
-export const contractAmendmentTypeOptions = [
-  "RENEWAL",
-  "PRICE_ADJUSTMENT",
-  "TERM_CHANGE",
-  "SCOPE_CHANGE",
-  "TERMINATION",
-  "MIXED",
-  "OTHER",
-] as const;
-
 export const amendmentAdjustTypeOptions = [
-  "START_DATE",
-  "END_DATE",
-  "CURRENT_VALUE",
-  "STATUS",
-  "AUTO_RENEWAL",
-  "PAYMENT_TERMS",
-  "SCOPE_SUMMARY",
-  "TERMINATION_DATE",
+  "TERM_EXTENSION",
+  "PRICE_ADJUSTMENT",
+  "TERMINATION",
+  "SERVICE_ADDITION",
+  "SERVICE_REMOVAL",
+  "SCOPE_CHANGE",
+  "PAYMENT_TERMS_CHANGE",
+  "AUTO_RENEWAL_CHANGE",
+  "START_DATE_CHANGE",
   "OTHER",
 ] as const;
 
@@ -191,12 +182,16 @@ export function labelForContractPartyRole(value: string) {
 
 export function labelForAmendmentType(value: string) {
   const labels: Record<string, string> = {
-    RENEWAL: "Renovação",
+    MULTI_ADJUSTMENT: "Múltiplos efeitos",
+    TERM_EXTENSION: "Alteração de prazo",
     PRICE_ADJUSTMENT: "Reajuste financeiro",
-    TERM_CHANGE: "Alteração de prazo",
-    SCOPE_CHANGE: "Alteração de escopo",
     TERMINATION: "Rescisão",
-    MIXED: "Misto",
+    SERVICE_ADDITION: "Acréscimo de serviço",
+    SERVICE_REMOVAL: "Remoção de serviço",
+    SCOPE_CHANGE: "Alteração de escopo",
+    PAYMENT_TERMS_CHANGE: "Condições de pagamento",
+    AUTO_RENEWAL_CHANGE: "Renovação automática",
+    START_DATE_CHANGE: "Alteração de início",
     OTHER: "Outro",
   };
 
@@ -205,14 +200,15 @@ export function labelForAmendmentType(value: string) {
 
 export function labelForAmendmentAdjustType(value: string) {
   const labels: Record<string, string> = {
-    START_DATE: "Data de início",
-    END_DATE: "Data de término",
-    CURRENT_VALUE: "Valor atual",
-    STATUS: "Status",
-    AUTO_RENEWAL: "Renovação automática",
-    PAYMENT_TERMS: "Condições de pagamento",
-    SCOPE_SUMMARY: "Resumo de escopo",
-    TERMINATION_DATE: "Data de rescisão",
+    TERM_EXTENSION: "Alteração de prazo",
+    PRICE_ADJUSTMENT: "Reajuste",
+    TERMINATION: "Rescisão",
+    SERVICE_ADDITION: "Acréscimo de serviço",
+    SERVICE_REMOVAL: "Remoção de serviço",
+    SCOPE_CHANGE: "Alteração de escopo",
+    PAYMENT_TERMS_CHANGE: "Condições de pagamento",
+    AUTO_RENEWAL_CHANGE: "Renovação automática",
+    START_DATE_CHANGE: "Data inicial",
     OTHER: "Outro",
   };
 
