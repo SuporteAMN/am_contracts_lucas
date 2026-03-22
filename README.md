@@ -75,7 +75,8 @@ O sistema já cobre:
 ### Ainda em evolução
 
 - consolidacao final do revamp contratual de aditivos e landmarks
-- homologacao funcional completa do modulo de contratos
+- preparacao de uso dirigido na Gerencia de Contratos
+- consolidacao do pacote operacional de implantacao local
 - drill-down adicional no dashboard
 - exportações dedicadas no backend para outros módulos críticos
 - revamp de UI/UX da auditoria com filtros mais eficientes e detalhe sob demanda
@@ -314,8 +315,9 @@ Use:
 
 ## Próximos passos recomendados
 
-- concluir a homologação funcional do módulo de contratos já no modelo novo de aditivos
-- consolidar checklist final de homologação
+- consolidar checklist final de implantação dirigida
+- preparar o ambiente de operação local controlada
+- estruturar coleta de bugs, sugestões e feedback de usuários
 - expandir o endurecimento de segurança conforme exposição real
 - evoluir exportações e relatórios institucionais
 - retomar backlog estrutural por risco, esforço e dependências
@@ -325,3 +327,4 @@ Use:
 Projeto em desenvolvimento ativo.
 
 O sistema já está em patamar de produto implementável e segue em consolidação após a baseline `v0.4.0`, com foco atual em homologação controlada e evolução incremental do domínio.
+O ciclo de homologação funcional inicial foi concluído, e a próxima fase passa a ser implantação local dirigida, coleta estruturada de feedback e estabilização operacional.

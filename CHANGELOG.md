@@ -10,7 +10,8 @@ Todas as mudanças relevantes deste projeto passam a ser registradas aqui em alt
 - introdução de `ContractLandmark` como camada operacional derivada
 - edição de aditivos com reaplicação dos ajustes no contrato
 - isolamento da suíte de testes da API em base própria de teste
-- homologação funcional aprofundada do módulo de contratos
+- homologação funcional inicial concluída nos módulos centrais
+- preparação da implantação local dirigida e da coleta estruturada de feedback
 - refinamentos de UX no detalhe do contrato e no shell autenticado
 
 ## v0.4.0
