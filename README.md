@@ -74,6 +74,8 @@ O sistema já cobre:
 
 ### Ainda em evolução
 
+- consolidacao final do revamp contratual de aditivos e landmarks
+- homologacao funcional completa do modulo de contratos
 - drill-down adicional no dashboard
 - exportações dedicadas no backend para outros módulos críticos
 - revamp de UI/UX da auditoria com filtros mais eficientes e detalhe sob demanda
@@ -92,9 +94,10 @@ O domínio atual segue esta lógica:
 
 - `Contract` é a entidade principal
 - alterações formais ocorrem por `Amendment`
-- efeitos estruturados do aditivo são representados por `AmendmentAdjust`
+- efeitos estruturados do aditivo são representados por `AmendmentAdjustment`
+- leitura operacional do histórico passa por `ContractLandmark`
 - rastreabilidade histórica ocorre por `ContractEvent`
-- `Document` representa a evidência documental do contrato original ou do aditivo
+- `Document` permanece no repositório único do contrato, com referência eventual ao aditivo
 
 Essa decisão preserva a semântica jurídica do contrato original e evita um modelo simplista de editar contrato diretamente.
 
@@ -311,6 +314,7 @@ Use:
 
 ## Próximos passos recomendados
 
+- concluir a homologação funcional do módulo de contratos já no modelo novo de aditivos
 - consolidar checklist final de homologação
 - expandir o endurecimento de segurança conforme exposição real
 - evoluir exportações e relatórios institucionais

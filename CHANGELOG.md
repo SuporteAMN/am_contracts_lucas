@@ -2,6 +2,17 @@
 
 Todas as mudanças relevantes deste projeto passam a ser registradas aqui em alto nível, complementando o histórico técnico do Git, as migrations e a documentação arquitetural.
 
+## Em andamento
+
+### Consolidação contratual pós-v0.4.0
+
+- refatoração dos aditivos para instrumento formal com ajustes estruturados
+- introdução de `ContractLandmark` como camada operacional derivada
+- edição de aditivos com reaplicação dos ajustes no contrato
+- isolamento da suíte de testes da API em base própria de teste
+- homologação funcional aprofundada do módulo de contratos
+- refinamentos de UX no detalhe do contrato e no shell autenticado
+
 ## v0.4.0
 
 Status: baseline atual de homologação controlada

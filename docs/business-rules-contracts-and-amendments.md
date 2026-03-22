@@ -15,6 +15,8 @@ Importante:
 
 - este documento descreve o **estado atual do código**
 - ele **não** representa, necessariamente, o modelo de domínio ideal ou final
+- o módulo de aditivos já se encontra em transição para o modelo com
+  `Amendment`, `AmendmentAdjustment` e `ContractLandmark`
 
 ---
 
@@ -162,28 +164,25 @@ Além disso:
 
 ### 2.1. Natureza da entidade
 
-O aditivo é uma entidade formal vinculada a um contrato.
+O aditivo é um instrumento formal vinculado a um contrato.
 
-Hoje ele possui, entre outros:
+No estado atual do código, ele possui:
 
 - número do aditivo
-- tipo do aditivo
-- data efetiva
 - data de assinatura
-- descrição
 - observações
-- lista de ajustes (`adjusts`)
+- lista de ajustes estruturados (`adjustments`)
+
+Os efeitos contratuais não dependem mais de um `type` genérico do aditivo.
+Eles são produzidos pelo conjunto de ajustes cadastrados.
 
 ### 2.2. Campos hoje exigidos no backend
 
 Para criação de aditivo, o backend exige:
 
 - `amendmentNumber`
-- `type`
-- `effectiveDate`
-- `description`
-
-`signatureDate` é opcional.
+- `signatureDate`
+- ao menos um item em `adjustments`
 
 ### 2.3. Regras estruturais de validação
 
@@ -192,81 +191,64 @@ Para criação de aditivo, o backend exige:
 - o número do aditivo deve ser positivo
 - não pode haver repetição de número de aditivo dentro do mesmo contrato
 
-#### Datas
-
-- a data efetiva não pode ser anterior à data de assinatura
-
 #### Ajustes
 
 Cada ajuste:
 
 - deve ter um `adjustType`
-- deve trazer ao menos `previousValue` ou `newValue`
+- deve trazer os parâmetros específicos do seu tipo
+- deve carregar uma `effectiveDate`
 
 Além disso:
 
-- não pode haver tipos de ajuste duplicados no mesmo aditivo
-- a exceção é `OTHER`, que pode coexistir como ajuste complementar
+- não pode haver tipos de ajuste duplicados no mesmo aditivo, exceto nos tipos repetíveis
+- `SERVICE_ADDITION`, `SERVICE_REMOVAL` e `OTHER` podem coexistir mais de uma vez
 
-### 2.4. Tipos de aditivo hoje previstos
+### 2.4. Ajustes atualmente suportados
 
-O sistema hoje ainda mantém um campo `type` para o aditivo, com opções como:
+Os efeitos estruturais do aditivo são controlados pelos `adjustments`, com estes tipos:
 
-- `RENEWAL`
+- `TERM_EXTENSION`
 - `PRICE_ADJUSTMENT`
-- `TERM_CHANGE`
-- `SCOPE_CHANGE`
 - `TERMINATION`
-- `MIXED`
-- `OTHER`
-
-### 2.5. Ajustes atualmente suportados
-
-Os efeitos estruturais do aditivo são controlados pelos `adjusts`, com estes tipos:
-
-- `START_DATE`
-- `END_DATE`
-- `CURRENT_VALUE`
-- `STATUS`
-- `AUTO_RENEWAL`
-- `PAYMENT_TERMS`
-- `SCOPE_SUMMARY`
-- `TERMINATION_DATE`
+- `SERVICE_ADDITION`
+- `SERVICE_REMOVAL`
+- `SCOPE_CHANGE`
+- `PAYMENT_TERMS_CHANGE`
+- `AUTO_RENEWAL_CHANGE`
+- `START_DATE_CHANGE`
 - `OTHER`
 
 ### 2.6. Efeitos hoje implementados no contrato
 
 Quando um aditivo traz ajustes, o sistema pode alterar diretamente o contrato.
 
-#### `START_DATE`
+#### `START_DATE_CHANGE`
 
 - atualiza a data de início do contrato
 
-#### `END_DATE`
+#### `TERM_EXTENSION`
 
 - atualiza a data de fim do contrato
 
-#### `CURRENT_VALUE`
+#### `PRICE_ADJUSTMENT`
 
-- atualiza o valor atual do contrato
+- hoje registra o reajuste como marco histórico/operacional
+- não altera automaticamente o valor atual do contrato
 
-#### `STATUS`
-
-- atualiza o status do contrato
-
-#### `AUTO_RENEWAL`
+#### `AUTO_RENEWAL_CHANGE`
 
 - atualiza o indicador de renovação automática
 
-#### `PAYMENT_TERMS`
+#### `PAYMENT_TERMS_CHANGE`
 
 - atualiza as condições de pagamento
 
-#### `SCOPE_SUMMARY`
+#### `SCOPE_CHANGE`
 
 - atualiza o resumo de escopo
 
-#### `TERMINATION_DATE`
+#### `TERMINATION`
 
 - atualiza a data de encerramento/rescisão
 - se não houver ajuste explícito de status, o contrato passa a `RESCINDIDO`
@@ -276,20 +258,13 @@ Quando um aditivo traz ajustes, o sistema pode alterar diretamente o contrato.
 - não altera estrutura do contrato
 - apenas registra efeito complementar em histórico
 
-### 2.7. Renovação e vigência operacional
+### 2.7. Landmarks contratuais
 
-Hoje existe uma regra adicional para o tipo `RENEWAL`.
+O estado atual do modelo passa a contar também com `ContractLandmark`, usado para:
 
-Se o aditivo for do tipo `RENEWAL` e não trouxer explicitamente um ajuste `END_DATE`, o sistema injeta automaticamente um ajuste implícito:
-
-- `adjustType = END_DATE`
-- `previousValue = endDate atual do contrato`
-- `newValue = effectiveDate do aditivo`
-
-Efeito prático:
-
-- a vigência operacional do contrato é atualizada
-- o histórico continua registrado no aditivo
+- representar marcos operacionais relevantes do contrato
+- apoiar leitura cronológica de renovação, rescisão e mudanças materiais
+- desacoplar o ato formal do aditivo da leitura operacional do histórico
 
 ### 2.8. Histórico e rastreabilidade
 
