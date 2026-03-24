@@ -38,7 +38,7 @@ O container esperado é:
 Abra [api/.env](/F:/dev/projects/javascript/codex-contracts-manager/api/.env) e confirme que o banco aponta para a própria máquina:
 
 ```env
-DATABASE_URL="postgresql://postgres:postgres@localhost:5432/codex_contracts_manager?schema=public"
+DATABASE_URL="postgresql://postgres:postgres@localhost:5432/am_contracts?schema=public"
 ```
 
 Confirme também que este valor está correto:
@@ -50,7 +50,7 @@ AUTH_RATE_LIMIT_MAX_REQUESTS=10
 ## 6. Instalar dependências da API
 
 ```powershell
-cd F:\dev\projects\javascript\codex-contracts-manager\api
+cd F:\dev\projects\javascript\am-contracts\api
 npm install
 ```
 
