@@ -1,9 +1,11 @@
-import "./config/env.js";
+import { loadEnv } from "./config/env.js";
 import cors from "cors";
 import express from "express";
 import helmet from "helmet";
 import { corsOptions } from "./config/cors.js";
 import routes from "./routes/index.js";
+
+loadEnv();
 
 export const app = express();
 

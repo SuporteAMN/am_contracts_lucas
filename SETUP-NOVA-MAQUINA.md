@@ -6,8 +6,8 @@ Checklist para subir o projeto em uma máquina nova sem desalinhar banco, migrat
 
 ```powershell
 cd F:\dev\projects\javascript
-git clone https://github.com/AdrianoLMedeiros/codex-contracts-manager.git
-cd F:\dev\projects\javascript\codex-contracts-manager
+git clone git@github.com:AdrianoLMedeiros/am_contracts.git
+cd F:\dev\projects\javascript\amcontracts
 ```
 
 ## 2. Garantir que o Docker Desktop esteja rodando
@@ -30,15 +30,15 @@ docker ps
 
 O container esperado é:
 
-- `codex_contracts_manager_db`
-- `codex_contracts_manager_minio`
+- `am_contracts_db`
+- `am_contracts_minio`
 
 ## 5. Revisar o arquivo de ambiente da API
 
-Abra [api/.env](/F:/dev/projects/javascript/codex-contracts-manager/api/.env) e confirme que o banco aponta para a própria máquina:
+Abra [api/.env](/F:/dev/projects/javascript/amcontracts/api/.env) e confirme que o banco aponta para a própria máquina:
 
 ```env
-DATABASE_URL="postgresql://postgres:postgres@localhost:5432/am_contracts?schema=public"
+DATABASE_URL="postgresql://postgres:postgres@localhost:5432/am_contracts_db?schema=public"
 ```
 
 Confirme também que este valor está correto:
@@ -47,10 +47,16 @@ Confirme também que este valor está correto:
 AUTH_RATE_LIMIT_MAX_REQUESTS=10
 ```
 
+Antes de rodar os testes da API, crie também o arquivo local de testes:
+
+```powershell
+Copy-Item api\\.env.test.example api\\.env.test
+```
+
 ## 6. Instalar dependências da API
 
 ```powershell
-cd F:\dev\projects\javascript\am-contracts\api
+cd F:\dev\projects\javascript\amcontracts\api
 npm install
 ```
 
@@ -68,7 +74,7 @@ Esse comando único:
 - executa o seed
 
 Os testes automatizados da API usam um banco separado, definido em `api/.env.test`.
-Assim, `npm test` não deve mais resetar a base local usada para homologação manual.
+Sem esse arquivo, o runner agora falha de forma explícita para evitar reset acidental da base local de homologação.
 
 O seed garante:
 
@@ -101,7 +107,7 @@ npm run dev
 Em outro terminal:
 
 ```powershell
-cd F:\dev\projects\javascript\codex-contracts-manager\web
+cd F:\dev\projects\javascript\amcontracts\web
 npm install
 ```
 
@@ -132,7 +138,7 @@ Evite manter senha administrativa previsível ou reutilizada entre ambientes.
 Se a API falhar por banco:
 
 ```powershell
-cd F:\dev\projects\javascript\codex-contracts-manager\api
+cd F:\dev\projects\javascript\amcontracts\api
 npm.cmd exec prisma migrate status
 ```
 

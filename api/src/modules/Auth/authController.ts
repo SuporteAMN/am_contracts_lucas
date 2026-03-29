@@ -1,14 +1,15 @@
 import { Request, Response } from "express";
 import { ZodError } from "zod";
 import { userService } from "../User/userService.js";
-import {
-  changePasswordSchema,
-  loginSchema,
-  refreshTokenSchema,
-} from "./authSchemas.js";
+import { changePasswordSchema, loginSchema } from "./authSchemas.js";
 import { formatZodError } from "../../utils/formatZodError.js";
 import { handleServiceError } from "../../utils/handleServiceError.js";
 import { isPasswordExpired } from "../../utils/passwordPolicy.js";
+import {
+  clearRefreshTokenCookie,
+  readRefreshTokenFromRequest,
+  setRefreshTokenCookie,
+} from "../../utils/authCookie.js";
 
 const authErrorMap = {
   "Credenciais inválidas.": 401,
@@ -30,8 +31,14 @@ export const authController = {
       const parsedBody = loginSchema.parse(req.body);
 
       const result = await userService.login(parsedBody.email, parsedBody.password);
+      setRefreshTokenCookie(res, result.refreshToken);
 
-      return res.status(200).json(result);
+      return res.status(200).json({
+        token: result.token,
+        accessToken: result.accessToken,
+        mustChangePassword: result.mustChangePassword,
+        passwordExpired: result.passwordExpired,
+      });
     } catch (error) {
       if (error instanceof ZodError) {
         return res.status(400).json({
@@ -58,10 +65,32 @@ export const authController = {
 
   async refresh(req: Request, res: Response) {
     try {
-      const { refreshToken } = refreshTokenSchema.parse(req.body);
-      const session = await userService.refreshSession(refreshToken);
+      const refreshToken =
+        typeof req.body?.refreshToken === "string" && req.body.refreshToken.length > 0
+          ? req.body.refreshToken
+          : readRefreshTokenFromRequest(req);
 
-      return res.status(200).json(session);
+      if (!refreshToken) {
+        return res.status(400).json({
+          message: "Erro de validação",
+          errors: [
+            {
+              field: "refreshToken",
+              message: "O refresh token é obrigatório.",
+            },
+          ],
+        });
+      }
+
+      const session = await userService.refreshSession(refreshToken);
+      setRefreshTokenCookie(res, session.refreshToken);
+
+      return res.status(200).json({
+        token: session.token,
+        accessToken: session.accessToken,
+        mustChangePassword: session.mustChangePassword,
+        passwordExpired: session.passwordExpired,
+      });
     } catch (error) {
       if (error instanceof ZodError) {
         return res.status(400).json({
@@ -77,8 +106,20 @@ export const authController = {
 
   async logout(req: Request, res: Response) {
     try {
-      const { refreshToken } = refreshTokenSchema.parse(req.body);
+      const refreshToken =
+        typeof req.body?.refreshToken === "string" && req.body.refreshToken.length > 0
+          ? req.body.refreshToken
+          : readRefreshTokenFromRequest(req);
+
+      if (!refreshToken) {
+        clearRefreshTokenCookie(res);
+        return res.status(200).json({
+          message: "Logout realizado com sucesso.",
+        });
+      }
+
       const result = await userService.logout(refreshToken);
+      clearRefreshTokenCookie(res);
 
       return res.status(200).json(result);
     } catch (error) {
@@ -104,8 +145,14 @@ export const authController = {
         currentPassword,
         newPassword,
       );
+      setRefreshTokenCookie(res, session.refreshToken);
 
-      return res.status(200).json(session);
+      return res.status(200).json({
+        token: session.token,
+        accessToken: session.accessToken,
+        mustChangePassword: session.mustChangePassword,
+        passwordExpired: session.passwordExpired,
+      });
     } catch (error) {
       if (error instanceof ZodError) {
         return res.status(400).json({

@@ -1,9 +1,20 @@
 import { spawn } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
 import { Client } from "pg";
 import { loadEnv } from "../config/env.js";
 
 process.env.NODE_ENV = "test";
 process.env.APP_ENV_FILE = ".env.test";
+
+const testEnvPath = path.resolve(process.cwd(), ".env.test");
+
+if (!fs.existsSync(testEnvPath)) {
+  throw new Error(
+    "api/.env.test not found. Create it from api/.env.test.example before running npm test.",
+  );
+}
+
 loadEnv();
 
 const env: NodeJS.ProcessEnv = {
@@ -44,10 +55,24 @@ async function ensureTestDatabase() {
   }
 
   const databaseUrl = new URL(env.DATABASE_URL);
+  const allowedHosts = new Set(["localhost", "127.0.0.1"]);
+
+  if (!allowedHosts.has(databaseUrl.hostname)) {
+    throw new Error(
+      `Test DATABASE_URL must use a local host. Received host "${databaseUrl.hostname}".`,
+    );
+  }
+
   const databaseName = databaseUrl.pathname.replace(/^\//, "");
 
   if (!databaseName) {
     throw new Error("Test DATABASE_URL must include a database name");
+  }
+
+  if (!/_test($|[_-])|test($|[_-])/.test(databaseName)) {
+    throw new Error(
+      `Test DATABASE_URL must point to a dedicated test database. Received "${databaseName}".`,
+    );
   }
 
   const adminUrl = new URL(databaseUrl.toString());

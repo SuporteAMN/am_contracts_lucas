@@ -60,6 +60,7 @@ export async function apiRequest<T>(
   const sendRequest = async (resolvedToken?: string | null) =>
     fetch(requestUrl, {
       method,
+      credentials: "include",
       headers: {
         "Content-Type": "application/json",
         ...(resolvedToken ? { Authorization: `Bearer ${resolvedToken}` } : {}),
@@ -111,6 +112,7 @@ export async function apiMultipartRequest<T>(
   const sendRequest = async (resolvedToken?: string | null) =>
     fetch(requestUrl, {
       method,
+      credentials: "include",
       headers: {
         ...(resolvedToken ? { Authorization: `Bearer ${resolvedToken}` } : {}),
       },
@@ -160,6 +162,7 @@ export async function apiDownload(
   const sendRequest = async (resolvedToken?: string | null) =>
     fetch(requestUrl, {
       method,
+      credentials: "include",
       headers: {
         ...(resolvedToken ? { Authorization: `Bearer ${resolvedToken}` } : {}),
       },
@@ -223,7 +226,6 @@ export type AuthProfileResponse = {
 export type LoginResponse = {
   token: string;
   accessToken: string;
-  refreshToken: string;
   mustChangePassword: boolean;
   passwordExpired: boolean;
 };

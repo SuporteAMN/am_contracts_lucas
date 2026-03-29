@@ -1010,6 +1010,29 @@ a {
   margin-bottom: 1rem;
 }
 
+.temporary-password-card__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+}
+
+.temporary-password-card__value {
+  user-select: text;
+  overflow-wrap: anywhere;
+}
+
+.temporary-password-card__copy {
+  flex-shrink: 0;
+}
+
+.temporary-password-card__feedback {
+  display: block;
+  margin-top: 0.5rem;
+  color: rgba(18, 49, 87, 0.72);
+}
+
 .users-summary-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

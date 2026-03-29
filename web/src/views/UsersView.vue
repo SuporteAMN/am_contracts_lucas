@@ -34,6 +34,7 @@ const selectedUserId = ref<string | null>(null);
 const isFormPanelOpen = ref(false);
 const temporaryPassword = ref("");
 const resetPassword = ref("");
+const copyPasswordFeedback = ref("");
 const formCardRef = ref<HTMLElement | null>(null);
 const userPendingRemoval = ref<ManagedUser | null>(null);
 const isUserRemovalModalOpen = ref(false);
@@ -148,6 +149,7 @@ function resetTransientUiState() {
   feedbackMessage.value = "";
   feedbackTone.value = "success";
   temporaryPassword.value = "";
+  copyPasswordFeedback.value = "";
 }
 
 function clearForm() {
@@ -157,11 +159,13 @@ function clearForm() {
   draft.role = "VIEWER";
   draft.active = true;
   resetPassword.value = "";
+  copyPasswordFeedback.value = "";
 }
 
 async function openCreateForm() {
   clearForm();
   temporaryPassword.value = "";
+  copyPasswordFeedback.value = "";
   isFormPanelOpen.value = true;
   await nextTick();
   formCardRef.value?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -170,6 +174,7 @@ async function openCreateForm() {
 function cancelEditing() {
   clearForm();
   temporaryPassword.value = "";
+  copyPasswordFeedback.value = "";
   feedbackMessage.value = "";
   isFormPanelOpen.value = false;
 }
@@ -183,6 +188,7 @@ function loadUserIntoForm(user: ManagedUser) {
   draft.active = user.active;
   resetPassword.value = "";
   temporaryPassword.value = "";
+  copyPasswordFeedback.value = "";
   feedbackMessage.value = "";
 
   nextTick(() => {
@@ -276,6 +282,7 @@ async function saveUser() {
 
   isSubmitting.value = true;
   temporaryPassword.value = "";
+  copyPasswordFeedback.value = "";
 
   try {
     if (isEditing.value && selectedUserId.value) {
@@ -325,6 +332,20 @@ async function saveUser() {
     );
   } finally {
     isSubmitting.value = false;
+  }
+}
+
+async function copyTemporaryPassword() {
+  if (!temporaryPassword.value) {
+    return;
+  }
+
+  try {
+    await navigator.clipboard.writeText(temporaryPassword.value);
+    copyPasswordFeedback.value = "Senha copiada para a area de transferencia.";
+  } catch {
+    copyPasswordFeedback.value =
+      "Nao foi possivel copiar automaticamente. Tente novamente.";
   }
 }
 
@@ -885,7 +906,22 @@ onMounted(() => {
               class="panel-card temporary-password-card"
             >
               <p class="users-section-label">Senha temporária gerada</p>
-              <h4>{{ temporaryPassword }}</h4>
+              <div class="temporary-password-card__row">
+                <h4 class="temporary-password-card__value">{{ temporaryPassword }}</h4>
+                <button
+                  class="ghost-button temporary-password-card__copy"
+                  type="button"
+                  @click="copyTemporaryPassword"
+                >
+                  Copiar senha
+                </button>
+              </div>
+              <small
+                v-if="copyPasswordFeedback"
+                class="temporary-password-card__feedback"
+              >
+                {{ copyPasswordFeedback }}
+              </small>
               <span>
                 Registre essa senha com cuidado e encaminhe-a por canal seguro.
                 O usuário será obrigado a trocá-la no primeiro acesso.

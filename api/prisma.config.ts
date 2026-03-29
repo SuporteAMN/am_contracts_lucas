@@ -1,5 +1,7 @@
-import "./src/config/env.ts";
+import { loadEnv } from "./src/config/env.ts";
 import { defineConfig, env } from "prisma/config";
+
+loadEnv();
 
 export default defineConfig({
   schema: "prisma/schema.prisma",

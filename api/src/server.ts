@@ -1,6 +1,9 @@
-import { app } from "./app.js";
-import { ensureDocumentStorageReady } from "./storage/documentStorage.js";
+import { loadEnv } from "./config/env.js";
 
+loadEnv();
+
+const { app } = await import("./app.js");
+const { ensureDocumentStorageReady } = await import("./storage/documentStorage.js");
 const PORT = process.env.PORT || 3000;
 
 ensureDocumentStorageReady()

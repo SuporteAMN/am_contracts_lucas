@@ -81,7 +81,7 @@ test("auth and password policy flow", async (t) => {
 
   assert.equal(adminLoginResponse.status, 200);
   assert.equal(adminLoginResponse.body.mustChangePassword, true);
-  assert.equal(typeof adminLoginResponse.body.refreshToken, "string");
+  assert.ok(adminLoginResponse.headers["set-cookie"]);
 
   const adminSeedAccessToken = adminLoginResponse.body.accessToken as string;
 
@@ -170,12 +170,12 @@ test("auth and password policy flow", async (t) => {
 
   assert.equal(createdUserChangePasswordResponse.status, 200);
   assert.equal(createdUserChangePasswordResponse.body.mustChangePassword, false);
-  assert.equal(typeof createdUserChangePasswordResponse.body.refreshToken, "string");
+  assert.ok(createdUserChangePasswordResponse.headers["set-cookie"]);
+  const createdUserRefreshCookie =
+    createdUserChangePasswordResponse.headers["set-cookie"][0] as string;
 
   const createdUserAccessToken =
     createdUserChangePasswordResponse.body.accessToken as string;
-  const createdUserRefreshToken =
-    createdUserChangePasswordResponse.body.refreshToken as string;
 
   const createdUserPartnersResponse = await request(app)
     .get("/partners")
@@ -183,14 +183,14 @@ test("auth and password policy flow", async (t) => {
 
   assert.equal(createdUserPartnersResponse.status, 200);
 
-  const refreshResponse = await request(app).post("/auth/refresh").send({
-    refreshToken: createdUserRefreshToken,
-  });
+  const refreshResponse = await request(app)
+    .post("/auth/refresh")
+    .set("Cookie", createdUserRefreshCookie)
+    .send({});
 
   assert.equal(refreshResponse.status, 200);
-  assert.notEqual(refreshResponse.body.refreshToken, createdUserRefreshToken);
-
-  const rotatedRefreshToken = refreshResponse.body.refreshToken as string;
+  assert.ok(refreshResponse.headers["set-cookie"]);
+  const rotatedRefreshCookie = refreshResponse.headers["set-cookie"][0] as string;
 
   const adminResetPasswordResponse = await request(app)
     .patch(`/users/${createdUserId}/password`)
@@ -212,9 +212,8 @@ test("auth and password policy flow", async (t) => {
 
   const oldRefreshAfterResetResponse = await request(app)
     .post("/auth/refresh")
-    .send({
-      refreshToken: rotatedRefreshToken,
-    });
+    .set("Cookie", rotatedRefreshCookie)
+    .send({});
 
   assert.equal(oldRefreshAfterResetResponse.status, 401);
   assert.equal(oldRefreshAfterResetResponse.body.message, "Refresh token inválido.");

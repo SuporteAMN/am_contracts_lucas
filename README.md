@@ -183,6 +183,7 @@ Nesta baseline, o projeto já conta com:
 - `helmet` no backend
 - CORS com whitelist configurável
 - deleção lógica de usuário, preservando auditoria
+- logout automático no frontend após 30 minutos de inatividade
 
 ## Stack
 
@@ -231,6 +232,13 @@ npm run bootstrap
 npm run dev
 ```
 
+Checklist de subida local da API:
+
+- suba a infraestrutura antes com `docker compose up -d`
+- inicie a API e aguarde a mensagem `Server running on port 3000`
+- confirme saÃºde em `http://localhost:3000/health`
+- se o login falhar sem resposta clara, reinicie primeiro o processo `npm run dev` da API antes de investigar banco ou credenciais
+
 O comando `npm run bootstrap`:
 
 - gera o client Prisma
@@ -270,6 +278,12 @@ npm install
 npm run dev
 ```
 
+Checklist de subida local do frontend:
+
+- suba a API antes do frontend quando for validar autenticaÃ§Ã£o
+- abra `http://localhost:5173`
+- se houver comportamento estranho de sessÃ£o, faÃ§a um hard reload apÃ³s reiniciar a API
+
 ## Variáveis de ambiente
 
 Exemplo principal da API:
@@ -285,6 +299,9 @@ AUTH_RATE_LIMIT_MAX_REQUESTS=10
 ARTIFACT_RATE_LIMIT_WINDOW_MS=60000
 ARTIFACT_RATE_LIMIT_MAX_REQUESTS=30
 CORS_ALLOWED_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
+REFRESH_TOKEN_COOKIE_NAME=amcontracts_refresh
+REFRESH_TOKEN_COOKIE_SECURE=false
+REFRESH_TOKEN_COOKIE_MAX_AGE_MS=2592000000
 DOCUMENT_STORAGE_PROVIDER=MINIO
 MINIO_ENDPOINT=localhost
 MINIO_PORT=9000
@@ -302,6 +319,12 @@ Use:
 - `web/.env.example` para o frontend
 - `SETUP-NOVA-MAQUINA.md` para bootstrap de ambiente local
 
+Observação de sessão:
+
+- o refresh token agora é entregue por cookie `HttpOnly` da API
+- o frontend não persiste mais `accessToken` em storage do navegador
+- a reidratação de sessão ocorre por chamada controlada de refresh ao inicializar a aplicação
+
 ## Documentação principal
 
 - `docs/system-architecture.md`
@@ -310,6 +333,7 @@ Use:
 - `docs/contract-domain-model.md`
 - `docs/document-storage-architecture.md`
 - `docs/frontend-ux-review.md`
+- `docs/current-sprint.md`
 - `CHANGELOG.md`
 - `SETUP-NOVA-MAQUINA.md`
 

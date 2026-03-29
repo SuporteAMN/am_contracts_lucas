@@ -13,6 +13,7 @@ const ACCESS_TOKEN_KEY = "contracts-manager.access-token";
 const REFRESH_TOKEN_KEY = "contracts-manager.refresh-token";
 const USER_KEY = "contracts-manager.user";
 const MUST_CHANGE_PASSWORD_KEY = "contracts-manager.must-change-password";
+const REFRESH_SESSION_MARKER_KEY = "contracts-manager.refresh-session";
 
 type LoginInput = {
   email: string;
@@ -26,7 +27,6 @@ type ChangePasswordInput = {
 
 export const useAuthStore = defineStore("auth", () => {
   const accessToken = ref<string | null>(null);
-  const refreshToken = ref<string | null>(null);
   const currentUser = ref<AuthUser | null>(null);
   const mustChangePassword = ref(false);
   const initialized = ref(false);
@@ -36,42 +36,37 @@ export const useAuthStore = defineStore("auth", () => {
   const displayName = computed(() => currentUser.value?.name ?? "Usuário");
   const role = computed(() => currentUser.value?.role ?? null);
 
-  function persist() {
-    if (accessToken.value) {
-      localStorage.setItem(ACCESS_TOKEN_KEY, accessToken.value);
+  function persistRefreshState(hasRefreshSession: boolean) {
+    if (hasRefreshSession) {
+      sessionStorage.setItem(REFRESH_SESSION_MARKER_KEY, "true");
     } else {
-      localStorage.removeItem(ACCESS_TOKEN_KEY);
+      sessionStorage.removeItem(REFRESH_SESSION_MARKER_KEY);
     }
+  }
 
-    if (refreshToken.value) {
-      localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken.value);
-    } else {
-      localStorage.removeItem(REFRESH_TOKEN_KEY);
-    }
+  function clearLegacyPersistedSession() {
+    localStorage.removeItem(ACCESS_TOKEN_KEY);
+    localStorage.removeItem(REFRESH_TOKEN_KEY);
+    localStorage.removeItem(USER_KEY);
+    localStorage.removeItem(MUST_CHANGE_PASSWORD_KEY);
+    sessionStorage.removeItem(REFRESH_TOKEN_KEY);
+  }
 
-    if (currentUser.value) {
-      localStorage.setItem(USER_KEY, JSON.stringify(currentUser.value));
-    } else {
-      localStorage.removeItem(USER_KEY);
-    }
-
-    localStorage.setItem(
-      MUST_CHANGE_PASSWORD_KEY,
-      String(mustChangePassword.value),
-    );
+  function clearInMemorySession() {
+    accessToken.value = null;
+    currentUser.value = null;
+    mustChangePassword.value = false;
   }
 
   function applySession(data: LoginResponse | ChangePasswordResponse) {
     accessToken.value = data.accessToken;
-    refreshToken.value = data.refreshToken;
     mustChangePassword.value = data.mustChangePassword || data.passwordExpired;
-    persist();
+    persistRefreshState(true);
   }
 
   async function fetchProfile() {
     if (!accessToken.value) {
       currentUser.value = null;
-      persist();
       return null;
     }
 
@@ -82,22 +77,16 @@ export const useAuthStore = defineStore("auth", () => {
     currentUser.value = profile.user;
     mustChangePassword.value =
       mustChangePassword.value || profile.passwordExpired;
-    persist();
     return profile.user;
   }
 
   async function initialize() {
-    accessToken.value = localStorage.getItem(ACCESS_TOKEN_KEY);
-    refreshToken.value = localStorage.getItem(REFRESH_TOKEN_KEY);
+    clearLegacyPersistedSession();
+    clearInMemorySession();
 
-    const storedUser = localStorage.getItem(USER_KEY);
-    currentUser.value = storedUser ? (JSON.parse(storedUser) as AuthUser) : null;
-    mustChangePassword.value =
-      localStorage.getItem(MUST_CHANGE_PASSWORD_KEY) === "true";
-
-    if (accessToken.value) {
+    if (sessionStorage.getItem(REFRESH_SESSION_MARKER_KEY) === "true") {
       try {
-        await fetchProfile();
+        await refreshSession();
       } catch {
         await logout();
       }
@@ -131,7 +120,7 @@ export const useAuthStore = defineStore("auth", () => {
   }
 
   async function refreshSession() {
-    if (!refreshToken.value) {
+    if (sessionStorage.getItem(REFRESH_SESSION_MARKER_KEY) !== "true") {
       return null;
     }
 
@@ -143,7 +132,6 @@ export const useAuthStore = defineStore("auth", () => {
       try {
         const session = await apiRequest<LoginResponse>("/auth/refresh", {
           method: "POST",
-          body: { refreshToken: refreshToken.value },
           retryOnAuthFailure: false,
         });
 
@@ -162,19 +150,16 @@ export const useAuthStore = defineStore("auth", () => {
   }
 
   async function logout() {
-    const currentRefreshToken = refreshToken.value;
+    const hadRefreshSession =
+      sessionStorage.getItem(REFRESH_SESSION_MARKER_KEY) === "true";
 
-    accessToken.value = null;
-    refreshToken.value = null;
-    currentUser.value = null;
-    mustChangePassword.value = false;
-    persist();
+    clearInMemorySession();
+    persistRefreshState(false);
 
-    if (currentRefreshToken) {
+    if (hadRefreshSession) {
       try {
         await apiRequest("/auth/logout", {
           method: "POST",
-          body: { refreshToken: currentRefreshToken },
           retryOnAuthFailure: false,
         });
       } catch {
