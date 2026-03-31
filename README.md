@@ -55,6 +55,7 @@ O sistema já cobre:
 - login funcional
 - fluxo de troca obrigatória de senha
 - shell autenticado
+- cópia controlada da senha temporária gerada no cadastro de usuário
 - dashboard operacional refinado
 - usuários
 - parceiros com suporte a CNPJ
@@ -86,6 +87,7 @@ O sistema já cobre:
 - observabilidade e logging centralizado
 - integrações externas
 - decomposição do número do contrato em sequencial e ano
+- eliminação dos warnings de depreciação ainda visíveis na suíte da API
 
 ## Modelo contratual adotado
 
@@ -264,7 +266,7 @@ npm test
 O comando `npm test` agora usa uma base isolada de testes:
 
 - carrega variáveis de `api/.env.test`
-- garante a existência do banco `codex_contracts_manager_test`
+- garante a existência do banco `am_contracts_test`
 - recria o schema de teste antes da suíte
 - nunca deve tocar o banco local de homologação configurado em `api/.env`
 
@@ -344,6 +346,7 @@ Observação de sessão:
 - estruturar coleta de bugs, sugestões e feedback de usuários
 - expandir o endurecimento de segurança conforme exposição real
 - evoluir exportações e relatórios institucionais
+- tratar warnings de depreciação observados na suíte automatizada da API
 - retomar backlog estrutural por risco, esforço e dependências
 
 ## Status
@@ -352,3 +355,11 @@ Projeto em desenvolvimento ativo.
 
 O sistema já está em patamar de produto implementável e segue em consolidação após a baseline `v0.4.0`, com foco atual em homologação controlada e evolução incremental do domínio.
 O ciclo de homologação funcional inicial foi concluído, e a próxima fase passa a ser implantação local dirigida, coleta estruturada de feedback e estabilização operacional.
+
+Validação mais recente desta baseline:
+
+- branch `main` sincronizada com `origin/main`
+- build da API concluído com sucesso em `2026-03-30`
+- suíte da API concluída com `5/5` testes passando em `am_contracts_test`
+- build do frontend concluído com sucesso em `2026-03-30`
+- permanecem warnings de depreciação na suíte da API, sem falha funcional no momento

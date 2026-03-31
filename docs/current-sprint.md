@@ -25,18 +25,34 @@ Preparar a versão AMN para uma rodada controlada de uso local com segurança, p
 - consolidar o checklist final de implantação local dirigida
 - validar o ambiente de operação local com banco, MinIO, API e frontend
 - estruturar a coleta de bugs, sugestões e feedback de usuários
-- endurecer a estratégia de sessão no frontend após a rodada inicial de pentest
-- consolidar a política de logout por inatividade no shell autenticado
 - aprofundar drill-down do dashboard
 - ampliar relatórios e navegações orientadas a reunião e acompanhamento
 - revisar o detalhe do contrato com foco em aditivos e documentos
+- eliminar warnings de depreciação ainda visíveis na suíte automatizada da API
+
+## Entregas recentes já consolidadas
+
+- isolamento do ambiente de testes da API com proteção contra reset acidental da base local
+- endurecimento da sessão com refresh token em cookie `HttpOnly`
+- access token mantido apenas em memória no frontend
+- logout automático por inatividade após 30 minutos
+- checklist operacional de subida local no `README.md`
+- botão de cópia controlada da senha temporária na gestão de usuários
+
+## Estado validado em 2026-03-30
+
+- branch `main` sincronizada com `origin/main`
+- `npm run build` da API concluído com sucesso
+- `npm test` da API concluído com `5/5` testes passando em `am_contracts_test`
+- `npm run build` do frontend concluído com sucesso
+- suíte ainda emite warnings de depreciação ligados a `pg` e execução de child process
 
 ## Próximos itens de backlog
 
-- endurecer o fluxo de testes e ambientes para evitar reset acidental da base local
 - revisar responsividade fina do dashboard e telas densas
 - evoluir exportações institucionais com preferência por geração no backend
 - avaliar melhorias adicionais na experiência de auditoria conforme aumento de volume
+- revisar o runner e a suíte da API para remover warnings de depreciação antes da rodada ampliada de homologação
 - retomar backlog estrutural por risco, esforço e dependências após a rodada de validação operacional
 
 ## Critérios de saída desta sprint
