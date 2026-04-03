@@ -46,6 +46,7 @@ Preparar a versão AMN para uma rodada controlada de uso local com segurança, p
 - `npm test` da API concluído com `5/5` testes passando em `am_contracts_test`
 - `npm run build` do frontend concluído com sucesso
 - suíte ainda emite warnings de depreciação ligados a `pg` e execução de child process
+- `npm install` da API também expõe dependências transientes depreciadas como `inflight`, `rimraf@2`, `glob@7`, `lodash.isequal` e `fstream`
 
 ## Próximos itens de backlog
 
@@ -53,6 +54,7 @@ Preparar a versão AMN para uma rodada controlada de uso local com segurança, p
 - evoluir exportações institucionais com preferência por geração no backend
 - avaliar melhorias adicionais na experiência de auditoria conforme aumento de volume
 - revisar o runner e a suíte da API para remover warnings de depreciação antes da rodada ampliada de homologação
+- revisar a árvore de dependências do backend e planejar atualização de pacotes depreciados em prioridade média, após a rodada de teste local
 - retomar backlog estrutural por risco, esforço e dependências após a rodada de validação operacional
 
 ## Critérios de saída desta sprint

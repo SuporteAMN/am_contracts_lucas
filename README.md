@@ -347,6 +347,7 @@ Observação de sessão:
 - expandir o endurecimento de segurança conforme exposição real
 - evoluir exportações e relatórios institucionais
 - tratar warnings de depreciação observados na suíte automatizada da API
+- revisar dependências depreciadas do backend identificadas no `npm install`, sem antecipar essa frente antes da validação local
 - retomar backlog estrutural por risco, esforço e dependências
 
 ## Status
