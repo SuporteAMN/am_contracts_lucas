@@ -13,10 +13,15 @@ function getAllowedOrigins() {
     return defaultAllowedOrigins;
   }
 
-  return configuredOrigins
-    .split(",")
-    .map((origin) => origin.trim())
-    .filter(Boolean);
+  return Array.from(
+    new Set([
+      ...configuredOrigins
+        .split(",")
+        .map((origin) => origin.trim())
+        .filter(Boolean),
+      ...defaultAllowedOrigins,
+    ]),
+  );
 }
 
 const allowedOrigins = getAllowedOrigins();
