@@ -4,7 +4,7 @@ loadEnv();
 
 const { app } = await import("./app.js");
 const { ensureDocumentStorageReady } = await import("./storage/documentStorage.js");
-const PORT = process.env.PORT || 3000;
+const PORT = Number(process.env.PORT) || 3000;
 
 ensureDocumentStorageReady()
   .catch((error) => {
@@ -12,7 +12,7 @@ ensureDocumentStorageReady()
     process.exit(1);
   })
   .then(() => {
-    app.listen(PORT, () => {
+    app.listen(PORT, "0.0.0.0", () => {
       console.log(`Server running on port ${PORT}`);
     });
   });

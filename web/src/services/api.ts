@@ -1,5 +1,16 @@
+function resolveDefaultApiBaseUrl() {
+  if (typeof window === "undefined") {
+    return "http://localhost:3000";
+  }
+
+  const protocol = window.location.protocol || "http:";
+  const host = window.location.hostname || "localhost";
+
+  return `${protocol}//${host}:3000`;
+}
+
 export const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL ?? "http://localhost:3000";
+  import.meta.env.VITE_API_BASE_URL ?? resolveDefaultApiBaseUrl();
 
 type RequestOptions = {
   method?: string;

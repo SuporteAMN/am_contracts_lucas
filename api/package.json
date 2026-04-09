@@ -8,6 +8,7 @@
     "build": "tsc",
     "test": "tsx src/scripts/test-runner.ts",
     "start": "node dist/server.js",
+    "seed": "node scripts/run-seed.mjs",
     "bootstrap": "npm exec prisma generate && npm exec prisma db push --force-reset --accept-data-loss && npm exec prisma db seed"
   },
   "keywords": [],
@@ -43,6 +44,6 @@
     "typescript": "^5.9.3"
   },
   "prisma": {
-    "seed": "tsx src/config/seed.ts"
+    "seed": "node scripts/run-seed.mjs"
   }
 }
