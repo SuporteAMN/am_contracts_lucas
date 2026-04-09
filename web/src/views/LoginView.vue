@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { reactive, ref } from "vue";
-import { useRouter } from "vue-router";
+import { RouterLink, useRouter } from "vue-router";
 
 import { ApiError } from "../services/api";
 import { useAuthStore } from "../stores/auth";
@@ -154,6 +154,10 @@ async function submit() {
         <button class="primary-button" type="submit" :disabled="isSubmitting">
           {{ isSubmitting ? "Entrando..." : "Entrar no AdMirabilis Contracts" }}
         </button>
+
+        <RouterLink class="auth-link-button" to="/forgot-password">
+          Esqueci minha senha
+        </RouterLink>
 
         <p class="auth-card__footer">
           Se sua senha estiver temporária ou expirada, o sistema solicitará a

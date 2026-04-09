@@ -180,6 +180,30 @@ Regras:
 - `REFRESH_TOKEN_COOKIE_SECURE=true` só deve ser usado quando a aplicação estiver em HTTPS
 - em ambiente HTTP local, mantenha `false`
 
+### Recuperação de senha por e-mail
+
+Variáveis:
+
+- `FRONTEND_BASE_URL`
+- `MAIL_FROM`
+- `SMTP_HOST`
+- `SMTP_PORT`
+- `SMTP_SECURE`
+- `SMTP_USER`
+- `SMTP_PASSWORD`
+- `PASSWORD_RESET_TTL_MINUTES`
+
+Regras:
+
+- quando a API roda em Docker, essas variáveis devem ser preenchidas em `.env.docker`
+- quando a API roda fora do Docker, essas variáveis devem ser preenchidas em `api/.env`
+- `FRONTEND_BASE_URL` deve apontar para a URL real do frontend acessada pelo usuário
+- o link enviado por e-mail usa essa URL para abrir a tela pública `/reset-password`
+- `MAIL_FROM` define o remetente exibido ao usuário
+- `SMTP_*` devem refletir o servidor real de envio de e-mail
+- em `NODE_ENV=test`, o projeto usa inbox em memória e não depende de SMTP externo
+- em homologação sem SMTP, a API devolve o link de recuperação na própria resposta para uso manual
+
 ### CORS e frontend em rede
 
 Variáveis:
@@ -206,12 +230,32 @@ Exemplos:
 - `JWT_SECRET`
 - `SEED_ADMIN_PASSWORD`
 
+Se a recuperação de senha por e-mail for usada no ambiente Docker, também revise:
+
+- `FRONTEND_BASE_URL`
+- `MAIL_FROM`
+- `SMTP_HOST`
+- `SMTP_PORT`
+- `SMTP_SECURE`
+- `SMTP_USER`
+- `SMTP_PASSWORD`
+
 ### Em `api/.env`
 
 - `JWT_SECRET`
 - `SEED_ADMIN_PASSWORD`
 - `MINIO_ACCESS_KEY`
 - `MINIO_SECRET_KEY`
+
+Se a API rodar fora do Docker com recuperação de senha por e-mail, também revise:
+
+- `FRONTEND_BASE_URL`
+- `MAIL_FROM`
+- `SMTP_HOST`
+- `SMTP_PORT`
+- `SMTP_SECURE`
+- `SMTP_USER`
+- `SMTP_PASSWORD`
 
 ### Em `web/.env`
 

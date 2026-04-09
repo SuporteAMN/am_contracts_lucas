@@ -419,6 +419,15 @@ a {
   font-weight: 700;
 }
 
+.auth-link-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  color: var(--navy-700);
+  font-weight: 700;
+}
+
 .ghost-button--warning {
   background: rgba(180, 35, 24, 0.1);
   color: #b42318;

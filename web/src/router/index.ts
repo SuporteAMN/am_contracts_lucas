@@ -2,7 +2,9 @@ import { createRouter, createWebHistory } from "vue-router";
 import { useAuthStore } from "../stores/auth";
 import HomeView from "../views/HomeView.vue";
 import LoginView from "../views/LoginView.vue";
+import ForgotPasswordView from "../views/ForgotPasswordView.vue";
 import PasswordChangeView from "../views/PasswordChangeView.vue";
+import ResetPasswordView from "../views/ResetPasswordView.vue";
 import PartnersView from "../views/PartnersView.vue";
 import ProcurementProcessesView from "../views/ProcurementProcessesView.vue";
 import ProductsView from "../views/ProductsView.vue";
@@ -19,6 +21,18 @@ const router = createRouter({
       path: "/login",
       name: "login",
       component: LoginView,
+      meta: { public: true },
+    },
+    {
+      path: "/forgot-password",
+      name: "forgot-password",
+      component: ForgotPasswordView,
+      meta: { public: true },
+    },
+    {
+      path: "/reset-password",
+      name: "reset-password",
+      component: ResetPasswordView,
       meta: { public: true },
     },
     {

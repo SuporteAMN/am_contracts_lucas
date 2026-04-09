@@ -24,3 +24,22 @@ export const changePasswordSchema = z.object({
       "A nova senha deve incluir letra maiúscula, número e caractere especial.",
     ),
 });
+
+export const requestPasswordResetSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .min(1, "O e-mail é obrigatório.")
+    .email("Informe um e-mail válido."),
+});
+
+export const resetPasswordSchema = z.object({
+  token: z.string().trim().min(1, "O token de recuperação é obrigatório."),
+  newPassword: z
+    .string()
+    .min(8, "A nova senha deve ter pelo menos 8 caracteres.")
+    .regex(
+      /^(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/,
+      "A nova senha deve incluir letra maiúscula, número e caractere especial.",
+    ),
+});
