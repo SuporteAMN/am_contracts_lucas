@@ -1,5 +1,7 @@
 # Sprint Corrente
 
+> Arquivo mantido apenas como historico. A priorizacao e o backlog vivos estao no Notion.
+
 ## Momento do produto
 
 O projeto está na fase pós-`v0.4.0`, com homologação funcional inicial concluída e foco atual em:

@@ -1,5 +1,7 @@
 # Plano Técnico de Implementação: Revamp de Aditivos
 
+> Arquivo historico de planejamento. Use como contexto de decisao, nao como plano corrente de execucao.
+
 ## Objetivo
 
 Este plano traduz a proposta de remodelagem dos aditivos para uma sequência executável de implementação no código.

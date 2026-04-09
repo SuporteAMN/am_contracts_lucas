@@ -6,7 +6,7 @@ flowchart LR
     Editor["Editor"]
     Viewer["Visualizador"]
 
-    subgraph Frontend["Frontend Container"]
+    subgraph Frontend["Frontend App (Vite outside Docker)"]
         Web["Vue 3 Web App"]
         Login["Login + Password Change"]
         Shell["Protected Shell"]

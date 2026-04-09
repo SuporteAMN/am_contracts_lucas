@@ -1,5 +1,7 @@
 # Architecture As-Is / To-Be
 
+> Arquivo historico. O retrato arquitetural corrente do projeto esta em `../architecture/system-architecture.md`.
+
 ## As-Is
 
 ### Repository and Runtime

@@ -1,8 +1,10 @@
 # Backend Conventions
 
-contracts-manager
+> Documento vivo de convencoes gerais do backend. Para detalhes por camada, complemente a leitura com `repository-design-guidelines.md` e `service-design-guidelines.md`.
 
-Este documento define as convenções arquiteturais e de implementação adotadas no backend do sistema **contracts-manager**.
+AMContracts
+
+Este documento define as convenções arquiteturais e de implementação adotadas no backend do sistema **AMContracts**.
 
 O objetivo é garantir:
 

@@ -4,7 +4,7 @@ Checklist rapido para subir o projeto em uma maquina nova com a configuracao atu
 
 Antes de editar arquivos de ambiente, consulte tambem:
 
-- `docs/configuration-guide.md`
+- `docs/getting-started/configuration-guide.md`
 
 ## 1. Clonar o repositorio
 

@@ -1,5 +1,7 @@
 # Schema-Alvo Proposto: Aditivos, Ajustes e Landmarks
 
+> Arquivo historico de modelagem-alvo. Consulte o schema Prisma atual e os documentos vivos de dominio antes de usar este material como referencia.
+
 ## Objetivo
 
 Este documento traduz a proposta conceitual de refatoração dos aditivos para um desenho técnico orientado ao `Prisma schema`, servindo como base para implementação.
