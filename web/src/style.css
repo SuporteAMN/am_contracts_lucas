@@ -654,6 +654,14 @@ a {
   gap: 1rem;
 }
 
+.shell__sidebar-note {
+  margin-top: auto;
+  padding-top: 1rem;
+  color: rgba(255, 255, 255, 0.54);
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
 .shell__nav-group {
   display: flex;
   flex-direction: column;
@@ -729,6 +737,7 @@ a {
 }
 
 .shell__content {
+  min-height: 100vh;
   padding: 1.6rem;
   display: flex;
   flex-direction: column;
@@ -781,40 +790,6 @@ a {
 .shell__profile small {
   display: block;
   color: rgba(18, 49, 87, 0.68);
-}
-
-.shell__footer {
-  margin-top: 1.5rem;
-  padding: 1rem 1.2rem;
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-  align-items: center;
-  border-radius: 22px;
-  border: 1px solid rgba(18, 49, 87, 0.08);
-  background: rgba(255, 255, 255, 0.56);
-}
-
-.shell__signature {
-  display: flex;
-  align-items: center;
-  gap: 0.85rem;
-}
-
-.shell__signature-logo {
-  height: 42px;
-  width: auto;
-  opacity: 0.98;
-}
-
-.shell__signature strong,
-.shell__signature span {
-  display: block;
-}
-
-.shell__signature span,
-.shell__footer small {
-  color: rgba(18, 49, 87, 0.62);
 }
 
 .dashboard-hero,
@@ -1807,8 +1782,7 @@ a {
   .shell__header,
   .module-item,
   .users-hero,
-  .users-table-header,
-  .shell__footer {
+  .users-table-header {
     flex-direction: column;
     align-items: start;
   }
@@ -1833,4 +1807,5 @@ a {
   .dashboard-hero {
     border-radius: 22px;
   }
+
 }

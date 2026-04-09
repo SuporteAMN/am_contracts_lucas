@@ -137,6 +137,7 @@ async function handleChangePassword() {
         </section>
       </nav>
 
+      <small class="shell__sidebar-note">© Adriano Medeiros - AdMirabilis Software</small>
     </aside>
 
     <main class="shell__content">
@@ -161,14 +162,6 @@ async function handleChangePassword() {
       </header>
 
       <slot />
-
-      <footer class="shell__footer">
-        <div class="shell__signature">
-          <strong>AMContracts</strong>
-        </div>
-
-        <small>© Adriano Medeiros - AdMirabilis Software</small>
-      </footer>
     </main>
   </div>
 </template>
