@@ -535,17 +535,6 @@ onMounted(() => {
 
 <template>
   <AppShell>
-    <section class="panel-card users-hero">
-      <div>
-        <p class="users-section-label">Administração de usuários</p>
-        <h4>Controle de acesso, papéis, status e política de senha</h4>
-        <span>
-          Gerencie os acessos do sistema com foco em governança, segurança e
-          continuidade operacional.
-        </span>
-      </div>
-    </section>
-
     <section v-if="!isAdmin" class="panel-card users-locked">
       <h4>Acesso restrito</h4>
       <span>

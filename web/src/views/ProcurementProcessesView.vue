@@ -14,6 +14,7 @@ import {
   labelForProcurementStatus,
   procurementModalityOptions,
   procurementStatusOptions,
+  statusPillClassForProcurement,
   toDateInput,
   toIsoDateStartOfDay,
 } from "../utils/domain";
@@ -751,17 +752,6 @@ onMounted(() => {
 
 <template>
   <AppShell>
-    <section class="panel-card module-hero">
-      <div>
-        <p class="users-section-label">Certames</p>
-        <h4>Gestão do ciclo do certame com fases e datas de referência</h4>
-        <span>
-          Cadastre, acompanhe e ajuste os processos de seleção que podem
-          originar os contratos da base institucional.
-        </span>
-      </div>
-    </section>
-
     <section class="users-layout" :class="{ 'users-layout--single': !isFormPanelOpen }">
       <article class="panel-card users-table-card">
         <div class="users-table-header">
@@ -878,7 +868,14 @@ onMounted(() => {
                   <strong>{{ process.number }}</strong>
                   <span>{{ process.title }}</span>
                 </td>
-                <td>{{ labelForProcurementStatus(process.status) }}</td>
+                <td>
+                  <span
+                    class="status-pill"
+                    :class="statusPillClassForProcurement(process.status)"
+                  >
+                    {{ labelForProcurementStatus(process.status) }}
+                  </span>
+                </td>
                 <td>{{ labelForProcurementModality(process.modality) }}</td>
                 <td>
                   <strong>Publicado: {{ formatDate(process.publishedAt) }}</strong>

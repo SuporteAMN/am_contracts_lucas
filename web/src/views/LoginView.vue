@@ -96,9 +96,6 @@ async function submit() {
             <span>Certames</span>
             <span>Serviços</span>
             <span>Parceiros</span>
-          <div class="auth-hero__signature">
-            <img src="/admirabilis_contracts_logo.png" alt="AdMirabilis Contracts" />
-          </div>
           </div>
         </div>
       </div>
@@ -152,7 +149,7 @@ async function submit() {
         </p>
 
         <button class="primary-button" type="submit" :disabled="isSubmitting">
-          {{ isSubmitting ? "Entrando..." : "Entrar no AdMirabilis Contracts" }}
+          {{ isSubmitting ? "Entrando..." : "Entrar" }}
         </button>
 
         <RouterLink class="auth-link-button" to="/forgot-password">

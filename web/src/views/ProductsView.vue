@@ -472,17 +472,6 @@ onMounted(() => {
 
 <template>
   <AppShell>
-    <section class="panel-card module-hero">
-      <div>
-        <p class="users-section-label">Serviços</p>
-        <h4>Catálogo operacional para saúde, seguro, benefícios e serviços de apoio</h4>
-        <span>
-          Mantenha os serviços organizados para compor contratos, aditivos e
-          vínculos operacionais com consistência ao longo do tempo.
-        </span>
-      </div>
-    </section>
-
     <section class="users-layout" :class="{ 'users-layout--single': !isFormPanelOpen }">
       <article class="panel-card users-table-card">
         <div class="users-table-header">

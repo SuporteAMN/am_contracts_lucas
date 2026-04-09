@@ -117,8 +117,8 @@ async function goBack() {
   <div class="password-layout">
     <div class="password-card">
       <div class="password-card__brand">
-        <img src="/logo-admirabilis.png" alt="AdMirabilis" />
-        <span>AdMirabilis Contracts</span>
+        <img src="/logo-amn.png" alt="AMN" />
+        <span>AMContracts</span>
       </div>
       <p class="password-card__eyebrow">Segurança da conta</p>
       <h1>

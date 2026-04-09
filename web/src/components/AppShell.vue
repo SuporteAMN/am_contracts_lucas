@@ -71,6 +71,23 @@ const visibleModuleGroups = computed(() =>
   moduleGroups.filter((group) => !group.adminOnly || canAccessAdminArea(auth.role)),
 );
 
+const currentModuleTitle = computed(() => {
+  const routeTitle =
+    typeof route.meta.title === "string" && route.meta.title.trim()
+      ? route.meta.title.trim()
+      : null;
+
+  if (routeTitle) {
+    return routeTitle;
+  }
+
+  const visibleItem = visibleModuleGroups.value
+    .flatMap((group) => group.items)
+    .find((item) => item.routeName === route.name);
+
+  return visibleItem?.label ?? "AMContracts";
+});
+
 async function handleLogout() {
   await auth.logout();
   await router.push("/login");
@@ -84,7 +101,7 @@ async function handleChangePassword() {
 <template>
   <div class="shell">
     <aside class="shell__sidebar">
-      <p class="brand-block__eyebrow">AMN | AdMirabilis Contracts</p>
+      <p class="brand-block__eyebrow">AMN | AMContracts</p>
 
       <div class="brand-block">
         <img class="brand-block__logo" src="/logo-amn.png" alt="AMN" />
@@ -125,7 +142,7 @@ async function handleChangePassword() {
     <main class="shell__content">
       <header class="shell__header">
         <div>
-          <h2 class="shell__headline">Sistema de Gestão de Contratos</h2>
+          <h2 class="shell__headline">{{ currentModuleTitle }}</h2>
         </div>
 
         <div class="shell__profile">
@@ -147,11 +164,7 @@ async function handleChangePassword() {
 
       <footer class="shell__footer">
         <div class="shell__signature">
-          <img
-            class="shell__signature-logo"
-            src="/admirabilis_contracts_logo.png"
-            alt="AdMirabilis Contracts"
-          />
+          <strong>AMContracts</strong>
         </div>
 
         <small>© Adriano Medeiros - AdMirabilis Software</small>

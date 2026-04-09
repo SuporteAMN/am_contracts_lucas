@@ -499,18 +499,6 @@ onMounted(() => {
 
 <template>
   <AppShell>
-    <section class="panel-card module-hero">
-      <div>
-        <p class="users-section-label">Parceiros</p>
-        <h4>Base institucional de entidades vinculadas à operação contratual</h4>
-        <span>
-          Organize operadoras, seguradoras, administradoras, corretores,
-          fornecedores e demais parceiros para uso consistente em contratos e
-          instrumentos relacionados.
-        </span>
-      </div>
-    </section>
-
     <section class="users-layout" :class="{ 'users-layout--single': !isFormPanelOpen }">
       <article class="panel-card users-table-card">
         <div class="users-table-header">

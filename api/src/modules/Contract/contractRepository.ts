@@ -16,11 +16,11 @@ type CreateContractData = {
   endDate: Date;
   currentValue?: number;
   status?: ContractStatus;
-  statusReason?: string;
+  statusReason?: string | null;
   autoRenewal?: boolean;
   paymentTerms?: string;
   scopeSummary?: string;
-  terminatedAt?: Date;
+  terminatedAt?: Date | null;
   procurementProcessId?: string;
   parentContractId?: string;
   notes?: string;
@@ -36,11 +36,11 @@ type UpdateContractData = {
   endDate?: Date;
   currentValue?: number;
   status?: ContractStatus;
-  statusReason?: string;
+  statusReason?: string | null;
   autoRenewal?: boolean;
   paymentTerms?: string;
   scopeSummary?: string;
-  terminatedAt?: Date;
+  terminatedAt?: Date | null;
   procurementProcessId?: string | null;
   parentContractId?: string | null;
   notes?: string;

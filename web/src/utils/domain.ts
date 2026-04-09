@@ -161,6 +161,33 @@ export function labelForContractStatus(value: string) {
   return labels[value] ?? value;
 }
 
+export function statusPillClassForContract(value: string) {
+  const classes: Record<string, string> = {
+    ATIVO: "status-pill--success",
+    SUSPENSO: "status-pill--warning",
+    ENCERRADO: "status-pill--neutral",
+    RESCINDIDO: "status-pill--danger",
+    ANULADO: "status-pill--danger-soft",
+  };
+
+  return classes[value] ?? "status-pill--neutral";
+}
+
+export function statusPillClassForProcurement(value: string) {
+  const classes: Record<string, string> = {
+    PLANNED: "status-pill--neutral",
+    PUBLISHED: "status-pill--info",
+    OPEN: "status-pill--success",
+    EVALUATION: "status-pill--warning",
+    AWARDED: "status-pill--accent",
+    APPROVED: "status-pill--success-strong",
+    CANCELLED: "status-pill--danger",
+    CLOSED: "status-pill--slate",
+  };
+
+  return classes[value] ?? "status-pill--neutral";
+}
+
 export function labelForContractPartyRole(value: string) {
   const labels: Record<string, string> = {
     CONTRATANTE: "Contratante",

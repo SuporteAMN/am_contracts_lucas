@@ -548,17 +548,6 @@ onMounted(loadAuditLogs);
 
 <template>
   <AppShell>
-    <section class="panel-card module-hero">
-      <div>
-        <p class="users-section-label">Auditoria</p>
-        <h4>Rastreabilidade de eventos administrativos e operacionais</h4>
-        <span>
-          Consulte os principais eventos registrados no sistema para apoiar
-          governança, suporte e análise de ocorrências.
-        </span>
-      </div>
-    </section>
-
     <section v-if="!isAdmin" class="panel-card users-locked">
       <h4>Acesso restrito</h4>
       <span>A auditoria está disponível apenas para administradores.</span>
@@ -698,23 +687,31 @@ onMounted(loadAuditLogs);
               </thead>
               <tbody>
                 <tr v-for="log in paginatedAuditLogs" :key="log.id">
-                  <td>
+                  <td class="audit-table__event">
                     <strong>{{ labelForAction(log.action) }}</strong>
                     <span>{{ log.description || "Evento sem descrição complementar" }}</span>
                   </td>
-                  <td>
+                  <td class="audit-table__entity">
                     <strong>{{ extractAuditEntityLabel(log) }}</strong>
                     <span>{{ extractAuditEntitySecondaryInfo(log) }}</span>
                   </td>
-                  <td>
+                  <td class="audit-table__user">
                     <strong>{{ log.user.name || log.user.email }}</strong>
                     <span>{{ log.user.email }} • {{ labelForUserRole(log.user.role) }}</span>
                   </td>
-                  <td>{{ formatDateTime(log.timestamp) }}</td>
-                  <td class="users-actions">
-                    <button class="table-action" type="button" @click="openLogDetails(log.id)">
-                      Detalhes
-                    </button>
+                  <td class="audit-table__when">
+                    <strong>{{ formatDateTime(log.timestamp) }}</strong>
+                  </td>
+                  <td class="audit-table__actions">
+                    <div class="users-actions">
+                      <button
+                        class="table-action audit-table__details-button"
+                        type="button"
+                        @click="openLogDetails(log.id)"
+                      >
+                        Detalhes
+                      </button>
+                    </div>
                   </td>
                 </tr>
               </tbody>

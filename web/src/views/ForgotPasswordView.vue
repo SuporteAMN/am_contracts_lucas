@@ -85,9 +85,6 @@ async function submit() {
             <span>Certames</span>
             <span>Serviços</span>
             <span>Parceiros</span>
-            <div class="auth-hero__signature">
-              <img src="/admirabilis_contracts_logo.png" alt="AdMirabilis Contracts" />
-            </div>
           </div>
         </div>
       </div>
