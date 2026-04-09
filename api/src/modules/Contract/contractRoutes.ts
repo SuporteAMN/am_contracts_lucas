@@ -2,7 +2,7 @@ import { Router } from "express";
 import { contractController } from "./contractController.js";
 import { authMiddleware } from "../../middlewares/authMiddleware.js";
 import { artifactRateLimit } from "../../middlewares/artifactRateLimit.js";
-import { requireRole } from "../../middlewares/requireRole.js";
+import { DOMAIN_OPERATOR_ROLES, requireRole } from "../../middlewares/requireRole.js";
 import { requireUpToDatePassword } from "../../middlewares/requireUpToDatePassword.js";
 import contractPartyRoutes from "../ContractParty/contractPartyRoutes.js";
 import contractProductRoutes from "../ContractProduct/contractProductRoutes.js";
@@ -15,7 +15,7 @@ const contractRoutes = Router();
 contractRoutes.use(authMiddleware);
 contractRoutes.use(requireUpToDatePassword);
 
-contractRoutes.post("/", requireRole("EDITOR"), contractController.create);
+contractRoutes.post("/", requireRole(...DOMAIN_OPERATOR_ROLES), contractController.create);
 
 contractRoutes.get(
   "/",
@@ -25,7 +25,7 @@ contractRoutes.get(
 
 contractRoutes.get(
   "/suggest-number",
-  requireRole("EDITOR"),
+  requireRole(...DOMAIN_OPERATOR_ROLES),
   contractController.suggestNumber,
 );
 
@@ -42,7 +42,7 @@ contractRoutes.get(
   contractController.findById,
 );
 
-contractRoutes.put("/:id", requireRole("EDITOR"), contractController.update);
+contractRoutes.put("/:id", requireRole(...DOMAIN_OPERATOR_ROLES), contractController.update);
 
 // Rotas para ContractParty, aninhadas dentro de Contract
 contractRoutes.use("/:id/parties", contractPartyRoutes);

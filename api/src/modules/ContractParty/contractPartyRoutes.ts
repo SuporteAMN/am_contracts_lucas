@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { contractPartyController } from "./contractPartyController.js";
 import { authMiddleware } from "../../middlewares/authMiddleware.js";
-import { requireRole } from "../../middlewares/requireRole.js";
+import { DOMAIN_OPERATOR_ROLES, requireRole } from "../../middlewares/requireRole.js";
 import { requireUpToDatePassword } from "../../middlewares/requireUpToDatePassword.js";
 
 // Atenção: as rotas para ContractParty são chamadas a partir de contractRoutes.ts, ou seja,
@@ -14,7 +14,7 @@ const contractPartyRoutes = Router({ mergeParams: true });
 contractPartyRoutes.use(authMiddleware);
 contractPartyRoutes.use(requireUpToDatePassword);
 
-contractPartyRoutes.post("/", requireRole("EDITOR"), contractPartyController.create);
+contractPartyRoutes.post("/", requireRole(...DOMAIN_OPERATOR_ROLES), contractPartyController.create);
 
 contractPartyRoutes.get(
   "/",
@@ -24,13 +24,13 @@ contractPartyRoutes.get(
 
 contractPartyRoutes.patch(
   "/:partyId",
-  requireRole("EDITOR"),
+  requireRole(...DOMAIN_OPERATOR_ROLES),
   contractPartyController.update,
 );
 
 contractPartyRoutes.delete(
   "/:partyId",
-  requireRole("EDITOR"),
+  requireRole(...DOMAIN_OPERATOR_ROLES),
   contractPartyController.delete,
 );
 

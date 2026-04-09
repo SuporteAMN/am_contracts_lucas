@@ -2,7 +2,7 @@ import { Router } from "express";
 import multer from "multer";
 import { authMiddleware } from "../../middlewares/authMiddleware.js";
 import { artifactRateLimit } from "../../middlewares/artifactRateLimit.js";
-import { requireRole } from "../../middlewares/requireRole.js";
+import { DOMAIN_OPERATOR_ROLES, requireRole } from "../../middlewares/requireRole.js";
 import { requireUpToDatePassword } from "../../middlewares/requireUpToDatePassword.js";
 import { documentController } from "./documentController.js";
 import { documentUploadMiddleware } from "./documentUpload.js";
@@ -32,7 +32,7 @@ function singleDocumentUpload(req: any, res: any, next: any) {
 documentRoutes.use(authMiddleware);
 documentRoutes.use(requireUpToDatePassword);
 
-documentRoutes.post("/", requireRole("EDITOR"), singleDocumentUpload, (req, res) => {
+documentRoutes.post("/", requireRole(...DOMAIN_OPERATOR_ROLES), singleDocumentUpload, (req, res) => {
   if ("amendmentId" in req.params) {
     return documentController.createForAmendment(req, res);
   }
@@ -66,7 +66,7 @@ documentRoutes.get("/:documentId/file", requireRole("ADMIN", "EDITOR", "VIEWER")
   }),
 );
 
-documentRoutes.patch("/:documentId/archive", requireRole("EDITOR"), (req, res) => {
+documentRoutes.patch("/:documentId/archive", requireRole(...DOMAIN_OPERATOR_ROLES), (req, res) => {
   if ("amendmentId" in req.params) {
     return documentController.archiveForAmendment(req, res);
   }
@@ -74,7 +74,7 @@ documentRoutes.patch("/:documentId/archive", requireRole("EDITOR"), (req, res) =
   return documentController.archiveForContract(req, res);
 });
 
-documentRoutes.patch("/:documentId/delete", requireRole("EDITOR"), (req, res) => {
+documentRoutes.patch("/:documentId/delete", requireRole(...DOMAIN_OPERATOR_ROLES), (req, res) => {
   if ("amendmentId" in req.params) {
     return documentController.deleteForAmendment(req, res);
   }
@@ -82,7 +82,7 @@ documentRoutes.patch("/:documentId/delete", requireRole("EDITOR"), (req, res) =>
   return documentController.deleteForContract(req, res);
 });
 
-documentRoutes.post("/:documentId/replace", requireRole("EDITOR"), singleDocumentUpload, (req, res) => {
+documentRoutes.post("/:documentId/replace", requireRole(...DOMAIN_OPERATOR_ROLES), singleDocumentUpload, (req, res) => {
   if ("amendmentId" in req.params) {
     return documentController.replaceForAmendment(req, res);
   }

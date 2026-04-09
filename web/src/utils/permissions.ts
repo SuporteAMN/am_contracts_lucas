@@ -9,7 +9,7 @@ export function canAccessAdminArea(role: AppRole) {
 }
 
 export function canOperateDomain(role: AppRole) {
-  return role === "EDITOR";
+  return role === "ADMIN" || role === "EDITOR";
 }
 
 export function canViewDomain(role: AppRole) {

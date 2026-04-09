@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { contractAmendmentController } from "./contractAmendmentController.js";
 import { authMiddleware } from "../../middlewares/authMiddleware.js";
-import { requireRole } from "../../middlewares/requireRole.js";
+import { DOMAIN_OPERATOR_ROLES, requireRole } from "../../middlewares/requireRole.js";
 import { requireUpToDatePassword } from "../../middlewares/requireUpToDatePassword.js";
 import documentRoutes from "../Document/documentRoutes.js";
 
@@ -12,7 +12,7 @@ contractAmendmentRoutes.use(requireUpToDatePassword);
 
 contractAmendmentRoutes.post(
   "/",
-  requireRole("EDITOR"),
+  requireRole(...DOMAIN_OPERATOR_ROLES),
   contractAmendmentController.create,
 );
 
@@ -30,7 +30,7 @@ contractAmendmentRoutes.get(
 
 contractAmendmentRoutes.put(
   "/:amendmentId",
-  requireRole("EDITOR"),
+  requireRole(...DOMAIN_OPERATOR_ROLES),
   contractAmendmentController.update,
 );
 
