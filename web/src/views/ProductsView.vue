@@ -660,6 +660,7 @@ onMounted(() => {
             <select
               v-model="draft.category"
               class="select-field"
+              required
               :disabled="!canEdit || identityLocked"
             >
               <option
@@ -763,7 +764,7 @@ onMounted(() => {
     >
       <label class="field">
         <span>Categoria</span>
-        <select v-model="categoryChangeDraft" class="select-field">
+        <select v-model="categoryChangeDraft" class="select-field" required>
           <option
             v-for="category in productCategoryOptions"
             :key="category"

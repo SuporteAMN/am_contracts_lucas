@@ -300,7 +300,15 @@ test("procurement process lifecycle and contract linkage rules", async (t) => {
       entityId: processId,
       entityType: AuditEntityType.PROCUREMENT_PROCESS,
     },
+    orderBy: {
+      timestamp: "asc",
+    },
   });
 
   assert.ok(auditEntries.length >= 2);
+  assert.equal((auditEntries[0]?.changes as { number?: string } | null)?.number, processNumber);
+  assert.equal(
+    (auditEntries[auditEntries.length - 1]?.changes as { number?: string } | null)?.number,
+    processNumber,
+  );
 });

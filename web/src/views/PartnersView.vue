@@ -732,6 +732,7 @@ onMounted(() => {
             <select
               v-model="draft.type"
               class="select-field"
+              required
               :disabled="!canEdit || identityLocked"
             >
               <option v-for="type in partnerTypeOptions" :key="type" :value="type">
@@ -854,7 +855,7 @@ onMounted(() => {
   >
     <label class="field">
       <span>Novo tipo</span>
-      <select v-model="typeChangeDraft" class="select-field">
+      <select v-model="typeChangeDraft" class="select-field" required>
         <option v-for="type in partnerTypeOptions" :key="type" :value="type">
           {{ labelForPartnerType(type) }}
         </option>

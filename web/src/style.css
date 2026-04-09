@@ -306,6 +306,14 @@ a {
   font-weight: 600;
 }
 
+.field:has(input[required], select[required], textarea[required]) > span::after,
+.field:has(input[required], select[required], textarea[required])
+  .field-label-with-action
+  > span::after {
+  content: " *";
+  color: #b42318;
+}
+
 .field input {
   width: 100%;
   border: 1px solid rgba(18, 49, 87, 0.16);
@@ -330,11 +338,24 @@ a {
   position: absolute;
   top: 50%;
   right: 0.6rem;
+  min-width: 4.6rem;
+  padding: 0.35rem 0.5rem;
   transform: translateY(-50%);
   border: 0;
-  background: transparent;
+  border-radius: 999px;
+  background: rgba(18, 49, 87, 0.08);
   color: var(--navy-700);
   font-weight: 700;
+  white-space: nowrap;
+}
+
+.password-toggle:hover {
+  background: rgba(18, 49, 87, 0.14);
+}
+
+.password-toggle:focus-visible {
+  outline: 2px solid rgba(95, 147, 203, 0.45);
+  outline-offset: 2px;
 }
 
 .field textarea {
@@ -1310,6 +1331,13 @@ a {
   display: flex;
   gap: 0.8rem;
   flex-wrap: wrap;
+}
+
+.field-label-with-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
 }
 
 .inline-action-bar {

@@ -263,6 +263,9 @@ export const procurementProcessService = {
           ? "Status do certame alterado"
           : "Certame atualizado",
       changes: {
+        number: process.number,
+        title: process.title,
+        modality: process.modality,
         previousStatus: existingProcess.status,
         nextStatus: process.status,
         updatedFields: Object.keys(data),

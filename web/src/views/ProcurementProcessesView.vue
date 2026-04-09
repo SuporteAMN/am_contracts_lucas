@@ -1002,6 +1002,7 @@ onMounted(() => {
             <select
               v-model="draft.modality"
               class="select-field"
+              required
               :disabled="!canEditNumberAndModality"
             >
               <option
@@ -1016,7 +1017,7 @@ onMounted(() => {
 
           <label class="field">
             <span>Status</span>
-            <select v-model="draft.status" class="select-field" :disabled="!canEdit" @change="validateStatusDates">
+            <select v-model="draft.status" class="select-field" required :disabled="!canEdit" @change="validateStatusDates">
               <option v-for="status in availableStatusOptions" :key="status" :value="status">
                 {{ labelForProcurementStatus(status) }}
               </option>
@@ -1145,7 +1146,7 @@ onMounted(() => {
               ? "Data de abertura"
               : "Data de aprovação" }}
         </span>
-        <input v-model="transitionModal.date" type="date" />
+        <input v-model="transitionModal.date" type="date" required />
       </label>
       <p v-if="transitionModal.error" class="feedback feedback--error">
         {{ transitionModal.error }}

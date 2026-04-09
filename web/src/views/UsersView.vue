@@ -846,7 +846,7 @@ onMounted(() => {
 
             <label class="field">
               <span>Papel</span>
-              <select v-model="draft.role" class="select-field">
+              <select v-model="draft.role" class="select-field" required>
                 <option v-for="role in roleOptions" :key="role" :value="role">
                   {{ formatRole(role) }}
                 </option>
@@ -1003,7 +1003,7 @@ onMounted(() => {
     </p>
     <label class="field">
       <span>Novo perfil</span>
-      <select v-model="roleChangeDraft" class="select-field">
+      <select v-model="roleChangeDraft" class="select-field" required>
         <option v-for="role in roleOptions" :key="role" :value="role">
           {{ formatRole(role) }}
         </option>
