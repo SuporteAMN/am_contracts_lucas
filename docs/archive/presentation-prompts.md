@@ -1,5 +1,7 @@
 # Prompts para Apresentações no Manus
 
+> Arquivo utilitario e historico. Nao faz parte da documentacao operacional principal do projeto.
+
 Os prompts abaixo já estão formatados para uso direto no Manus, com instruções objetivas sobre público, tom, estrutura, estilo visual e resultado esperado.
 
 ## 1. Prompt Manus: apresentação do sistema para usuários da fase de teste de homologação

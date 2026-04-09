@@ -1,5 +1,7 @@
 # Repository Design Guidelines
 
+> Documento complementar ao guia `backend-conventions.md`, focado apenas na camada de persistencia.
+
 Projeto: AMContracts  
 Escopo: Backend
 

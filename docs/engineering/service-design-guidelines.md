@@ -1,5 +1,7 @@
 # Service Design Guidelines
 
+> Documento complementar ao guia `backend-conventions.md`, focado apenas na camada de servicos e regras de dominio.
+
 Projeto: AMContracts  
 Escopo: Backend
 

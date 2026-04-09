@@ -54,6 +54,24 @@ Se voce quer entender o estado atual do projeto sem ler tudo, use esta ordem:
 4. `architecture/document-storage-architecture.md`
 5. `domain/contract-domain-model.md`
 
+## Fonte principal por tema
+
+- arquitetura do sistema: `architecture/system-architecture.md`
+- configuracao e arquivos `.env`: `getting-started/configuration-guide.md`
+- setup rapido de maquina nova: `../SETUP-NOVA-MAQUINA.md`
+- dominio contratual: `domain/contract-domain-model.md`
+- armazenamento de documentos: `architecture/document-storage-architecture.md`
+- convencoes gerais de backend: `engineering/backend-conventions.md`
+- detalhes de repositories: `engineering/repository-design-guidelines.md`
+- detalhes de services: `engineering/service-design-guidelines.md`
+- backlog e planejamento corrente: Notion
+
+## Politica editorial
+
+- documentos em `architecture`, `domain`, `engineering`, `getting-started` e `reviews` devem refletir o estado atual do projeto
+- documentos em `archive` existem como historico de decisao, proposta ou plano antigo
+- quando houver divergencia entre um documento vivo e um arquivo em `archive`, prevalece o documento vivo
+
 ## Observacoes
 
 - `archive/current-sprint.md` foi mantido apenas como historico; o backlog vivo esta no Notion.

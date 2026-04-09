@@ -1,5 +1,7 @@
 # Frontend Brand Guidelines
 
+> Arquivo historico. Este material pode divergir do direcionamento atual de branding para `AMContracts` e nao deve ser tratado como fonte final.
+
 ## Direcao Geral
 
 O frontend do sistema adota o nome **AdMirabilis Contracts**.

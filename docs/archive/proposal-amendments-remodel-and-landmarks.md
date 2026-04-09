@@ -1,5 +1,7 @@
 # Proposta Técnica: Reformulação de Aditivos e Landmarks Contratuais
 
+> Arquivo historico de proposta. As decisoes efetivamente adotadas devem ser verificadas nos documentos vivos de arquitetura e dominio.
+
 ## 1. Objetivo
 
 Este documento propõe a reformulação estrutural do módulo de aditivos, partindo da seguinte premissa:

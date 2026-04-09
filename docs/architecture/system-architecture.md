@@ -1,5 +1,7 @@
 # System Architecture
 
+> Documento vivo de referencia para a arquitetura atual do projeto. Se houver divergencia com arquivos em `docs/archive/`, este documento prevalece.
+
 ## Purpose
 
 `AMContracts` is a web system for internal contract governance, with an
