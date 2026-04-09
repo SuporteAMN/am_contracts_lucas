@@ -2,7 +2,7 @@
 
 ## Purpose
 
-`contracts-manager` is a web system for internal contract governance, with an
+`AMContracts` is a web system for internal contract governance, with an
 initial focus on health plan contracts, insurance contracts, tripartite
 relationships, term control, change traceability, and document management.
 
@@ -19,7 +19,7 @@ The repository currently contains:
 The system follows a monorepo architecture with:
 
 - a modular backend API
-- a Vue 3 frontend container
+- a Vue 3 frontend application running outside Docker during local and homologation usage
 - shared project documentation and planning assets
 
 The backend responsibilities are layered as:
@@ -79,7 +79,7 @@ Local infrastructure is intentionally simple:
 
 - PostgreSQL 16 via Docker Compose
 - MinIO via Docker Compose for document binaries
-- API process started independently in `api/`
+- API container started via Docker Compose
 - frontend process started independently in `web/`
 
 ## Architectural Decisions Already Visible

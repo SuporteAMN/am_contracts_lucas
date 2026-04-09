@@ -45,7 +45,7 @@ Revise principalmente:
 
 Antes de editar qualquer arquivo de ambiente, consulte:
 
-- `docs/configuration-guide.md`
+- `docs/getting-started/configuration-guide.md`
 
 ## Subir com Docker
 
@@ -175,11 +175,11 @@ Bucket esperado:
 
 ## Documentacao adicional
 
-- `docs/configuration-guide.md`
-- `docs/system-architecture.md`
-- `docs/document-storage-architecture.md`
-- `docs/contract-domain-model.md`
-- `docs/current-sprint.md`
+- `docs/README.md`
+- `docs/getting-started/configuration-guide.md`
+- `docs/architecture/system-architecture.md`
+- `docs/architecture/document-storage-architecture.md`
+- `docs/domain/contract-domain-model.md`
 - `SETUP-NOVA-MAQUINA.md`
 
 ## Observacoes

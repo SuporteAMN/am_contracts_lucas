@@ -1,13 +1,13 @@
 # Service Design Guidelines
 
-Projeto: contracts-manager  
+Projeto: AMContracts  
 Escopo: Backend
 
 ---
 
 # 1. Objetivo
 
-Este documento define as diretrizes arquiteturais para a implementação da camada **Service** no backend do sistema **contracts-manager**.
+Este documento define as diretrizes arquiteturais para a implementação da camada **Service** no backend do sistema **AMContracts**.
 
 A camada Service representa o núcleo da lógica de domínio do sistema, sendo responsável por implementar regras de negócio e garantir a integridade do modelo de domínio.
 

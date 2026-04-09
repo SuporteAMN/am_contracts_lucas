@@ -1,13 +1,13 @@
 # Repository Design Guidelines
 
-Projeto: contracts-manager  
+Projeto: AMContracts  
 Escopo: Backend
 
 ---
 
 # 1. Objetivo
 
-Este documento define as diretrizes para a implementação da camada **Repository** no backend do sistema **contracts-manager**.
+Este documento define as diretrizes para a implementação da camada **Repository** no backend do sistema **AMContracts**.
 
 A camada Repository é responsável por encapsular o acesso à base de dados, garantindo:
 
