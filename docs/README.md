@@ -6,6 +6,8 @@ Esta pasta foi reorganizada para separar documentacao viva, revisoes e material 
 
 - `getting-started/configuration-guide.md`
   Guia principal de configuracao, relacao entre arquivos `.env`, primeira carga e operacao local
+- `getting-started/configuration-consistency-matrix.md`
+  Matriz rapida para validar quais valores precisam bater entre arquivos e servicos
 - `../README.md`
   Visao geral do projeto e fluxo rapido de subida com Docker
 - `../SETUP-NOVA-MAQUINA.md`
@@ -50,14 +52,16 @@ Se voce quer entender o estado atual do projeto sem ler tudo, use esta ordem:
 
 1. `../README.md`
 2. `getting-started/configuration-guide.md`
-3. `architecture/system-architecture.md`
-4. `architecture/document-storage-architecture.md`
-5. `domain/contract-domain-model.md`
+3. `getting-started/configuration-consistency-matrix.md`
+4. `architecture/system-architecture.md`
+5. `architecture/document-storage-architecture.md`
+6. `domain/contract-domain-model.md`
 
 ## Fonte principal por tema
 
 - arquitetura do sistema: `architecture/system-architecture.md`
 - configuracao e arquivos `.env`: `getting-started/configuration-guide.md`
+- matriz de consistencia de configuracao: `getting-started/configuration-consistency-matrix.md`
 - setup rapido de maquina nova: `../SETUP-NOVA-MAQUINA.md`
 - dominio contratual: `domain/contract-domain-model.md`
 - armazenamento de documentos: `architecture/document-storage-architecture.md`

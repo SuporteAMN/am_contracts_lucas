@@ -59,6 +59,7 @@ Regras importantes para SMTP:
 Antes de editar qualquer arquivo de ambiente, consulte:
 
 - `docs/getting-started/configuration-guide.md`
+- `docs/getting-started/configuration-consistency-matrix.md`
 
 ## Instalar dependencias locais
 
@@ -259,6 +260,7 @@ Bucket esperado:
 
 - `docs/README.md`
 - `docs/getting-started/configuration-guide.md`
+- `docs/getting-started/configuration-consistency-matrix.md`
 - `docs/architecture/system-architecture.md`
 - `docs/architecture/document-storage-architecture.md`
 - `docs/domain/contract-domain-model.md`
