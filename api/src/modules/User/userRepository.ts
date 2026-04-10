@@ -41,6 +41,12 @@ type CreateRefreshTokenData = {
   expiresAt: Date;
 };
 
+type CreatePasswordResetTokenData = {
+  userId: string;
+  tokenHash: string;
+  expiresAt: Date;
+};
+
 export const userRepository = {
   async findAll() {
     return prisma.user.findMany({
@@ -124,6 +130,47 @@ export const userRepository = {
         userId: data.userId,
         tokenHash: data.tokenHash,
         expiresAt: data.expiresAt,
+      },
+    });
+  },
+
+  async createPasswordResetToken(data: CreatePasswordResetTokenData) {
+    return prisma.passwordResetToken.create({
+      data: {
+        userId: data.userId,
+        tokenHash: data.tokenHash,
+        expiresAt: data.expiresAt,
+      },
+    });
+  },
+
+  async findPasswordResetTokenByHash(tokenHash: string) {
+    return prisma.passwordResetToken.findUnique({
+      where: { tokenHash },
+      include: {
+        user: true,
+      },
+    });
+  },
+
+  async revokeAllPasswordResetTokensByUserId(userId: string) {
+    return prisma.passwordResetToken.updateMany({
+      where: {
+        userId,
+        revokedAt: null,
+        usedAt: null,
+      },
+      data: {
+        revokedAt: new Date(),
+      },
+    });
+  },
+
+  async markPasswordResetTokenAsUsed(id: string) {
+    return prisma.passwordResetToken.update({
+      where: { id },
+      data: {
+        usedAt: new Date(),
       },
     });
   },

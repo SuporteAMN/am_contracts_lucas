@@ -42,6 +42,13 @@ Revise principalmente:
 
 - `JWT_SECRET`
 - `SEED_ADMIN_PASSWORD`
+- `FRONTEND_BASE_URL`
+- `SMTP_HOST`
+- `SMTP_PORT`
+- `SMTP_USER`
+- `SMTP_PASSWORD`
+
+As configuracoes de e-mail da recuperacao de senha, quando a API roda em Docker, devem ser preenchidas no `.env.docker`.
 
 Antes de editar qualquer arquivo de ambiente, consulte:
 
@@ -161,6 +168,27 @@ npm test
 ```
 
 Os testes usam banco isolado definido por `api/.env.test`.
+
+## Recuperacao de senha por e-mail
+
+O backend suporta recuperacao de senha com link enviado por e-mail.
+
+No ambiente Docker atual, configure essas variaveis em `.env.docker`:
+
+- `FRONTEND_BASE_URL`
+- `MAIL_FROM`
+- `SMTP_HOST`
+- `SMTP_PORT`
+- `SMTP_SECURE`
+- `SMTP_USER`
+- `SMTP_PASSWORD`
+- `PASSWORD_RESET_TTL_MINUTES`
+
+Se a API estiver rodando fora do Docker, as mesmas variaveis devem ser definidas em `api/.env`.
+
+O link enviado aponta para o frontend em `FRONTEND_BASE_URL` e a redefinicao e concluida pela tela publica `/reset-password`.
+
+Se o ambiente de homologacao estiver sem SMTP configurado, a API devolve o link de redefinicao na propria resposta para uso manual.
 
 ## MinIO
 

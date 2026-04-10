@@ -2,7 +2,7 @@ import { Router } from "express";
 
 import { contractProductController } from "./contractProductController.js";
 import { authMiddleware } from "../../middlewares/authMiddleware.js";
-import { requireRole } from "../../middlewares/requireRole.js";
+import { DOMAIN_OPERATOR_ROLES, requireRole } from "../../middlewares/requireRole.js";
 import { requireUpToDatePassword } from "../../middlewares/requireUpToDatePassword.js";
 
 // Usamos mergeParams para acessar os parâmetros da rota pai (contractId)
@@ -16,7 +16,7 @@ contractProductRoutes.use(requireUpToDatePassword);
 
 contractProductRoutes.post(
   "/",
-  requireRole("EDITOR"),
+  requireRole(...DOMAIN_OPERATOR_ROLES),
   contractProductController.create,
 );
 
@@ -28,7 +28,7 @@ contractProductRoutes.get(
 
 contractProductRoutes.delete(
   "/:productId",
-  requireRole("EDITOR"),
+  requireRole(...DOMAIN_OPERATOR_ROLES),
   contractProductController.delete,
 );
 

@@ -472,17 +472,6 @@ onMounted(() => {
 
 <template>
   <AppShell>
-    <section class="panel-card module-hero">
-      <div>
-        <p class="users-section-label">Serviços</p>
-        <h4>Catálogo operacional para saúde, seguro, benefícios e serviços de apoio</h4>
-        <span>
-          Mantenha os serviços organizados para compor contratos, aditivos e
-          vínculos operacionais com consistência ao longo do tempo.
-        </span>
-      </div>
-    </section>
-
     <section class="users-layout" :class="{ 'users-layout--single': !isFormPanelOpen }">
       <article class="panel-card users-table-card">
         <div class="users-table-header">
@@ -553,12 +542,12 @@ onMounted(() => {
                 <th><button class="table-sort-button" :class="{ 'table-sort-button--active': sortState.key === 'category' }" type="button" @click="toggleSort('category')">{{ sortLabel("category", "Categoria") }}</button></th>
                 <th><button class="table-sort-button" :class="{ 'table-sort-button--active': sortState.key === 'status' }" type="button" @click="toggleSort('status')">{{ sortLabel("status", "Status") }}</button></th>
                 <th><button class="table-sort-button" :class="{ 'table-sort-button--active': sortState.key === 'updatedAt' }" type="button" @click="toggleSort('updatedAt')">{{ sortLabel("updatedAt", "Atualizado") }}</button></th>
-                <th>Ações</th>
+                <th class="table-actions-header">Ações</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="product in filteredProducts" :key="product.id">
-                <td>
+                <td class="table-stack-cell">
                   <strong>{{ product.name }}</strong>
                   <span>{{ product.notes || "Sem observações adicionais" }}</span>
                 </td>
@@ -573,7 +562,7 @@ onMounted(() => {
                   </button>
                   <span v-else>{{ labelForProductCategory(product.category) }}</span>
                 </td>
-                <td>
+                <td class="table-status-cell">
                   <button
                     v-if="canEdit"
                     class="status-pill status-pill--button"
@@ -591,16 +580,18 @@ onMounted(() => {
                     {{ product.active ? "Ativo" : "Inativo" }}
                   </span>
                 </td>
-                <td>{{ formatDateTime(product.updatedAt) }}</td>
-                <td class="users-actions">
-                  <button
-                    v-if="canEdit"
-                    class="table-action"
-                    type="button"
-                    @click="editService(product)"
-                  >
-                    Editar
-                  </button>
+                <td class="table-date-cell">{{ formatDateTime(product.updatedAt) }}</td>
+                <td class="table-actions-cell">
+                  <div class="users-actions">
+                    <button
+                      v-if="canEdit"
+                      class="table-action"
+                      type="button"
+                      @click="editService(product)"
+                    >
+                      Editar
+                    </button>
+                  </div>
                 </td>
               </tr>
             </tbody>
@@ -660,6 +651,7 @@ onMounted(() => {
             <select
               v-model="draft.category"
               class="select-field"
+              required
               :disabled="!canEdit || identityLocked"
             >
               <option
@@ -763,7 +755,7 @@ onMounted(() => {
     >
       <label class="field">
         <span>Categoria</span>
-        <select v-model="categoryChangeDraft" class="select-field">
+        <select v-model="categoryChangeDraft" class="select-field" required>
           <option
             v-for="category in productCategoryOptions"
             :key="category"

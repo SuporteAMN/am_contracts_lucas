@@ -1,7 +1,12 @@
 import { Request, Response } from "express";
 import { ZodError } from "zod";
 import { userService } from "../User/userService.js";
-import { changePasswordSchema, loginSchema } from "./authSchemas.js";
+import {
+  changePasswordSchema,
+  loginSchema,
+  requestPasswordResetSchema,
+  resetPasswordSchema,
+} from "./authSchemas.js";
 import { formatZodError } from "../../utils/formatZodError.js";
 import { handleServiceError } from "../../utils/handleServiceError.js";
 import { isPasswordExpired } from "../../utils/passwordPolicy.js";
@@ -23,6 +28,9 @@ const authErrorMap = {
   "A nova senha deve ser diferente da senha imediatamente anterior.": 409,
   "A senha deve ter pelo menos 8 caracteres e incluir letra maiúscula, número e caractere especial.":
     400,
+  "Token de recuperação inválido.": 401,
+  "Token de recuperação expirado.": 401,
+  "Serviço de e-mail não configurado.": 503,
 };
 
 export const authController = {
@@ -153,6 +161,44 @@ export const authController = {
         mustChangePassword: session.mustChangePassword,
         passwordExpired: session.passwordExpired,
       });
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({
+          message: "Erro de validação",
+          errors: formatZodError(error),
+        });
+      }
+
+      const { statusCode, body } = handleServiceError(error, authErrorMap, 500);
+      return res.status(statusCode).json(body);
+    }
+  },
+
+  async requestPasswordReset(req: Request, res: Response) {
+    try {
+      const { email } = requestPasswordResetSchema.parse(req.body);
+      const result = await userService.requestPasswordReset(email);
+
+      return res.status(200).json(result);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({
+          message: "Erro de validação",
+          errors: formatZodError(error),
+        });
+      }
+
+      const { statusCode, body } = handleServiceError(error, authErrorMap, 500);
+      return res.status(statusCode).json(body);
+    }
+  },
+
+  async resetPassword(req: Request, res: Response) {
+    try {
+      const { token, newPassword } = resetPasswordSchema.parse(req.body);
+      const result = await userService.resetPasswordWithToken(token, newPassword);
+
+      return res.status(200).json(result);
     } catch (error) {
       if (error instanceof ZodError) {
         return res.status(400).json({

@@ -6,6 +6,8 @@ import { authRateLimit } from "../../middlewares/authRateLimit.js";
 const authRoutes = Router();
 
 authRoutes.post("/login", authRateLimit, authController.login);
+authRoutes.post("/request-password-reset", authRateLimit, authController.requestPasswordReset);
+authRoutes.post("/reset-password", authRateLimit, authController.resetPassword);
 authRoutes.post("/refresh", authRateLimit, authController.refresh);
 authRoutes.post("/logout", authRateLimit, authController.logout);
 // Password recovery must remain available even when business routes are blocked.

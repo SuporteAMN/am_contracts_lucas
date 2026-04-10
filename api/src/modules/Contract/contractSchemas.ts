@@ -80,11 +80,12 @@ export const updateContractSchema = z.object({
 
   status: z.nativeEnum(ContractStatus).optional(),
 
-  statusReason: z.string().trim().optional(),
+  statusReason: z.string().trim().nullable().optional(),
 
   terminatedAt: z
     .string()
     .datetime({ message: "A data de encerramento deve ser uma data ISO válida." })
+    .nullable()
     .optional(),
 
   procurementProcessId: z.string().trim().min(1).optional(),

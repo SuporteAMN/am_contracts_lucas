@@ -188,7 +188,8 @@ export const contractController = {
           currentValue: parsedBody.currentValue,
         }),
         ...(parsedBody.terminatedAt !== undefined && {
-          terminatedAt: new Date(parsedBody.terminatedAt),
+          terminatedAt:
+            parsedBody.terminatedAt === null ? null : new Date(parsedBody.terminatedAt),
         }),
         ...(parsedBody.procurementProcessId !== undefined && {
           procurementProcessId: parsedBody.procurementProcessId,

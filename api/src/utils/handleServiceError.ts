@@ -15,9 +15,10 @@ export function handleServiceError(
   const message =
     error instanceof Error ? error.message : "Internal server error";
 
+  const isKnownError = Object.prototype.hasOwnProperty.call(statusMap, message);
   const statusCode = statusMap[message] ?? fallbackStatusCode;
   const safeMessage =
-    statusCode >= 500 ? "Internal server error" : message;
+    statusCode >= 500 && !isKnownError ? "Internal server error" : message;
 
   return {
     statusCode,

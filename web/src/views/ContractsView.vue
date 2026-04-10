@@ -1,6 +1,7 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from "vue";
 import { RouterLink } from "vue-router";
+import ActionModal from "../components/ActionModal.vue";
 import AppShell from "../components/AppShell.vue";
 import { ApiError, apiDownload, apiRequest } from "../services/api";
 import { useAuthStore } from "../stores/auth";
@@ -15,6 +16,7 @@ import {
   labelForProcurementModality,
   labelForProcurementStatus,
   procurementModalityOptions,
+  statusPillClassForContract,
   toDateInput,
   toIsoDateStartOfDay,
 } from "../utils/domain";
@@ -94,8 +96,10 @@ const isFormPanelOpen = ref(false);
 const isQuickCreateProcurementOpen = ref(false);
 const isCreatingProcurement = ref(false);
 const isSuggestingContractNumber = ref(false);
+const isContractStatusModalOpen = ref(false);
 const quickProcurementFeedback = ref("");
 const quickProcurementTone = ref<"success" | "error">("success");
+const contractPendingStatusChange = ref<Contract | null>(null);
 
 const draft = reactive({
   contractNumber: "",
@@ -128,6 +132,12 @@ const quickProcurementDraft = reactive({
   modality: "PRICE_RESEARCH",
   publishedAt: "",
   description: "",
+});
+
+const statusChangeDraft = reactive({
+  status: "ATIVO" as ContractStatus,
+  statusReason: "",
+  terminatedAt: "",
 });
 
 const filters = reactive({
@@ -664,6 +674,21 @@ function openQuickCreateProcurement() {
   quickProcurementFeedback.value = "";
 }
 
+function promptChangeContractStatus(contract: Contract) {
+  contractPendingStatusChange.value = contract;
+  statusChangeDraft.status = contract.status;
+  statusChangeDraft.statusReason = contract.statusReason ?? "";
+  statusChangeDraft.terminatedAt = toDateInput(contract.terminatedAt);
+  isContractStatusModalOpen.value = true;
+}
+
+function resetContractStatusModal() {
+  contractPendingStatusChange.value = null;
+  statusChangeDraft.status = "ATIVO";
+  statusChangeDraft.statusReason = "";
+  statusChangeDraft.terminatedAt = "";
+}
+
 function closeQuickCreateProcurement() {
   isQuickCreateProcurementOpen.value = false;
   quickProcurementFeedback.value = "";
@@ -820,6 +845,64 @@ async function saveContract() {
   }
 }
 
+async function confirmContractStatusChange() {
+  if (!auth.accessToken || !canEdit.value || !contractPendingStatusChange.value) {
+    return;
+  }
+
+  const targetContract = contractPendingStatusChange.value;
+  const selectedStatus = statusChangeDraft.status;
+  const requiresReason = statusReasonRequired.has(selectedStatus);
+  const hasTerminationDate = statusesWithTerminationDate.has(selectedStatus);
+  const trimmedReason = statusChangeDraft.statusReason.trim();
+
+  if (requiresReason && !trimmedReason) {
+    setFeedback("Informe o motivo para contratos rescindidos ou anulados.", "error");
+    return;
+  }
+
+  isSubmitting.value = true;
+
+  try {
+    const updated = await apiRequest<Contract>(`/contracts/${targetContract.id}`, {
+      method: "PUT",
+      token: auth.accessToken,
+      body: {
+        status: selectedStatus,
+        statusReason: requiresReason ? trimmedReason : null,
+        terminatedAt:
+          hasTerminationDate && statusChangeDraft.terminatedAt
+            ? toIsoDateStartOfDay(statusChangeDraft.terminatedAt)
+            : null,
+      },
+    });
+
+    contracts.value = contracts.value.map((contract) =>
+      contract.id === updated.id ? updated : contract,
+    );
+
+    if (selectedContractId.value === updated.id) {
+      draft.status = updated.status;
+      draft.statusReason = updated.statusReason ?? "";
+      draft.terminatedAt = toDateInput(updated.terminatedAt);
+      syncConditionalFields();
+    }
+
+    setFeedback(`Status do contrato ${updated.contractNumber} atualizado com sucesso.`);
+    isContractStatusModalOpen.value = false;
+    resetContractStatusModal();
+  } catch (error) {
+    setFeedback(
+      error instanceof ApiError
+        ? error.message
+        : "Não foi possível alterar o status do contrato.",
+      "error",
+    );
+  } finally {
+    isSubmitting.value = false;
+  }
+}
+
 async function createProcurementInline() {
   if (!auth.accessToken || !canEdit.value) {
     return;
@@ -879,17 +962,6 @@ onMounted(() => {
 
 <template>
   <AppShell>
-    <section class="panel-card module-hero">
-      <div>
-        <p class="users-section-label">Contratos</p>
-        <h4>Base contratual com vigência, status e vínculo com certames</h4>
-        <span>
-          Cadastre contratos principais ou vinculados e avance para o detalhe
-          operacional com partes, serviços, aditivos e documentos.
-        </span>
-      </div>
-    </section>
-
     <section class="users-layout" :class="{ 'users-layout--single': !isFormPanelOpen }">
       <article class="panel-card users-table-card">
         <div class="users-table-header">
@@ -949,32 +1021,52 @@ onMounted(() => {
           <table class="users-table">
             <thead>
               <tr>
-                <th><button class="table-sort-button" :class="{ 'table-sort-button--active': sortState.key === 'contractNumber' }" type="button" @click="toggleSort('contractNumber')">{{ sortLabel("contractNumber", "Contrato") }}</button></th>
+                <th class="table-cell-left"><button class="table-sort-button" :class="{ 'table-sort-button--active': sortState.key === 'contractNumber' }" type="button" @click="toggleSort('contractNumber')">{{ sortLabel("contractNumber", "Contrato") }}</button></th>
                 <th><button class="table-sort-button" :class="{ 'table-sort-button--active': sortState.key === 'contractType' }" type="button" @click="toggleSort('contractType')">{{ sortLabel("contractType", "Tipo") }}</button></th>
                 <th><button class="table-sort-button" :class="{ 'table-sort-button--active': sortState.key === 'status' }" type="button" @click="toggleSort('status')">{{ sortLabel("status", "Status") }}</button></th>
                 <th><button class="table-sort-button" :class="{ 'table-sort-button--active': sortState.key === 'endDate' }" type="button" @click="toggleSort('endDate')">{{ sortLabel("endDate", "Vigência") }}</button></th>
                 <th><button class="table-sort-button" :class="{ 'table-sort-button--active': sortState.key === 'procurement' }" type="button" @click="toggleSort('procurement')">{{ sortLabel("procurement", "Certame") }}</button></th>
                 <th>Aditivos</th>
-                <th>Ações</th>
+                <th class="table-actions-header">Ações</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="contract in filteredContracts" :key="contract.id">
-                <td>
-                  <strong>{{ contract.contractNumber }}</strong>
-                  <span>{{ contract.title }}</span>
-                  <span v-if="contract.contractedPartyName">
-                    Contratado: {{ contract.contractedPartyName }}
+                <td class="table-stack-cell table-cell-left">
+                  <div class="table-cell-inner table-cell-inner--left">
+                    <strong>{{ contract.contractNumber }}</strong>
+                    <span>{{ contract.title }}</span>
+                    <span v-if="contract.contractedPartyName">
+                      Contratado: {{ contract.contractedPartyName }}
+                    </span>
+                  </div>
+                </td>
+                <td class="table-meta-cell">{{ labelForContractType(contract.contractType) }}</td>
+                <td class="table-status-cell">
+                  <button
+                    v-if="canEdit"
+                    class="status-pill status-pill--button"
+                    :class="statusPillClassForContract(contract.status)"
+                    type="button"
+                    :title="`Alterar status de ${contract.contractNumber}`"
+                    @click="promptChangeContractStatus(contract)"
+                  >
+                    {{ labelForContractStatus(contract.status) }}
+                  </button>
+                  <span
+                    v-else
+                    class="status-pill"
+                    :class="statusPillClassForContract(contract.status)"
+                  >
+                    {{ labelForContractStatus(contract.status) }}
                   </span>
                 </td>
-                <td>{{ labelForContractType(contract.contractType) }}</td>
-                <td>{{ labelForContractStatus(contract.status) }}</td>
-                <td>
+                <td class="table-date-cell table-stack-cell">
                   <strong>{{ formatDate(contract.endDate) }}</strong>
                   <span>Início: {{ formatDate(contract.startDate) }}</span>
                 </td>
-                <td>{{ procurementLabel(contract.procurementProcessId) }}</td>
-                <td>
+                <td class="table-stack-cell">{{ procurementLabel(contract.procurementProcessId) }}</td>
+                <td class="table-status-cell">
                   <RouterLink
                     class="table-action"
                     :to="{
@@ -986,21 +1078,23 @@ onMounted(() => {
                     {{ contract.amendmentCount ?? 0 }}
                   </RouterLink>
                 </td>
-                <td class="users-actions">
-                  <RouterLink
-                    class="table-action"
-                    :to="{ name: 'contract-detail', params: { id: contract.id } }"
-                  >
-                    Abrir
-                  </RouterLink>
-                  <button
-                    v-if="canEdit"
-                    class="table-action"
-                    type="button"
-                    @click="editContract(contract)"
-                  >
-                    Editar
-                  </button>
+                <td class="table-actions-cell">
+                  <div class="users-actions">
+                    <RouterLink
+                      class="table-action"
+                      :to="{ name: 'contract-detail', params: { id: contract.id } }"
+                    >
+                      Abrir
+                    </RouterLink>
+                    <button
+                      v-if="canEdit"
+                      class="table-action"
+                      type="button"
+                      @click="editContract(contract)"
+                    >
+                      Editar
+                    </button>
+                  </div>
                 </td>
               </tr>
             </tbody>
@@ -1415,4 +1509,41 @@ onMounted(() => {
       </aside>
     </section>
   </AppShell>
+
+  <ActionModal
+    v-model="isContractStatusModalOpen"
+    title="Alterar status do contrato"
+    :description="
+      contractPendingStatusChange
+        ? `Defina o novo status para ${contractPendingStatusChange.contractNumber}.`
+        : 'Defina o novo status do contrato.'
+    "
+    confirm-label="Confirmar alteração"
+    :confirm-disabled="isSubmitting"
+    @confirm="confirmContractStatusChange"
+    @cancel="resetContractStatusModal"
+  >
+    <label class="field">
+      <span>Novo status</span>
+      <select v-model="statusChangeDraft.status" class="select-field" required>
+        <option v-for="status in contractStatusOptions" :key="status" :value="status">
+          {{ labelForContractStatus(status) }}
+        </option>
+      </select>
+    </label>
+
+    <label v-if="statusReasonRequired.has(statusChangeDraft.status)" class="field">
+      <span>Motivo do status</span>
+      <input
+        v-model="statusChangeDraft.statusReason"
+        type="text"
+        placeholder="Explique resumidamente o motivo da rescisão ou anulação"
+      />
+    </label>
+
+    <label v-if="statusesWithTerminationDate.has(statusChangeDraft.status)" class="field">
+      <span>Data de encerramento</span>
+      <input v-model="statusChangeDraft.terminatedAt" type="date" />
+    </label>
+  </ActionModal>
 </template>

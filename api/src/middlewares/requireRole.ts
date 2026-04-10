@@ -1,5 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 
+export const DOMAIN_OPERATOR_ROLES = ["ADMIN", "EDITOR"] as const;
+
 export function requireRole(...allowedRoles: string[]) {
   return (req: Request, res: Response, next: NextFunction) => {
     const user = (req as any).user;

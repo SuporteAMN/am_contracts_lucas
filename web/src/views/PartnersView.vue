@@ -499,18 +499,6 @@ onMounted(() => {
 
 <template>
   <AppShell>
-    <section class="panel-card module-hero">
-      <div>
-        <p class="users-section-label">Parceiros</p>
-        <h4>Base institucional de entidades vinculadas à operação contratual</h4>
-        <span>
-          Organize operadoras, seguradoras, administradoras, corretores,
-          fornecedores e demais parceiros para uso consistente em contratos e
-          instrumentos relacionados.
-        </span>
-      </div>
-    </section>
-
     <section class="users-layout" :class="{ 'users-layout--single': !isFormPanelOpen }">
       <article class="panel-card users-table-card">
         <div class="users-table-header">
@@ -613,12 +601,12 @@ onMounted(() => {
                     {{ sortLabel("updatedAt", "Atualizado") }}
                   </button>
                 </th>
-                <th>Ações</th>
+                <th class="table-actions-header">Ações</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="partner in filteredPartners" :key="partner.id">
-                <td>
+                <td class="table-stack-cell">
                   <strong>{{ partner.name }}</strong>
                   <span>
                     {{
@@ -640,7 +628,7 @@ onMounted(() => {
                   </button>
                   <span v-else>{{ labelForPartnerType(partner.type) }}</span>
                 </td>
-                <td>
+                <td class="table-status-cell">
                   <button
                     v-if="canEdit"
                     class="status-pill status-pill--button"
@@ -659,16 +647,18 @@ onMounted(() => {
                     {{ partner.active ? "Ativo" : "Inativo" }}
                   </span>
                 </td>
-                <td>{{ formatDateTime(partner.updatedAt) }}</td>
-                <td class="users-actions">
-                  <button
-                    v-if="canEdit"
-                    class="table-action"
-                    type="button"
-                    @click="editPartner(partner)"
-                  >
-                    Editar
-                  </button>
+                <td class="table-date-cell">{{ formatDateTime(partner.updatedAt) }}</td>
+                <td class="table-actions-cell">
+                  <div class="users-actions">
+                    <button
+                      v-if="canEdit"
+                      class="table-action"
+                      type="button"
+                      @click="editPartner(partner)"
+                    >
+                      Editar
+                    </button>
+                  </div>
                 </td>
               </tr>
             </tbody>
@@ -732,6 +722,7 @@ onMounted(() => {
             <select
               v-model="draft.type"
               class="select-field"
+              required
               :disabled="!canEdit || identityLocked"
             >
               <option v-for="type in partnerTypeOptions" :key="type" :value="type">
@@ -854,7 +845,7 @@ onMounted(() => {
   >
     <label class="field">
       <span>Novo tipo</span>
-      <select v-model="typeChangeDraft" class="select-field">
+      <select v-model="typeChangeDraft" class="select-field" required>
         <option v-for="type in partnerTypeOptions" :key="type" :value="type">
           {{ labelForPartnerType(type) }}
         </option>

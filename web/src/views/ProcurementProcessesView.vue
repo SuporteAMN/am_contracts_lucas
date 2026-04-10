@@ -14,6 +14,7 @@ import {
   labelForProcurementStatus,
   procurementModalityOptions,
   procurementStatusOptions,
+  statusPillClassForProcurement,
   toDateInput,
   toIsoDateStartOfDay,
 } from "../utils/domain";
@@ -751,17 +752,6 @@ onMounted(() => {
 
 <template>
   <AppShell>
-    <section class="panel-card module-hero">
-      <div>
-        <p class="users-section-label">Certames</p>
-        <h4>Gestão do ciclo do certame com fases e datas de referência</h4>
-        <span>
-          Cadastre, acompanhe e ajuste os processos de seleção que podem
-          originar os contratos da base institucional.
-        </span>
-      </div>
-    </section>
-
     <section class="users-layout" :class="{ 'users-layout--single': !isFormPanelOpen }">
       <article class="panel-card users-table-card">
         <div class="users-table-header">
@@ -869,23 +859,30 @@ onMounted(() => {
                     {{ sortLabel("publishedAt", "Datas") }}
                   </button>
                 </th>
-                <th>Ações</th>
+                <th class="table-actions-header">Ações</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="process in filteredProcesses" :key="process.id">
-                <td>
+                <td class="table-stack-cell">
                   <strong>{{ process.number }}</strong>
                   <span>{{ process.title }}</span>
                 </td>
-                <td>{{ labelForProcurementStatus(process.status) }}</td>
-                <td>{{ labelForProcurementModality(process.modality) }}</td>
-                <td>
+                <td class="table-status-cell">
+                  <span
+                    class="status-pill"
+                    :class="statusPillClassForProcurement(process.status)"
+                  >
+                    {{ labelForProcurementStatus(process.status) }}
+                  </span>
+                </td>
+                <td class="table-meta-cell">{{ labelForProcurementModality(process.modality) }}</td>
+                <td class="table-date-cell table-stack-cell">
                   <strong>Publicado: {{ formatDate(process.publishedAt) }}</strong>
                   <span>Abertura: {{ formatDate(process.openedAt) }}</span>
                   <span>Aprovação: {{ formatDate(process.homologatedAt) }}</span>
                 </td>
-                <td class="procurement-actions-cell">
+                <td class="table-actions-cell procurement-actions-cell">
                   <div class="users-actions">
                     <button
                       v-if="canEdit && nextWorkflowStatus(process.status)"
@@ -1002,6 +999,7 @@ onMounted(() => {
             <select
               v-model="draft.modality"
               class="select-field"
+              required
               :disabled="!canEditNumberAndModality"
             >
               <option
@@ -1016,7 +1014,7 @@ onMounted(() => {
 
           <label class="field">
             <span>Status</span>
-            <select v-model="draft.status" class="select-field" :disabled="!canEdit" @change="validateStatusDates">
+            <select v-model="draft.status" class="select-field" required :disabled="!canEdit" @change="validateStatusDates">
               <option v-for="status in availableStatusOptions" :key="status" :value="status">
                 {{ labelForProcurementStatus(status) }}
               </option>
@@ -1145,7 +1143,7 @@ onMounted(() => {
               ? "Data de abertura"
               : "Data de aprovação" }}
         </span>
-        <input v-model="transitionModal.date" type="date" />
+        <input v-model="transitionModal.date" type="date" required />
       </label>
       <p v-if="transitionModal.error" class="feedback feedback--error">
         {{ transitionModal.error }}

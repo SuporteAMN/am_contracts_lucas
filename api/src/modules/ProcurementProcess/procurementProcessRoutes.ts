@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { procurementProcessController } from "./procurementProcessController.js";
 import { authMiddleware } from "../../middlewares/authMiddleware.js";
-import { requireRole } from "../../middlewares/requireRole.js";
+import { DOMAIN_OPERATOR_ROLES, requireRole } from "../../middlewares/requireRole.js";
 import { requireUpToDatePassword } from "../../middlewares/requireUpToDatePassword.js";
 
 const procurementProcessRoutes = Router();
@@ -11,7 +11,7 @@ procurementProcessRoutes.use(requireUpToDatePassword);
 
 procurementProcessRoutes.post(
   "/",
-  requireRole("EDITOR"),
+  requireRole(...DOMAIN_OPERATOR_ROLES),
   procurementProcessController.create,
 );
 
@@ -29,7 +29,7 @@ procurementProcessRoutes.get(
 
 procurementProcessRoutes.put(
   "/:id",
-  requireRole("EDITOR"),
+  requireRole(...DOMAIN_OPERATOR_ROLES),
   procurementProcessController.update,
 );
 

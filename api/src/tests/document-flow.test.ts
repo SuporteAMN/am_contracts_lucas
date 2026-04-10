@@ -9,6 +9,7 @@ import {
 } from "../generated/prisma/enums.js";
 import { prisma } from "../config/prisma.js";
 import { app } from "../app.js";
+import { auditLogService } from "../modules/AuditLog/auditLogService.js";
 
 const editorEmail = `editor.documents.${Date.now()}@contracts.local`;
 const editorPassword = "Editor@123";
@@ -207,4 +208,56 @@ test("document flow for contract and amendment", async (t) => {
 
   assert.equal(contractDownloadResponse.status, 200);
   assert.equal(contractDownloadResponse.headers["content-type"], "application/pdf");
+
+  const documentAuditEntries = await prisma.auditLog.findMany({
+    where: {
+      entityType: "DOCUMENT",
+      userId: editor.id,
+    },
+    orderBy: {
+      timestamp: "asc",
+    },
+  });
+
+  assert.ok(
+    documentAuditEntries.some(
+      (entry) =>
+        (entry.changes as { originalFileName?: string } | null)?.originalFileName ===
+        "contrato.pdf",
+    ),
+  );
+  assert.ok(
+    documentAuditEntries.some(
+      (entry) =>
+        (entry.changes as { replacementOriginalFileName?: string } | null)
+          ?.replacementOriginalFileName === "aditivo-1-substituto.pdf",
+    ),
+  );
+
+  const legacyDocumentLog = await prisma.auditLog.create({
+    data: {
+      entityType: "DOCUMENT",
+      entityId: contractDocumentResponse.body.id,
+      action: "UPLOAD",
+      userId: editor.id,
+      description: "Legacy document log without human-readable identifiers",
+      changes: {
+        status: "ACTIVE",
+      },
+    },
+  });
+
+  const enrichedAuditLogs = await auditLogService.list({
+    entityType: "DOCUMENT",
+    userId: editor.id,
+    limit: 50,
+  });
+
+  const enrichedLegacyLog = enrichedAuditLogs.find((entry) => entry.id === legacyDocumentLog.id);
+  const enrichedChanges = enrichedLegacyLog?.changes as
+    | { type?: string; contractNumber?: string }
+    | undefined;
+
+  assert.equal(enrichedChanges?.type, "ORIGINAL_CONTRACT");
+  assert.equal(enrichedChanges?.contractNumber, contract.contractNumber);
 });

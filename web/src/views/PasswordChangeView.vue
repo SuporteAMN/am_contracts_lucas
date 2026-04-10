@@ -23,6 +23,9 @@ const fieldErrors = reactive({
 const isSubmitting = ref(false);
 const errorMessage = ref("");
 const successMessage = ref("");
+const showCurrentPassword = ref(false);
+const showNewPassword = ref(false);
+const showConfirmPassword = ref(false);
 
 const isMandatoryChange = computed(() => auth.mustUpdatePassword);
 
@@ -114,8 +117,8 @@ async function goBack() {
   <div class="password-layout">
     <div class="password-card">
       <div class="password-card__brand">
-        <img src="/logo-admirabilis.png" alt="AdMirabilis" />
-        <span>AdMirabilis Contracts</span>
+        <img src="/logo-amn.png" alt="AMN" />
+        <span>AMContracts</span>
       </div>
       <p class="password-card__eyebrow">Segurança da conta</p>
       <h1>
@@ -136,37 +139,64 @@ async function goBack() {
       <form class="password-form" @submit.prevent="submit">
         <label class="field">
           <span>Senha atual</span>
-          <input
-            v-model="form.currentPassword"
-            :class="{ 'input-error': Boolean(fieldErrors.currentPassword) }"
-            type="password"
-            required
-            @blur="validateCurrentPassword"
-          />
+          <div class="password-input-wrap">
+            <input
+              v-model="form.currentPassword"
+              :class="{ 'input-error': Boolean(fieldErrors.currentPassword) }"
+              :type="showCurrentPassword ? 'text' : 'password'"
+              required
+              @blur="validateCurrentPassword"
+            />
+            <button
+              class="password-toggle"
+              type="button"
+              @click="showCurrentPassword = !showCurrentPassword"
+            >
+              {{ showCurrentPassword ? "Ocultar" : "Mostrar" }}
+            </button>
+          </div>
           <small v-if="fieldErrors.currentPassword" class="field-error">{{ fieldErrors.currentPassword }}</small>
         </label>
 
         <label class="field">
           <span>Nova senha</span>
-          <input
-            v-model="form.newPassword"
-            :class="{ 'input-error': Boolean(fieldErrors.newPassword) }"
-            type="password"
-            required
-            @blur="validateNewPassword"
-          />
+          <div class="password-input-wrap">
+            <input
+              v-model="form.newPassword"
+              :class="{ 'input-error': Boolean(fieldErrors.newPassword) }"
+              :type="showNewPassword ? 'text' : 'password'"
+              required
+              @blur="validateNewPassword"
+            />
+            <button
+              class="password-toggle"
+              type="button"
+              @click="showNewPassword = !showNewPassword"
+            >
+              {{ showNewPassword ? "Ocultar" : "Mostrar" }}
+            </button>
+          </div>
           <small v-if="fieldErrors.newPassword" class="field-error">{{ fieldErrors.newPassword }}</small>
         </label>
 
         <label class="field">
           <span>Confirmar nova senha</span>
-          <input
-            v-model="form.confirmPassword"
-            :class="{ 'input-error': Boolean(fieldErrors.confirmPassword) }"
-            type="password"
-            required
-            @blur="validateConfirmPassword"
-          />
+          <div class="password-input-wrap">
+            <input
+              v-model="form.confirmPassword"
+              :class="{ 'input-error': Boolean(fieldErrors.confirmPassword) }"
+              :type="showConfirmPassword ? 'text' : 'password'"
+              required
+              @blur="validateConfirmPassword"
+            />
+            <button
+              class="password-toggle"
+              type="button"
+              @click="showConfirmPassword = !showConfirmPassword"
+            >
+              {{ showConfirmPassword ? "Ocultar" : "Mostrar" }}
+            </button>
+          </div>
           <small v-if="fieldErrors.confirmPassword" class="field-error">{{ fieldErrors.confirmPassword }}</small>
         </label>
 

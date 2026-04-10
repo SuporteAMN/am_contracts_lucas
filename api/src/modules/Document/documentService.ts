@@ -233,9 +233,12 @@ export const documentService = {
           userId: uploadedByUserId,
           description: "Document uploaded to object storage",
           changes: {
+            type: document.type,
+            contractNumber: contract.contractNumber,
+            originalFileName: document.originalFileName,
+            fileName: document.fileName,
             contractId: document.contractId,
             amendmentId: document.amendmentId,
-            type: document.type,
             bucketName: document.bucketName,
             storageKey: document.storageKey,
             status: document.status,
@@ -323,6 +326,7 @@ export const documentService = {
   async archive(contractId: string, documentId: string, actorUserId: string, amendmentId?: string) {
     await this.findById(contractId, documentId, amendmentId);
     const document = ensureDocumentIsAccessible(await documentRepository.findById(documentId));
+    const contract = await contractRepository.findById(contractId);
 
     if (document.status === DocumentStatus.ARCHIVED) {
       throw new Error("Document is already archived");
@@ -341,6 +345,10 @@ export const documentService = {
       userId: actorUserId,
       description: "Document archived",
       changes: {
+        type: archivedDocument.type,
+        contractNumber: contract?.contractNumber ?? null,
+        originalFileName: archivedDocument.originalFileName,
+        fileName: archivedDocument.fileName,
         status: archivedDocument.status,
       },
     });
@@ -351,6 +359,7 @@ export const documentService = {
   async softDelete(contractId: string, documentId: string, actorUserId: string, amendmentId?: string) {
     await this.findById(contractId, documentId, amendmentId);
     const document = ensureDocumentIsAccessible(await documentRepository.findById(documentId));
+    const contract = await contractRepository.findById(contractId);
 
     if (document.status === DocumentStatus.DELETED) {
       throw new Error("Document not found");
@@ -365,6 +374,10 @@ export const documentService = {
       userId: actorUserId,
       description: "Document deleted logically",
       changes: {
+        type: deletedDocument.type,
+        contractNumber: contract?.contractNumber ?? null,
+        originalFileName: deletedDocument.originalFileName,
+        fileName: deletedDocument.fileName,
         status: deletedDocument.status,
       },
     });
@@ -382,6 +395,7 @@ export const documentService = {
   ) {
     const currentDocumentView = await this.findById(contractId, documentId, amendmentId);
     const currentDocument = ensureDocumentIsAccessible(await documentRepository.findById(currentDocumentView.id));
+    const contract = await contractRepository.findById(contractId);
     const uploadFile = ensureUploadFile(file);
 
     if (currentDocument.type === DocumentType.AMENDMENT && !currentDocument.amendmentId) {
@@ -429,6 +443,11 @@ export const documentService = {
         userId: actorUserId,
         description: "Document replaced",
         changes: {
+          type: currentDocument.type,
+          contractNumber: contract?.contractNumber ?? null,
+          originalFileName: currentDocument.originalFileName,
+          fileName: currentDocument.fileName,
+          replacementOriginalFileName: nextDocument.originalFileName,
           replacedByDocumentId: nextDocument.id,
         },
       });

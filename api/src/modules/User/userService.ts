@@ -13,6 +13,7 @@ import {
   validatePasswordComplexity,
 } from "../../utils/passwordPolicy.js";
 import { auditLogRepository } from "../AuditLog/auditLogRepository.js";
+import { mailService } from "../../utils/mailService.js";
 
 const SALT_ROUNDS = 10;
 type JwtExpiresIn = Exclude<jwt.SignOptions["expiresIn"], undefined>;
@@ -21,6 +22,9 @@ const ACCESS_TOKEN_EXPIRES_IN = (
   process.env.ACCESS_TOKEN_EXPIRES_IN ?? "1h"
 ) as JwtExpiresIn;
 const REFRESH_TOKEN_TTL_DAYS = Number(process.env.REFRESH_TOKEN_TTL_DAYS ?? "30");
+const PASSWORD_RESET_TTL_MINUTES = Number(
+  process.env.PASSWORD_RESET_TTL_MINUTES ?? "30",
+);
 
 type CreateUserInput = {
   name: string;
@@ -37,6 +41,10 @@ type UpdateUserInput = {
 };
 
 function hashRefreshToken(token: string) {
+  return crypto.createHash("sha256").update(token).digest("hex");
+}
+
+function hashPasswordResetToken(token: string) {
   return crypto.createHash("sha256").update(token).digest("hex");
 }
 
@@ -94,6 +102,23 @@ async function issueRefreshToken(userId: string) {
   });
 
   return refreshToken;
+}
+
+async function issuePasswordResetToken(userId: string) {
+  const resetToken = crypto.randomBytes(32).toString("hex");
+  const tokenHash = hashPasswordResetToken(resetToken);
+  const expiresAt = new Date(
+    Date.now() + PASSWORD_RESET_TTL_MINUTES * 60 * 1000,
+  );
+
+  await userRepository.revokeAllPasswordResetTokensByUserId(userId);
+  await userRepository.createPasswordResetToken({
+    userId,
+    tokenHash,
+    expiresAt,
+  });
+
+  return resetToken;
 }
 
 async function updatePasswordRecord(id: string, newPassword: string) {
@@ -438,5 +463,92 @@ export const userService = {
 
   async list() {
     return userRepository.findAll();
+  },
+
+  async requestPasswordReset(email: string) {
+    const user = await userRepository.findByEmailWithPassword(email);
+
+    if (!user || !user.active) {
+      return {
+        message:
+          "Se houver uma conta ativa com esse e-mail, enviaremos as instruções de recuperação.",
+      };
+    }
+
+    const resetToken = await issuePasswordResetToken(user.id);
+    const resetUrl = mailService.buildPasswordResetUrl(resetToken);
+
+    if (!mailService.isConfigured()) {
+      // TODO: Remove this homologation fallback once SMTP is mandatory in every environment.
+      console.info(
+        `Password reset fallback active for ${user.email}: ${resetUrl}`,
+      );
+
+      await auditLogRepository.create({
+        entityType: AuditEntityType.USER,
+        entityId: user.id,
+        action: AuditAction.UPDATE,
+        userId: user.id,
+        description: "Link de recuperação de senha gerado para homologação",
+      });
+
+      return {
+        message:
+          "Servidor de e-mail não configurado. Use o link de recuperação exibido abaixo neste ambiente de homologação.",
+        resetUrl,
+      };
+    }
+
+    await mailService.sendPasswordResetEmail(user.email, {
+      name: user.name,
+      token: resetToken,
+    });
+
+    await auditLogRepository.create({
+      entityType: AuditEntityType.USER,
+      entityId: user.id,
+      action: AuditAction.UPDATE,
+      userId: user.id,
+      description: "Solicitação de recuperação de senha enviada por e-mail",
+    });
+
+    return {
+      message:
+        "Se houver uma conta ativa com esse e-mail, enviaremos as instruções de recuperação.",
+    };
+  },
+
+  async resetPasswordWithToken(token: string, newPassword: string) {
+    const tokenHash = hashPasswordResetToken(token);
+    const storedToken = await userRepository.findPasswordResetTokenByHash(tokenHash);
+
+    if (!storedToken || storedToken.revokedAt || storedToken.usedAt) {
+      throw new Error("Token de recuperação inválido.");
+    }
+
+    if (storedToken.expiresAt < new Date()) {
+      throw new Error("Token de recuperação expirado.");
+    }
+
+    if (!storedToken.user.active) {
+      throw new Error("Usuário inativo.");
+    }
+
+    const updatedUser = await updatePasswordRecord(storedToken.user.id, newPassword);
+
+    await userRepository.markPasswordResetTokenAsUsed(storedToken.id);
+    await userRepository.revokeAllPasswordResetTokensByUserId(storedToken.user.id);
+
+    await auditLogRepository.create({
+      entityType: AuditEntityType.USER,
+      entityId: updatedUser.id,
+      action: AuditAction.UPDATE,
+      userId: updatedUser.id,
+      description: "Senha redefinida via recuperação por e-mail",
+    });
+
+    return {
+      message: "Senha redefinida com sucesso.",
+    };
   },
 };

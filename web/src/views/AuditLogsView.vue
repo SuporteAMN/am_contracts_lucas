@@ -5,7 +5,12 @@ import AppShell from "../components/AppShell.vue";
 import { ApiError, apiRequest } from "../services/api";
 import { useAuthStore } from "../stores/auth";
 import { downloadCsv } from "../utils/csv";
-import { formatDateTime } from "../utils/domain";
+import {
+  formatCnpj,
+  formatDateTime,
+  labelForDocumentType,
+  labelForProductCategory,
+} from "../utils/domain";
 import { canAccessAdminArea } from "../utils/permissions";
 
 type AuditAction =
@@ -150,112 +155,157 @@ function labelForUserRole(role: AuditLog["user"]["role"]) {
   return labels[role] || role;
 }
 
-function extractAuditEntityLabel(log: AuditLog) {
-  if (log.entityType === "USER") {
-    const changesRecord =
-      log.changes && typeof log.changes === "object"
-        ? (log.changes as Record<string, unknown>)
-        : null;
-    const currentRecord =
-      changesRecord?.current && typeof changesRecord.current === "object"
-        ? (changesRecord.current as Record<string, unknown>)
-        : null;
-    const previousRecord =
-      changesRecord?.previous && typeof changesRecord.previous === "object"
-        ? (changesRecord.previous as Record<string, unknown>)
-        : null;
-    const directName =
-      typeof changesRecord?.name === "string"
-        ? changesRecord.name
-        : typeof currentRecord?.name === "string"
-          ? currentRecord.name
-          : typeof previousRecord?.name === "string"
-            ? previousRecord.name
-            : null;
-    const directEmail =
-      typeof changesRecord?.email === "string"
-        ? changesRecord.email
-        : typeof currentRecord?.email === "string"
-          ? currentRecord.email
-          : typeof previousRecord?.email === "string"
-            ? previousRecord.email
-            : null;
+function toRecord(value: unknown) {
+  return value && typeof value === "object"
+    ? (value as Record<string, unknown>)
+    : null;
+}
 
-    return directName || directEmail || log.user.name || log.user.email;
+function firstNonEmptyString(...values: unknown[]) {
+  const match = values.find((value) => typeof value === "string" && value.trim());
+  return typeof match === "string" ? match : null;
+}
+
+function formatAmendmentNumber(value: unknown) {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    return null;
   }
 
-  if (log.changes && typeof log.changes === "object") {
-    const changesRecord = log.changes as Record<string, unknown>;
-    const currentRecord =
-      changesRecord.current && typeof changesRecord.current === "object"
-        ? (changesRecord.current as Record<string, unknown>)
-        : null;
-    const previousRecord =
-      changesRecord.previous && typeof changesRecord.previous === "object"
-        ? (changesRecord.previous as Record<string, unknown>)
-        : null;
+  return `A-${String(value).padStart(3, "0")}`;
+}
 
-    const candidates = [
-      changesRecord.title,
-      changesRecord.name,
-      changesRecord.number,
-      changesRecord.contractNumber,
-      changesRecord.fileName,
-      changesRecord.originalFileName,
+function extractHumanIdentifier(log: AuditLog) {
+  const changesRecord = toRecord(log.changes);
+  const currentRecord = toRecord(changesRecord?.current);
+  const previousRecord = toRecord(changesRecord?.previous);
+
+  return (
+    firstNonEmptyString(
+      changesRecord?.title,
+      changesRecord?.name,
+      changesRecord?.number,
+      changesRecord?.contractNumber,
+      changesRecord?.originalFileName,
+      changesRecord?.fileName,
+      changesRecord?.replacementOriginalFileName,
       currentRecord?.title,
       currentRecord?.name,
       currentRecord?.number,
       currentRecord?.contractNumber,
-      currentRecord?.fileName,
       currentRecord?.originalFileName,
+      currentRecord?.fileName,
       previousRecord?.title,
       previousRecord?.name,
       previousRecord?.number,
       previousRecord?.contractNumber,
-      previousRecord?.fileName,
       previousRecord?.originalFileName,
-    ];
+      previousRecord?.fileName,
+    ) ||
+    formatAmendmentNumber(changesRecord?.amendmentNumber) ||
+    formatAmendmentNumber(currentRecord?.amendmentNumber) ||
+    formatAmendmentNumber(previousRecord?.amendmentNumber)
+  );
+}
 
-    const firstLabel = candidates.find((item) => typeof item === "string" && item.trim());
+function extractAuditEntityLabel(log: AuditLog) {
+  const changesRecord = toRecord(log.changes);
+  const currentRecord = toRecord(changesRecord?.current);
+  const previousRecord = toRecord(changesRecord?.previous);
 
-    if (typeof firstLabel === "string") {
-      return firstLabel;
-    }
+  if (log.entityType === "USER") {
+    const directName = firstNonEmptyString(
+      changesRecord?.name,
+      currentRecord?.name,
+      previousRecord?.name,
+    );
+    const directEmail = firstNonEmptyString(
+      changesRecord?.email,
+      currentRecord?.email,
+      previousRecord?.email,
+    );
+
+    return directName || directEmail || log.user.name || log.user.email;
+  }
+
+  if (log.entityType === "CONTRACT") {
+    return (
+      firstNonEmptyString(
+        changesRecord?.contractNumber,
+        changesRecord?.number,
+        currentRecord?.contractNumber,
+        currentRecord?.number,
+        previousRecord?.contractNumber,
+        previousRecord?.number,
+      ) || log.entityId
+    );
+  }
+
+  if (log.entityType === "PROCUREMENT_PROCESS") {
+    return (
+      firstNonEmptyString(
+        changesRecord?.number,
+        currentRecord?.number,
+        previousRecord?.number,
+      ) || log.entityId
+    );
+  }
+
+  if (log.entityType === "PARTNER") {
+    return (
+      firstNonEmptyString(
+        changesRecord?.name,
+        currentRecord?.name,
+        previousRecord?.name,
+      ) || log.entityId
+    );
+  }
+
+  if (log.entityType === "PRODUCT") {
+    return (
+      firstNonEmptyString(
+        changesRecord?.name,
+        currentRecord?.name,
+        previousRecord?.name,
+      ) || log.entityId
+    );
+  }
+
+  if (log.entityType === "DOCUMENT") {
+    const type =
+      firstNonEmptyString(
+        changesRecord?.type,
+        currentRecord?.type,
+        previousRecord?.type,
+      ) ?? "DOCUMENT";
+
+    return labelForDocumentType(type);
+  }
+
+  const humanIdentifier = extractHumanIdentifier(log);
+
+  if (humanIdentifier) {
+    return humanIdentifier;
   }
 
   return log.entityId;
 }
 
 function extractAuditEntitySecondaryInfo(log: AuditLog) {
+  const changesRecord = toRecord(log.changes);
+  const currentRecord = toRecord(changesRecord?.current);
+  const previousRecord = toRecord(changesRecord?.previous);
+
   if (log.entityType === "USER") {
-    const changesRecord =
-      log.changes && typeof log.changes === "object"
-        ? (log.changes as Record<string, unknown>)
-        : null;
-    const currentRecord =
-      changesRecord?.current && typeof changesRecord.current === "object"
-        ? (changesRecord.current as Record<string, unknown>)
-        : null;
-    const previousRecord =
-      changesRecord?.previous && typeof changesRecord.previous === "object"
-        ? (changesRecord.previous as Record<string, unknown>)
-        : null;
-    const directEmail =
-      typeof changesRecord?.email === "string"
-        ? changesRecord.email
-        : typeof currentRecord?.email === "string"
-          ? currentRecord.email
-          : typeof previousRecord?.email === "string"
-            ? previousRecord.email
-            : null;
-    const directRole =
-      typeof changesRecord?.role === "string"
-        ? changesRecord.role
-        : typeof currentRecord?.role === "string"
-          ? currentRecord.role
-          : typeof previousRecord?.role === "string"
-            ? previousRecord.role
-            : null;
+    const directEmail = firstNonEmptyString(
+      changesRecord?.email,
+      currentRecord?.email,
+      previousRecord?.email,
+    );
+    const directRole = firstNonEmptyString(
+      changesRecord?.role,
+      currentRecord?.role,
+      previousRecord?.role,
+    );
 
     const parts = [
       directEmail || log.user.email,
@@ -263,6 +313,58 @@ function extractAuditEntitySecondaryInfo(log: AuditLog) {
     ].filter(Boolean);
 
     return parts.join(" • ");
+  }
+
+  if (log.entityType === "CONTRACT") {
+    return (
+      firstNonEmptyString(
+        changesRecord?.title,
+        currentRecord?.title,
+        previousRecord?.title,
+      ) || "Sem título cadastrado"
+    );
+  }
+
+  if (log.entityType === "PROCUREMENT_PROCESS") {
+    return (
+      firstNonEmptyString(
+        changesRecord?.title,
+        currentRecord?.title,
+        previousRecord?.title,
+      ) || "Sem título cadastrado"
+    );
+  }
+
+  if (log.entityType === "PARTNER") {
+    const cnpj = firstNonEmptyString(
+      changesRecord?.cnpj,
+      currentRecord?.cnpj,
+      previousRecord?.cnpj,
+    );
+
+    return cnpj ? `CNPJ ${formatCnpj(cnpj)}` : "Sem CNPJ cadastrado";
+  }
+
+  if (log.entityType === "PRODUCT") {
+    const category = firstNonEmptyString(
+      changesRecord?.category,
+      currentRecord?.category,
+      previousRecord?.category,
+    );
+
+    return category ? labelForProductCategory(category) : "Sem categoria cadastrada";
+  }
+
+  if (log.entityType === "DOCUMENT") {
+    const contractNumber = firstNonEmptyString(
+      changesRecord?.contractNumber,
+      currentRecord?.contractNumber,
+      previousRecord?.contractNumber,
+    );
+
+    return contractNumber
+      ? `Contrato ${contractNumber}`
+      : `${labelForEntityType(log.entityType)} • ${log.entityId}`;
   }
 
   return `${labelForEntityType(log.entityType)} • ${log.entityId}`;
@@ -314,7 +416,11 @@ function exportAuditLogsCsv() {
   downloadCsv("auditoria.csv", sortedAuditLogs.value, [
     { header: "Quando", value: (log) => formatDateTime(log.timestamp) },
     { header: "Ação", value: (log) => labelForAction(log.action) },
-    { header: "Entidade", value: (log) => labelForEntityType(log.entityType) },
+    {
+      header: "Objeto da Ação",
+      value: (log) =>
+        `${extractAuditEntityLabel(log)} (${labelForEntityType(log.entityType)})`,
+    },
     {
       header: "Descrição",
       value: (log) => log.description || "Evento sem descrição complementar",
@@ -442,17 +548,6 @@ onMounted(loadAuditLogs);
 
 <template>
   <AppShell>
-    <section class="panel-card module-hero">
-      <div>
-        <p class="users-section-label">Auditoria</p>
-        <h4>Rastreabilidade de eventos administrativos e operacionais</h4>
-        <span>
-          Consulte os principais eventos registrados no sistema para apoiar
-          governança, suporte e análise de ocorrências.
-        </span>
-      </div>
-    </section>
-
     <section v-if="!isAdmin" class="panel-card users-locked">
       <h4>Acesso restrito</h4>
       <span>A auditoria está disponível apenas para administradores.</span>
@@ -509,7 +604,7 @@ onMounted(loadAuditLogs);
             </label>
 
             <label class="field users-toolbar__field">
-              <span>Entidade</span>
+              <span>Objeto da ação</span>
               <select v-model="filters.entityType" class="select-field">
                 <option value="ALL">Todas</option>
                 <option
@@ -564,7 +659,7 @@ onMounted(loadAuditLogs);
                       type="button"
                       @click="toggleSort('entityType')"
                     >
-                      {{ sortLabel("entityType", "Entidade") }}
+                      {{ sortLabel("entityType", "Objeto da ação") }}
                     </button>
                   </th>
                   <th>
@@ -587,28 +682,36 @@ onMounted(loadAuditLogs);
                       {{ sortLabel("timestamp", "Quando") }}
                     </button>
                   </th>
-                  <th>Ações</th>
+                  <th class="table-actions-header">Ações</th>
                 </tr>
               </thead>
               <tbody>
                 <tr v-for="log in paginatedAuditLogs" :key="log.id">
-                  <td>
+                  <td class="audit-table__event table-stack-cell">
                     <strong>{{ labelForAction(log.action) }}</strong>
                     <span>{{ log.description || "Evento sem descrição complementar" }}</span>
                   </td>
-                  <td>
+                  <td class="audit-table__entity table-stack-cell">
                     <strong>{{ extractAuditEntityLabel(log) }}</strong>
                     <span>{{ extractAuditEntitySecondaryInfo(log) }}</span>
                   </td>
-                  <td>
+                  <td class="audit-table__user table-stack-cell">
                     <strong>{{ log.user.name || log.user.email }}</strong>
                     <span>{{ log.user.email }} • {{ labelForUserRole(log.user.role) }}</span>
                   </td>
-                  <td>{{ formatDateTime(log.timestamp) }}</td>
-                  <td class="users-actions">
-                    <button class="table-action" type="button" @click="openLogDetails(log.id)">
-                      Detalhes
-                    </button>
+                  <td class="audit-table__when table-date-cell">
+                    <strong>{{ formatDateTime(log.timestamp) }}</strong>
+                  </td>
+                  <td class="audit-table__actions">
+                    <div class="users-actions">
+                      <button
+                        class="table-action audit-table__details-button"
+                        type="button"
+                        @click="openLogDetails(log.id)"
+                      >
+                        Detalhes
+                      </button>
+                    </div>
                   </td>
                 </tr>
               </tbody>
@@ -701,7 +804,7 @@ onMounted(loadAuditLogs);
               <span>{{ formatDateTime(selectedLog.timestamp) }}</span>
             </div>
             <div>
-              <strong>Entidade</strong>
+              <strong>Objeto da ação</strong>
               <span>{{ extractAuditEntityLabel(selectedLog) }} • {{ labelForEntityType(selectedLog.entityType) }}</span>
             </div>
           </div>

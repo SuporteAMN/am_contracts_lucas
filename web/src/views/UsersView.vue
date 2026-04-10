@@ -535,17 +535,6 @@ onMounted(() => {
 
 <template>
   <AppShell>
-    <section class="panel-card users-hero">
-      <div>
-        <p class="users-section-label">Administração de usuários</p>
-        <h4>Controle de acesso, papéis, status e política de senha</h4>
-        <span>
-          Gerencie os acessos do sistema com foco em governança, segurança e
-          continuidade operacional.
-        </span>
-      </div>
-    </section>
-
     <section v-if="!isAdmin" class="panel-card users-locked">
       <h4>Acesso restrito</h4>
       <span>
@@ -706,12 +695,12 @@ onMounted(() => {
                       {{ sortLabel("updatedAt", "Atualizado") }}
                     </button>
                   </th>
-                  <th>Ações</th>
+                  <th class="table-actions-header">Ações</th>
                 </tr>
               </thead>
               <tbody>
                 <tr v-for="user in filteredUsers" :key="user.id">
-                  <td>
+                  <td class="table-stack-cell">
                     <strong>{{ user.name }}</strong>
                     <span>{{ user.email }}</span>
                   </td>
@@ -725,7 +714,7 @@ onMounted(() => {
                       {{ formatRole(user.role) }}
                     </button>
                   </td>
-                  <td>
+                  <td class="table-status-cell">
                     <button
                       class="status-pill status-pill--button"
                       :class="
@@ -749,23 +738,25 @@ onMounted(() => {
                       user.mustChangePassword ? "Troca pendente" : "Atualizada"
                     }}
                   </td>
-                  <td>{{ formatDate(user.updatedAt) }}</td>
-                  <td class="users-actions">
-                    <button
-                      class="table-action"
-                      type="button"
-                      :title="`Editar ${user.name}`"
-                      @click="loadUserIntoForm(user)"
-                    >
-                      Editar
-                    </button>
-                    <button
-                      class="table-action table-action--danger"
-                      type="button"
-                      @click="removeUser(user)"
-                    >
-                      Excluir
-                    </button>
+                  <td class="table-date-cell">{{ formatDate(user.updatedAt) }}</td>
+                  <td class="table-actions-cell">
+                    <div class="users-actions">
+                      <button
+                        class="table-action"
+                        type="button"
+                        :title="`Editar ${user.name}`"
+                        @click="loadUserIntoForm(user)"
+                      >
+                        Editar
+                      </button>
+                      <button
+                        class="table-action table-action--danger"
+                        type="button"
+                        @click="removeUser(user)"
+                      >
+                        Excluir
+                      </button>
+                    </div>
                   </td>
                 </tr>
               </tbody>
@@ -846,7 +837,7 @@ onMounted(() => {
 
             <label class="field">
               <span>Papel</span>
-              <select v-model="draft.role" class="select-field">
+              <select v-model="draft.role" class="select-field" required>
                 <option v-for="role in roleOptions" :key="role" :value="role">
                   {{ formatRole(role) }}
                 </option>
@@ -1003,7 +994,7 @@ onMounted(() => {
     </p>
     <label class="field">
       <span>Novo perfil</span>
-      <select v-model="roleChangeDraft" class="select-field">
+      <select v-model="roleChangeDraft" class="select-field" required>
         <option v-for="role in roleOptions" :key="role" :value="role">
           {{ formatRole(role) }}
         </option>
