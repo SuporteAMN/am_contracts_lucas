@@ -1021,26 +1021,28 @@ onMounted(() => {
           <table class="users-table">
             <thead>
               <tr>
-                <th><button class="table-sort-button" :class="{ 'table-sort-button--active': sortState.key === 'contractNumber' }" type="button" @click="toggleSort('contractNumber')">{{ sortLabel("contractNumber", "Contrato") }}</button></th>
+                <th class="table-cell-left"><button class="table-sort-button" :class="{ 'table-sort-button--active': sortState.key === 'contractNumber' }" type="button" @click="toggleSort('contractNumber')">{{ sortLabel("contractNumber", "Contrato") }}</button></th>
                 <th><button class="table-sort-button" :class="{ 'table-sort-button--active': sortState.key === 'contractType' }" type="button" @click="toggleSort('contractType')">{{ sortLabel("contractType", "Tipo") }}</button></th>
                 <th><button class="table-sort-button" :class="{ 'table-sort-button--active': sortState.key === 'status' }" type="button" @click="toggleSort('status')">{{ sortLabel("status", "Status") }}</button></th>
                 <th><button class="table-sort-button" :class="{ 'table-sort-button--active': sortState.key === 'endDate' }" type="button" @click="toggleSort('endDate')">{{ sortLabel("endDate", "Vigência") }}</button></th>
                 <th><button class="table-sort-button" :class="{ 'table-sort-button--active': sortState.key === 'procurement' }" type="button" @click="toggleSort('procurement')">{{ sortLabel("procurement", "Certame") }}</button></th>
                 <th>Aditivos</th>
-                <th>Ações</th>
+                <th class="table-actions-header">Ações</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="contract in filteredContracts" :key="contract.id">
-                <td>
-                  <strong>{{ contract.contractNumber }}</strong>
-                  <span>{{ contract.title }}</span>
-                  <span v-if="contract.contractedPartyName">
-                    Contratado: {{ contract.contractedPartyName }}
-                  </span>
+                <td class="table-stack-cell table-cell-left">
+                  <div class="table-cell-inner table-cell-inner--left">
+                    <strong>{{ contract.contractNumber }}</strong>
+                    <span>{{ contract.title }}</span>
+                    <span v-if="contract.contractedPartyName">
+                      Contratado: {{ contract.contractedPartyName }}
+                    </span>
+                  </div>
                 </td>
-                <td>{{ labelForContractType(contract.contractType) }}</td>
-                <td>
+                <td class="table-meta-cell">{{ labelForContractType(contract.contractType) }}</td>
+                <td class="table-status-cell">
                   <button
                     v-if="canEdit"
                     class="status-pill status-pill--button"
@@ -1059,12 +1061,12 @@ onMounted(() => {
                     {{ labelForContractStatus(contract.status) }}
                   </span>
                 </td>
-                <td>
+                <td class="table-date-cell table-stack-cell">
                   <strong>{{ formatDate(contract.endDate) }}</strong>
                   <span>Início: {{ formatDate(contract.startDate) }}</span>
                 </td>
-                <td>{{ procurementLabel(contract.procurementProcessId) }}</td>
-                <td>
+                <td class="table-stack-cell">{{ procurementLabel(contract.procurementProcessId) }}</td>
+                <td class="table-status-cell">
                   <RouterLink
                     class="table-action"
                     :to="{
@@ -1076,21 +1078,23 @@ onMounted(() => {
                     {{ contract.amendmentCount ?? 0 }}
                   </RouterLink>
                 </td>
-                <td class="users-actions">
-                  <RouterLink
-                    class="table-action"
-                    :to="{ name: 'contract-detail', params: { id: contract.id } }"
-                  >
-                    Abrir
-                  </RouterLink>
-                  <button
-                    v-if="canEdit"
-                    class="table-action"
-                    type="button"
-                    @click="editContract(contract)"
-                  >
-                    Editar
-                  </button>
+                <td class="table-actions-cell">
+                  <div class="users-actions">
+                    <RouterLink
+                      class="table-action"
+                      :to="{ name: 'contract-detail', params: { id: contract.id } }"
+                    >
+                      Abrir
+                    </RouterLink>
+                    <button
+                      v-if="canEdit"
+                      class="table-action"
+                      type="button"
+                      @click="editContract(contract)"
+                    >
+                      Editar
+                    </button>
+                  </div>
                 </td>
               </tr>
             </tbody>

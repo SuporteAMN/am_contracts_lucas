@@ -695,12 +695,12 @@ onMounted(() => {
                       {{ sortLabel("updatedAt", "Atualizado") }}
                     </button>
                   </th>
-                  <th>Ações</th>
+                  <th class="table-actions-header">Ações</th>
                 </tr>
               </thead>
               <tbody>
                 <tr v-for="user in filteredUsers" :key="user.id">
-                  <td>
+                  <td class="table-stack-cell">
                     <strong>{{ user.name }}</strong>
                     <span>{{ user.email }}</span>
                   </td>
@@ -714,7 +714,7 @@ onMounted(() => {
                       {{ formatRole(user.role) }}
                     </button>
                   </td>
-                  <td>
+                  <td class="table-status-cell">
                     <button
                       class="status-pill status-pill--button"
                       :class="
@@ -738,23 +738,25 @@ onMounted(() => {
                       user.mustChangePassword ? "Troca pendente" : "Atualizada"
                     }}
                   </td>
-                  <td>{{ formatDate(user.updatedAt) }}</td>
-                  <td class="users-actions">
-                    <button
-                      class="table-action"
-                      type="button"
-                      :title="`Editar ${user.name}`"
-                      @click="loadUserIntoForm(user)"
-                    >
-                      Editar
-                    </button>
-                    <button
-                      class="table-action table-action--danger"
-                      type="button"
-                      @click="removeUser(user)"
-                    >
-                      Excluir
-                    </button>
+                  <td class="table-date-cell">{{ formatDate(user.updatedAt) }}</td>
+                  <td class="table-actions-cell">
+                    <div class="users-actions">
+                      <button
+                        class="table-action"
+                        type="button"
+                        :title="`Editar ${user.name}`"
+                        @click="loadUserIntoForm(user)"
+                      >
+                        Editar
+                      </button>
+                      <button
+                        class="table-action table-action--danger"
+                        type="button"
+                        @click="removeUser(user)"
+                      >
+                        Excluir
+                      </button>
+                    </div>
                   </td>
                 </tr>
               </tbody>

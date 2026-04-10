@@ -368,7 +368,7 @@ const overviewNextStep = computed(() => {
   }
 
   if (productLinks.value.length === 0) {
-    return "Vincule os servi?os do contrato para completar o escopo operacional.";
+    return "Vincule os serviços do contrato para completar o escopo operacional.";
   }
 
   if (documents.value.length === 0) {
@@ -534,10 +534,7 @@ function mapAdjustmentToDraft(
       typeof parameters.percentage === "number"
         ? String(parameters.percentage)
         : "",
-    reason:
-      typeof parameters.reason === "string"
-        ? parameters.reason
-        : "",
+    reason: typeof parameters.reason === "string" ? parameters.reason : "",
     terminationDate:
       typeof parameters.terminationDate === "string"
         ? parameters.terminationDate.slice(0, 10)
@@ -561,8 +558,7 @@ function mapAdjustmentToDraft(
         ? parameters.newStartDate.slice(0, 10)
         : "",
     label: typeof parameters.label === "string" ? parameters.label : "",
-    details:
-      typeof parameters.details === "string" ? parameters.details : "",
+    details: typeof parameters.details === "string" ? parameters.details : "",
     notes: typeof parameters.notes === "string" ? parameters.notes : "",
   };
 }
@@ -732,7 +728,7 @@ function summarizeAmendmentAdjustment(adjustment: AmendmentAdjustment) {
         parameters.autoRenewal ? "habilitada" : "desabilitada"
       }`;
     case "START_DATE_CHANGE":
-      return `Novo in?cio: ${formatDate(
+      return `Novo início: ${formatDate(
         typeof parameters.newStartDate === "string"
           ? parameters.newStartDate
           : null,
@@ -837,7 +833,7 @@ async function openDocument(document: DocumentItem) {
 
     if (!response.ok) {
       throw new ApiError(
-        "N?o foi poss?vel abrir o documento.",
+        "Não foi possível abrir o documento.",
         response.status,
       );
     }
@@ -867,7 +863,7 @@ async function openDocument(document: DocumentItem) {
     setFeedback(
       error instanceof ApiError
         ? error.message
-        : "N?o foi poss?vel abrir o documento.",
+        : "Não foi possível abrir o documento.",
       "error",
     );
   }
@@ -930,7 +926,7 @@ async function loadDetail() {
     setFeedback(
       error instanceof ApiError
         ? error.message
-        : "N?o foi poss?vel carregar o contrato.",
+        : "Não foi possível carregar o contrato.",
       "error",
     );
   } finally {
@@ -960,7 +956,7 @@ async function loadPartnerCatalog() {
     setFeedback(
       error instanceof ApiError
         ? error.message
-        : "N?o foi poss?vel carregar os parceiros.",
+        : "Não foi possível carregar os parceiros.",
       "error",
     );
   } finally {
@@ -990,7 +986,7 @@ async function loadProductCatalog() {
     setFeedback(
       error instanceof ApiError
         ? error.message
-        : "N?o foi poss?vel carregar os servi?os.",
+        : "Não foi possível carregar os serviços.",
       "error",
     );
   } finally {
@@ -1033,7 +1029,7 @@ async function loadAmendmentDocuments() {
     setFeedback(
       error instanceof ApiError
         ? error.message
-        : "N?o foi poss?vel carregar os documentos dos aditivos.",
+        : "Não foi possível carregar os documentos dos aditivos.",
       "error",
     );
   } finally {
@@ -1129,7 +1125,7 @@ async function createParty() {
       "parties",
       error instanceof ApiError
         ? error.message
-        : "N?o foi poss?vel salvar a parte.",
+        : "Não foi possível salvar a parte.",
       "error",
     );
   } finally {
@@ -1184,7 +1180,7 @@ async function confirmPartyRemoval() {
       "parties",
       error instanceof ApiError
         ? error.message
-        : "N?o foi poss?vel remover a parte.",
+        : "Não foi possível remover a parte.",
       "error",
     );
   }
@@ -1204,13 +1200,13 @@ async function createProductLink() {
     );
     productLinks.value = [created, ...productLinks.value];
     productDraft.productId = "";
-    setSectionFeedback("products", "Servi?o vinculado ao contrato.");
+    setSectionFeedback("products", "Serviço vinculado ao contrato.");
   } catch (error) {
     setSectionFeedback(
       "products",
       error instanceof ApiError
         ? error.message
-        : "N?o foi poss?vel vincular o servi?o.",
+        : "Não foi possível vincular o serviço.",
       "error",
     );
   } finally {
@@ -1246,7 +1242,7 @@ async function createPartnerInline() {
     setQuickPartnerFeedback(
       error instanceof ApiError
         ? error.message
-        : "N?o foi poss?vel cadastrar o parceiro neste fluxo.",
+        : "Não foi possível cadastrar o parceiro neste fluxo.",
       "error",
     );
   } finally {
@@ -1274,14 +1270,14 @@ async function createProductInline() {
 
     availableProducts.value = [created, ...availableProducts.value];
     productDraft.productId = created.id;
-    setQuickProductFeedback("Servi?o cadastrado e selecionado.");
-    setFeedback("Servi?o criado no fluxo do contrato.");
+    setQuickProductFeedback("Serviço cadastrado e selecionado.");
+    setFeedback("Serviço criado no fluxo do contrato.");
     toggleQuickProductCreate();
   } catch (error) {
     setQuickProductFeedback(
       error instanceof ApiError
         ? error.message
-        : "N?o foi poss?vel cadastrar o servi?o neste fluxo.",
+        : "Não foi possível cadastrar o serviço neste fluxo.",
       "error",
     );
   } finally {
@@ -1343,8 +1339,8 @@ async function createAmendment() {
         },
       );
 
-      const [loadedContract, loadedProducts, loadedAmendments] = await Promise.all(
-        [
+      const [loadedContract, loadedProducts, loadedAmendments] =
+        await Promise.all([
           apiRequest<Contract>(`/contracts/${contractId.value}`, {
             token: auth.accessToken,
           }),
@@ -1356,8 +1352,7 @@ async function createAmendment() {
             `/contracts/${contractId.value}/amendments`,
             { token: auth.accessToken },
           ),
-        ],
-      );
+        ]);
 
       const normalizedUpdated = normalizeAmendment(updated);
 
@@ -1564,7 +1559,7 @@ async function updateDocumentStatus(
     const message =
       error instanceof ApiError
         ? error.message
-        : "N?o foi poss?vel atualizar o documento.";
+        : "Não foi possível atualizar o documento.";
     if (amendmentId) {
       setAmendmentSectionFeedback(amendmentId, message, "error");
     } else {

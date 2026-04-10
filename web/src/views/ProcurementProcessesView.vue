@@ -859,16 +859,16 @@ onMounted(() => {
                     {{ sortLabel("publishedAt", "Datas") }}
                   </button>
                 </th>
-                <th>Ações</th>
+                <th class="table-actions-header">Ações</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="process in filteredProcesses" :key="process.id">
-                <td>
+                <td class="table-stack-cell">
                   <strong>{{ process.number }}</strong>
                   <span>{{ process.title }}</span>
                 </td>
-                <td>
+                <td class="table-status-cell">
                   <span
                     class="status-pill"
                     :class="statusPillClassForProcurement(process.status)"
@@ -876,13 +876,13 @@ onMounted(() => {
                     {{ labelForProcurementStatus(process.status) }}
                   </span>
                 </td>
-                <td>{{ labelForProcurementModality(process.modality) }}</td>
-                <td>
+                <td class="table-meta-cell">{{ labelForProcurementModality(process.modality) }}</td>
+                <td class="table-date-cell table-stack-cell">
                   <strong>Publicado: {{ formatDate(process.publishedAt) }}</strong>
                   <span>Abertura: {{ formatDate(process.openedAt) }}</span>
                   <span>Aprovação: {{ formatDate(process.homologatedAt) }}</span>
                 </td>
-                <td class="procurement-actions-cell">
+                <td class="table-actions-cell procurement-actions-cell">
                   <div class="users-actions">
                     <button
                       v-if="canEdit && nextWorkflowStatus(process.status)"

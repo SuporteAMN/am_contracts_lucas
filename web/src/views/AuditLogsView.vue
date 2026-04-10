@@ -682,24 +682,24 @@ onMounted(loadAuditLogs);
                       {{ sortLabel("timestamp", "Quando") }}
                     </button>
                   </th>
-                  <th>Ações</th>
+                  <th class="table-actions-header">Ações</th>
                 </tr>
               </thead>
               <tbody>
                 <tr v-for="log in paginatedAuditLogs" :key="log.id">
-                  <td class="audit-table__event">
+                  <td class="audit-table__event table-stack-cell">
                     <strong>{{ labelForAction(log.action) }}</strong>
                     <span>{{ log.description || "Evento sem descrição complementar" }}</span>
                   </td>
-                  <td class="audit-table__entity">
+                  <td class="audit-table__entity table-stack-cell">
                     <strong>{{ extractAuditEntityLabel(log) }}</strong>
                     <span>{{ extractAuditEntitySecondaryInfo(log) }}</span>
                   </td>
-                  <td class="audit-table__user">
+                  <td class="audit-table__user table-stack-cell">
                     <strong>{{ log.user.name || log.user.email }}</strong>
                     <span>{{ log.user.email }} • {{ labelForUserRole(log.user.role) }}</span>
                   </td>
-                  <td class="audit-table__when">
+                  <td class="audit-table__when table-date-cell">
                     <strong>{{ formatDateTime(log.timestamp) }}</strong>
                   </td>
                   <td class="audit-table__actions">

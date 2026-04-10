@@ -601,12 +601,12 @@ onMounted(() => {
                     {{ sortLabel("updatedAt", "Atualizado") }}
                   </button>
                 </th>
-                <th>Ações</th>
+                <th class="table-actions-header">Ações</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="partner in filteredPartners" :key="partner.id">
-                <td>
+                <td class="table-stack-cell">
                   <strong>{{ partner.name }}</strong>
                   <span>
                     {{
@@ -628,7 +628,7 @@ onMounted(() => {
                   </button>
                   <span v-else>{{ labelForPartnerType(partner.type) }}</span>
                 </td>
-                <td>
+                <td class="table-status-cell">
                   <button
                     v-if="canEdit"
                     class="status-pill status-pill--button"
@@ -647,16 +647,18 @@ onMounted(() => {
                     {{ partner.active ? "Ativo" : "Inativo" }}
                   </span>
                 </td>
-                <td>{{ formatDateTime(partner.updatedAt) }}</td>
-                <td class="users-actions">
-                  <button
-                    v-if="canEdit"
-                    class="table-action"
-                    type="button"
-                    @click="editPartner(partner)"
-                  >
-                    Editar
-                  </button>
+                <td class="table-date-cell">{{ formatDateTime(partner.updatedAt) }}</td>
+                <td class="table-actions-cell">
+                  <div class="users-actions">
+                    <button
+                      v-if="canEdit"
+                      class="table-action"
+                      type="button"
+                      @click="editPartner(partner)"
+                    >
+                      Editar
+                    </button>
+                  </div>
                 </td>
               </tr>
             </tbody>

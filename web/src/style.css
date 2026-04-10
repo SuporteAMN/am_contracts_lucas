@@ -1159,10 +1159,11 @@ a {
 
 .users-table th,
 .users-table td {
-  padding: 0.95rem 0.75rem;
+  padding: 0.78rem 0.9rem;
   border-bottom: 1px solid rgba(18, 49, 87, 0.08);
-  text-align: left;
-  vertical-align: top;
+  text-align: center;
+  vertical-align: middle;
+  line-height: 1.38;
 }
 
 .users-table tbody tr {
@@ -1178,9 +1179,26 @@ a {
   text-transform: uppercase;
   letter-spacing: 0.12em;
   color: rgba(18, 49, 87, 0.64);
+  padding-top: 0.72rem;
+  padding-bottom: 0.72rem;
+}
+
+.table-actions-header,
+.table-actions-cell {
+  width: 1%;
+  white-space: nowrap;
+  text-align: center !important;
+}
+
+.table-actions-cell {
+  vertical-align: middle !important;
 }
 
 .table-sort-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
   border: 0;
   background: transparent;
   padding: 0;
@@ -1198,10 +1216,71 @@ a {
 .users-table td strong,
 .users-table td span {
   display: block;
+  text-align: center;
+}
+
+.users-table td strong {
+  line-height: 1.35;
 }
 
 .users-table td span {
+  margin-top: 0.16rem;
   color: rgba(18, 49, 87, 0.68);
+}
+
+.table-stack-cell strong + span,
+.table-stack-cell span + span {
+  margin-top: 0.2rem;
+}
+
+.table-cell-inner {
+  width: fit-content;
+  margin: 0 auto;
+}
+
+.table-cell-left {
+  text-align: left !important;
+}
+
+.table-cell-left .table-cell-inner {
+  width: 100%;
+  margin: 0;
+}
+
+.table-cell-inner--left {
+  text-align: left;
+}
+
+.users-table td .table-cell-inner--left,
+.users-table td .table-cell-inner--left strong,
+.users-table td .table-cell-inner--left span {
+  text-align: left;
+}
+
+.table-status-cell,
+.table-date-cell,
+.table-meta-cell {
+  white-space: nowrap;
+}
+
+.table-status-cell {
+  vertical-align: middle !important;
+}
+
+.table-date-cell strong,
+.table-date-cell span {
+  white-space: nowrap;
+}
+
+.table-meta-cell {
+  color: rgba(18, 49, 87, 0.82);
+}
+
+.table-stack-cell,
+.table-status-cell,
+.table-date-cell,
+.table-meta-cell {
+  text-align: center;
 }
 
 .audit-table th:nth-child(1),
@@ -1291,8 +1370,9 @@ a {
   align-content: flex-start;
 }
 
+.table-actions-cell .users-actions,
 .procurement-actions-cell .users-actions {
-  justify-content: flex-end;
+  justify-content: center;
 }
 
 .procurement-actions-cell .table-action {
@@ -1338,7 +1418,7 @@ a {
   align-items: center;
   justify-content: center;
   border-radius: 999px;
-  min-height: 2.15rem;
+  min-height: 2rem;
   padding: 0.55rem 0.88rem;
   font-size: 1rem;
   line-height: 1.2;
