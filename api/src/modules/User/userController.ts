@@ -20,6 +20,7 @@ const userErrorMap = {
   "A nova senha deve ser diferente da senha atual.": 409,
   "A nova senha deve ser diferente da senha imediatamente anterior.": 409,
   "A senha deve ter ao menos 8 caracteres e incluir letra maiúscula, número e caractere especial.": 400,
+  "Configuracao de e-mail incompleta.": 503,
 };
 
 export const userController = {

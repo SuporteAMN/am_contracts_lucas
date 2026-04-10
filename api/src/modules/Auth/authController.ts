@@ -31,6 +31,7 @@ const authErrorMap = {
   "Token de recuperação inválido.": 401,
   "Token de recuperação expirado.": 401,
   "Serviço de e-mail não configurado.": 503,
+  "Configuracao de e-mail incompleta.": 503,
 };
 
 export const authController = {

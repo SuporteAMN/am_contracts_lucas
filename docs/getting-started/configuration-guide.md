@@ -201,8 +201,18 @@ Regras:
 - o link enviado por e-mail usa essa URL para abrir a tela pública `/reset-password`
 - `MAIL_FROM` define o remetente exibido ao usuário
 - `SMTP_*` devem refletir o servidor real de envio de e-mail
+- `SMTP_USER` e `SMTP_PASSWORD` devem ser preenchidos juntos, ou deixados ambos em branco
+- credenciais reais de SMTP devem existir apenas nos arquivos locais `.env.docker` ou `api/.env`, nunca nos `.example`
 - em `NODE_ENV=test`, o projeto usa inbox em memória e não depende de SMTP externo
-- em homologação sem SMTP, a API devolve o link de recuperação na própria resposta para uso manual
+- em homologação sem SMTP nenhum configurado, a recuperação pública orienta o usuário a contatar um administrador
+- se houver configuração parcial ou inválida de e-mail, a API responde `503` em vez de cair no fallback silenciosamente
+
+As mesmas variáveis também são usadas para o envio de credenciais iniciais quando um administrador cria um novo usuário.
+
+Regras adicionais:
+
+- o fallback manual de credenciais iniciais é exibido apenas para o administrador autenticado
+- a recuperação pública de senha não deve expor `resetUrl` quando SMTP não estiver configurado
 
 ### CORS e frontend em rede
 

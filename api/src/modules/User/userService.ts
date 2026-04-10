@@ -32,6 +32,14 @@ type CreateUserInput = {
   role?: Role;
 };
 
+type CreateUserResult = {
+  user: Awaited<ReturnType<typeof userRepository.create>>;
+  deliveryMode: "email" | "manual";
+  deliveryMessage: string;
+  temporaryPassword?: string;
+  loginUrl?: string;
+};
+
 type UpdateUserInput = {
   name?: string;
   email?: string;
@@ -167,7 +175,7 @@ async function updatePasswordRecord(id: string, newPassword: string) {
 }
 
 export const userService = {
-  async create(data: CreateUserInput, actorUserId: string) {
+  async create(data: CreateUserInput, actorUserId: string): Promise<CreateUserResult> {
     const existingUser = await userRepository.findByEmailWithPassword(data.email);
 
     if (existingUser) {
@@ -201,9 +209,55 @@ export const userService = {
       },
     });
 
+    const mailConfiguration = mailService.getConfigurationStatus();
+
+    if (mailConfiguration.mode === "invalid") {
+      console.warn(
+        `Incomplete mail configuration for initial access delivery: ${mailConfiguration.issues.join("; ")}`,
+      );
+      throw new Error("Configuracao de e-mail incompleta.");
+    }
+
+    if (mailConfiguration.mode === "smtp" || mailConfiguration.mode === "test") {
+      await mailService.sendInitialAccessEmail(user.email, {
+        name: user.name,
+        email: user.email,
+        temporaryPassword,
+      });
+
+      await auditLogRepository.create({
+        entityType: AuditEntityType.USER,
+        entityId: user.id,
+        action: AuditAction.UPDATE,
+        userId: actorUserId,
+        description: "Credenciais iniciais enviadas por e-mail",
+      });
+
+      return {
+        user,
+        deliveryMode: "email",
+        deliveryMessage: "Credenciais iniciais enviadas por e-mail.",
+      };
+    }
+
+    const loginUrl = mailService.buildLoginUrl();
+    console.info(`Initial access fallback active for ${user.email}: ${loginUrl}`);
+
+    await auditLogRepository.create({
+      entityType: AuditEntityType.USER,
+      entityId: user.id,
+      action: AuditAction.UPDATE,
+      userId: actorUserId,
+      description: "Credenciais iniciais geradas para entrega manual em homologacao",
+    });
+
     return {
       user,
+      deliveryMode: "manual",
+      deliveryMessage:
+        "Servidor de e-mail nao configurado. Entregue a senha temporaria por canal seguro neste ambiente de homologacao.",
       temporaryPassword,
+      loginUrl,
     };
   },
 
@@ -476,12 +530,33 @@ export const userService = {
     }
 
     const resetToken = await issuePasswordResetToken(user.id);
-    const resetUrl = mailService.buildPasswordResetUrl(resetToken);
+    const mailConfiguration = mailService.getConfigurationStatus();
 
-    if (!mailService.isConfigured()) {
-      // TODO: Remove this homologation fallback once SMTP is mandatory in every environment.
-      console.info(
-        `Password reset fallback active for ${user.email}: ${resetUrl}`,
+    if (mailConfiguration.mode === "fallback") {
+      // TODO: Decide whether to block public password recovery entirely when SMTP is unavailable.
+      console.warn(
+        `Password reset requested for ${user.email}, but SMTP is not configured in this environment.`,
+      );
+
+      await auditLogRepository.create({
+        entityType: AuditEntityType.USER,
+        entityId: user.id,
+        action: AuditAction.UPDATE,
+        userId: user.id,
+        description: "Solicitacao de recuperacao de senha registrada sem entrega por e-mail",
+      });
+
+      return {
+        message:
+          "Se houver uma conta ativa com esse e-mail, registraremos a solicitacao de recuperacao. Neste ambiente, contate um administrador para concluir o acesso.",
+      };
+    }
+
+    /* Legacy public fallback kept only as reference during transition.
+    if (false && mailConfiguration.mode === "fallback") {
+      // TODO: Decide whether to block public password recovery entirely when SMTP is unavailable.
+      console.warn(
+        `Password reset requested for ${user.email}, but SMTP is not configured in this environment.`,
       );
 
       await auditLogRepository.create({
@@ -495,8 +570,15 @@ export const userService = {
       return {
         message:
           "Servidor de e-mail não configurado. Use o link de recuperação exibido abaixo neste ambiente de homologação.",
-        resetUrl,
       };
+    }
+    */
+
+    if (mailConfiguration.mode === "invalid") {
+      console.warn(
+        `Incomplete mail configuration for password reset: ${mailConfiguration.issues.join("; ")}`,
+      );
+      throw new Error("Configuracao de e-mail incompleta.");
     }
 
     await mailService.sendPasswordResetEmail(user.email, {

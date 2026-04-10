@@ -5,6 +5,7 @@ import request from "supertest";
 import { Role } from "../generated/prisma/enums.js";
 import { prisma } from "../config/prisma.js";
 import { app } from "../app.js";
+import { userService } from "../modules/User/userService.js";
 import { mailService } from "../utils/mailService.js";
 
 const recoveryEmail = `recovery.${Date.now()}@contracts.local`;
@@ -65,7 +66,7 @@ test("password recovery sends token by email and allows redefining the password"
     });
 
   assert.equal(requestResetResponse.status, 200);
-  assert.match(requestResetResponse.body.message, /enviaremos as instruções/i);
+  assert.match(requestResetResponse.body.message, /enviaremos as instrucoes|enviaremos as instru/i);
 
   const inbox = mailService.getTestInbox();
   assert.equal(inbox.length, 1);
@@ -109,7 +110,7 @@ test("password recovery sends token by email and allows redefining the password"
   assert.equal(typeof newLoginResponse.body.accessToken, "string");
 });
 
-test("password recovery returns a manual reset link in homologation when SMTP is unavailable", async (t) => {
+test("password recovery keeps the public response safe when SMTP is unavailable", async (t) => {
   const fallbackEmail = `fallback.${Date.now()}@contracts.local`;
   const passwordHash = await bcrypt.hash(currentPassword, 10);
   const previousNodeEnv = process.env.NODE_ENV;
@@ -187,9 +188,214 @@ test("password recovery returns a manual reset link in homologation when SMTP is
     });
 
   assert.equal(response.status, 200);
-  assert.match(response.body.message, /homologação/i);
-  assert.match(
-    response.body.resetUrl,
-    /^http:\/\/homolog\.local:5173\/reset-password\?token=/i,
+  assert.match(response.body.message, /contate um administrador/i);
+  assert.equal("resetUrl" in response.body, false);
+});
+
+test("password recovery returns 503 when mail configuration is incomplete", async (t) => {
+  const invalidEmail = `invalid-mail.${Date.now()}@contracts.local`;
+  const passwordHash = await bcrypt.hash(currentPassword, 10);
+  const previousNodeEnv = process.env.NODE_ENV;
+  const previousSmtpHost = process.env.SMTP_HOST;
+  const previousSmtpPort = process.env.SMTP_PORT;
+  const previousSmtpUser = process.env.SMTP_USER;
+  const previousSmtpPassword = process.env.SMTP_PASSWORD;
+  const previousMailFrom = process.env.MAIL_FROM;
+
+  const user = await prisma.user.create({
+    data: {
+      name: "Invalid Mail Recovery User",
+      email: invalidEmail,
+      passwordHash,
+      role: Role.VIEWER,
+      active: true,
+      mustChangePassword: false,
+      passwordChangedAt: new Date(),
+    },
+  });
+
+  process.env.NODE_ENV = "development";
+  process.env.SMTP_HOST = "smtp.example.com";
+  process.env.SMTP_PORT = "587";
+  process.env.SMTP_USER = "mailer";
+  delete process.env.SMTP_PASSWORD;
+  process.env.MAIL_FROM = "no-reply@example.com";
+
+  t.after(async () => {
+    process.env.NODE_ENV = previousNodeEnv;
+
+    if (previousSmtpHost === undefined) {
+      delete process.env.SMTP_HOST;
+    } else {
+      process.env.SMTP_HOST = previousSmtpHost;
+    }
+
+    if (previousSmtpPort === undefined) {
+      delete process.env.SMTP_PORT;
+    } else {
+      process.env.SMTP_PORT = previousSmtpPort;
+    }
+
+    if (previousSmtpUser === undefined) {
+      delete process.env.SMTP_USER;
+    } else {
+      process.env.SMTP_USER = previousSmtpUser;
+    }
+
+    if (previousSmtpPassword === undefined) {
+      delete process.env.SMTP_PASSWORD;
+    } else {
+      process.env.SMTP_PASSWORD = previousSmtpPassword;
+    }
+
+    if (previousMailFrom === undefined) {
+      delete process.env.MAIL_FROM;
+    } else {
+      process.env.MAIL_FROM = previousMailFrom;
+    }
+
+    await prisma.auditLog.deleteMany({
+      where: {
+        userId: user.id,
+      },
+    });
+
+    await prisma.passwordResetToken.deleteMany({
+      where: {
+        userId: user.id,
+      },
+    });
+
+    await prisma.refreshToken.deleteMany({
+      where: {
+        userId: user.id,
+      },
+    });
+
+    await prisma.user.deleteMany({
+      where: {
+        id: user.id,
+      },
+    });
+  });
+
+  const response = await request(app)
+    .post("/auth/request-password-reset")
+    .send({
+      email: invalidEmail,
+    });
+
+  assert.equal(response.status, 503);
+  assert.equal(response.body.message, "Configuracao de e-mail incompleta.");
+});
+
+test("user creation falls back to manual credential delivery when SMTP is unavailable", async (t) => {
+  const actorEmail = `admin.${Date.now()}@contracts.local`;
+  const newUserEmail = `new-user.${Date.now()}@contracts.local`;
+  const actorPasswordHash = await bcrypt.hash(currentPassword, 10);
+  const previousNodeEnv = process.env.NODE_ENV;
+  const previousSmtpHost = process.env.SMTP_HOST;
+  const previousSmtpPort = process.env.SMTP_PORT;
+  const previousFrontendBaseUrl = process.env.FRONTEND_BASE_URL;
+
+  const actor = await prisma.user.create({
+    data: {
+      name: "Admin Actor",
+      email: actorEmail,
+      passwordHash: actorPasswordHash,
+      role: Role.ADMIN,
+      active: true,
+      mustChangePassword: false,
+      passwordChangedAt: new Date(),
+    },
+  });
+
+  process.env.NODE_ENV = "development";
+  delete process.env.SMTP_HOST;
+  delete process.env.SMTP_PORT;
+  process.env.FRONTEND_BASE_URL = "http://homolog.local:5173";
+
+  let createdUserId: string | null = null;
+
+  t.after(async () => {
+    process.env.NODE_ENV = previousNodeEnv;
+
+    if (previousSmtpHost === undefined) {
+      delete process.env.SMTP_HOST;
+    } else {
+      process.env.SMTP_HOST = previousSmtpHost;
+    }
+
+    if (previousSmtpPort === undefined) {
+      delete process.env.SMTP_PORT;
+    } else {
+      process.env.SMTP_PORT = previousSmtpPort;
+    }
+
+    if (previousFrontendBaseUrl === undefined) {
+      delete process.env.FRONTEND_BASE_URL;
+    } else {
+      process.env.FRONTEND_BASE_URL = previousFrontendBaseUrl;
+    }
+
+    if (createdUserId) {
+      await prisma.auditLog.deleteMany({
+        where: {
+          OR: [{ userId: createdUserId }, { entityId: createdUserId }],
+        },
+      });
+
+      await prisma.passwordResetToken.deleteMany({
+        where: {
+          userId: createdUserId,
+        },
+      });
+
+      await prisma.refreshToken.deleteMany({
+        where: {
+          userId: createdUserId,
+        },
+      });
+
+      await prisma.user.deleteMany({
+        where: {
+          id: createdUserId,
+        },
+      });
+    }
+
+    await prisma.auditLog.deleteMany({
+      where: {
+        OR: [{ userId: actor.id }, { entityId: actor.id }],
+      },
+    });
+
+    await prisma.refreshToken.deleteMany({
+      where: {
+        userId: actor.id,
+      },
+    });
+
+    await prisma.user.deleteMany({
+      where: {
+        id: actor.id,
+      },
+    });
+  });
+
+  const result = await userService.create(
+    {
+      name: "New User",
+      email: newUserEmail,
+      role: Role.VIEWER,
+    },
+    actor.id,
   );
+
+  createdUserId = result.user.id;
+
+  assert.equal(result.deliveryMode, "manual");
+  assert.match(result.deliveryMessage, /canal seguro/i);
+  assert.equal(typeof result.temporaryPassword, "string");
+  assert.match(result.loginUrl ?? "", /^http:\/\/homolog\.local:5173\/login$/i);
 });

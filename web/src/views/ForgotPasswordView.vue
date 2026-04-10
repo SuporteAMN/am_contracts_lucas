@@ -14,7 +14,6 @@ const fieldErrors = reactive({
 const isSubmitting = ref(false);
 const errorMessage = ref("");
 const successMessage = ref("");
-const resetUrl = ref("");
 
 function validateEmail() {
   const trimmedEmail = form.email.trim();
@@ -36,7 +35,6 @@ function validateEmail() {
 async function submit() {
   errorMessage.value = "";
   successMessage.value = "";
-  resetUrl.value = "";
 
   if (!validateEmail()) {
     errorMessage.value = "Revise o e-mail informado antes de continuar.";
@@ -46,7 +44,7 @@ async function submit() {
   isSubmitting.value = true;
 
   try {
-    const response = await apiRequest<{ message: string; resetUrl?: string }>(
+    const response = await apiRequest<{ message: string }>(
       "/auth/request-password-reset",
       {
       method: "POST",
@@ -57,7 +55,6 @@ async function submit() {
     );
 
     successMessage.value = response.message;
-    resetUrl.value = response.resetUrl ?? "";
   } catch (error) {
     errorMessage.value =
       error instanceof ApiError
@@ -113,12 +110,6 @@ async function submit() {
 
         <p v-if="errorMessage" class="feedback feedback--error">{{ errorMessage }}</p>
         <p v-if="successMessage" class="feedback feedback--success">{{ successMessage }}</p>
-        <div v-if="resetUrl" class="feedback feedback--info">
-          <!-- TODO: Remove this manual reset link block after homologation environments use SMTP. -->
-          <strong>Link de recuperação para homologação:</strong>
-          <a :href="resetUrl">{{ resetUrl }}</a>
-        </div>
-
         <div class="users-form__actions">
           <button class="primary-button" type="submit" :disabled="isSubmitting">
             {{ isSubmitting ? "Enviando..." : "Enviar instruções" }}

@@ -21,7 +21,10 @@ type ManagedUser = AuthUser & {
 
 type CreateUserResponse = {
   user: ManagedUser;
-  temporaryPassword: string;
+  deliveryMode: "email" | "manual";
+  deliveryMessage: string;
+  temporaryPassword?: string;
+  loginUrl?: string;
 };
 
 const auth = useAuthStore();
@@ -33,6 +36,7 @@ const feedbackTone = ref<"success" | "error">("success");
 const selectedUserId = ref<string | null>(null);
 const isFormPanelOpen = ref(false);
 const temporaryPassword = ref("");
+const temporaryLoginUrl = ref("");
 const resetPassword = ref("");
 const copyPasswordFeedback = ref("");
 const formCardRef = ref<HTMLElement | null>(null);
@@ -149,6 +153,7 @@ function resetTransientUiState() {
   feedbackMessage.value = "";
   feedbackTone.value = "success";
   temporaryPassword.value = "";
+  temporaryLoginUrl.value = "";
   copyPasswordFeedback.value = "";
 }
 
@@ -159,12 +164,14 @@ function clearForm() {
   draft.role = "VIEWER";
   draft.active = true;
   resetPassword.value = "";
+  temporaryLoginUrl.value = "";
   copyPasswordFeedback.value = "";
 }
 
 async function openCreateForm() {
   clearForm();
   temporaryPassword.value = "";
+  temporaryLoginUrl.value = "";
   copyPasswordFeedback.value = "";
   isFormPanelOpen.value = true;
   await nextTick();
@@ -174,6 +181,7 @@ async function openCreateForm() {
 function cancelEditing() {
   clearForm();
   temporaryPassword.value = "";
+  temporaryLoginUrl.value = "";
   copyPasswordFeedback.value = "";
   feedbackMessage.value = "";
   isFormPanelOpen.value = false;
@@ -188,6 +196,7 @@ function loadUserIntoForm(user: ManagedUser) {
   draft.active = user.active;
   resetPassword.value = "";
   temporaryPassword.value = "";
+  temporaryLoginUrl.value = "";
   copyPasswordFeedback.value = "";
   feedbackMessage.value = "";
 
@@ -282,6 +291,7 @@ async function saveUser() {
 
   isSubmitting.value = true;
   temporaryPassword.value = "";
+  temporaryLoginUrl.value = "";
   copyPasswordFeedback.value = "";
 
   try {
@@ -316,9 +326,10 @@ async function saveUser() {
       });
 
       users.value = [created.user, ...users.value];
-      temporaryPassword.value = created.temporaryPassword;
-      setFeedback("Usuário criado com senha temporária.");
       clearForm();
+      temporaryPassword.value = created.temporaryPassword ?? "";
+      temporaryLoginUrl.value = created.loginUrl ?? "";
+      setFeedback(created.deliveryMessage || "Usuário criado com sucesso.");
       isFormPanelOpen.value = true;
       await nextTick();
       formCardRef.value?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -896,7 +907,7 @@ onMounted(() => {
               v-if="temporaryPassword"
               class="panel-card temporary-password-card"
             >
-              <p class="users-section-label">Senha temporária gerada</p>
+              <p class="users-section-label">Entrega manual de credenciais</p>
               <div class="temporary-password-card__row">
                 <h4 class="temporary-password-card__value">{{ temporaryPassword }}</h4>
                 <button
@@ -916,6 +927,12 @@ onMounted(() => {
               <span>
                 Registre essa senha com cuidado e encaminhe-a por canal seguro.
                 O usuário será obrigado a trocá-la no primeiro acesso.
+              </span>
+              <span
+                v-if="temporaryLoginUrl"
+                class="temporary-password-card__feedback temporary-password-card__value"
+              >
+                URL de acesso: {{ temporaryLoginUrl }}
               </span>
             </div>
           </form>
