@@ -5,6 +5,7 @@ Este guia explica quais arquivos de configuracao existem no projeto, quando cada
 Complementos uteis:
 
 - `docs/getting-started/configuration-consistency-matrix.md`
+- `docs/getting-started/mail-server-config.md`
 - `README.md`
 - `SETUP-NOVA-MAQUINA.md`
 
