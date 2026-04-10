@@ -38,6 +38,12 @@ Para preparar o ambiente Docker pela primeira vez:
 Copy-Item .env.docker.example .env.docker
 ```
 
+Se quiser o caminho mais simples em Windows PowerShell, use o instalador automatizado:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\install-containerized.ps1
+```
+
 Revise principalmente:
 
 - `JWT_SECRET`
@@ -60,6 +66,7 @@ Antes de editar qualquer arquivo de ambiente, consulte:
 
 - `docs/getting-started/configuration-guide.md`
 - `docs/getting-started/configuration-consistency-matrix.md`
+- `docs/getting-started/containerized-installation-step-by-step.md`
 
 ## Instalar dependencias locais
 
@@ -261,6 +268,7 @@ Bucket esperado:
 - `docs/README.md`
 - `docs/getting-started/configuration-guide.md`
 - `docs/getting-started/configuration-consistency-matrix.md`
+- `docs/getting-started/containerized-installation-step-by-step.md`
 - `docs/architecture/system-architecture.md`
 - `docs/architecture/document-storage-architecture.md`
 - `docs/domain/contract-domain-model.md`
