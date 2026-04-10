@@ -6,6 +6,7 @@ Antes de editar arquivos de ambiente, consulte tambem:
 
 - `docs/getting-started/configuration-guide.md`
 - `docs/getting-started/configuration-consistency-matrix.md`
+- `docs/getting-started/mail-server-config.md`
 - `docs/getting-started/containerized-installation-step-by-step.md`
 
 Se quiser automatizar quase todo o processo em Windows PowerShell, use:

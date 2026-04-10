@@ -66,6 +66,7 @@ Antes de editar qualquer arquivo de ambiente, consulte:
 
 - `docs/getting-started/configuration-guide.md`
 - `docs/getting-started/configuration-consistency-matrix.md`
+- `docs/getting-started/mail-server-config.md`
 - `docs/getting-started/containerized-installation-step-by-step.md`
 
 ## Instalar dependencias locais
@@ -225,6 +226,10 @@ Os testes usam banco isolado definido por `api/.env.test`.
 
 ## Recuperacao de senha por e-mail
 
+Guia especifico de configuracao de SMTP:
+
+- `docs/getting-started/mail-server-config.md`
+
 O backend suporta:
 
 - recuperacao de senha com link enviado por e-mail
@@ -268,6 +273,7 @@ Bucket esperado:
 - `docs/README.md`
 - `docs/getting-started/configuration-guide.md`
 - `docs/getting-started/configuration-consistency-matrix.md`
+- `docs/getting-started/mail-server-config.md`
 - `docs/getting-started/containerized-installation-step-by-step.md`
 - `docs/architecture/system-architecture.md`
 - `docs/architecture/document-storage-architecture.md`

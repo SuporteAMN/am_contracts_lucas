@@ -1,0 +1,195 @@
+# Configuracao do Servidor de E-mail
+
+Este guia explica como habilitar o envio de e-mails do AMContracts.
+
+Hoje o sistema usa e-mail para:
+
+- recuperacao de senha
+- envio de credenciais iniciais quando um administrador cria um novo usuario
+- reemissao de acesso inicial
+
+## O que precisa existir
+
+Voce precisa ter acesso a um servidor SMTP valido.
+
+As informacoes normalmente pedidas ao responsavel pela infraestrutura de e-mail sao:
+
+- `SMTP_HOST`
+- `SMTP_PORT`
+- `SMTP_SECURE`
+- `SMTP_USER`
+- `SMTP_PASSWORD`
+- `MAIL_FROM`
+- `FRONTEND_BASE_URL`
+
+## Onde configurar
+
+### Se a API roda em Docker
+
+Preencha no arquivo:
+
+- `.env.docker`
+
+### Se a API roda fora do Docker
+
+Preencha no arquivo:
+
+- `api/.env`
+
+## Variaveis obrigatorias
+
+### `FRONTEND_BASE_URL`
+
+URL real que o usuario acessa no navegador.
+
+Exemplos:
+
+- `http://localhost:5173`
+- `http://192.168.0.50:5173`
+- `https://contratos.seudominio.org.br`
+
+Essa URL e usada para montar:
+
+- o link de recuperacao de senha
+- o link de acesso inicial no e-mail
+
+### `MAIL_FROM`
+
+Endereco remetente exibido ao usuario.
+
+Exemplo:
+
+- `no-reply@seudominio.com.br`
+
+### `SMTP_HOST`
+
+Endereco do servidor SMTP.
+
+Exemplo:
+
+- `smtp.office365.com`
+- `smtp.gmail.com`
+- `mail.seudominio.com.br`
+
+### `SMTP_PORT`
+
+Porta do servidor SMTP.
+
+Exemplos comuns:
+
+- `587`
+- `465`
+
+### `SMTP_SECURE`
+
+Define se a conexao usa SSL/TLS direto.
+
+Valores:
+
+- `true`
+- `false`
+
+Regra pratica:
+
+- use `true` normalmente com porta `465`
+- use `false` normalmente com porta `587`
+
+### `SMTP_USER`
+
+Usuario da autenticacao SMTP.
+
+### `SMTP_PASSWORD`
+
+Senha da autenticacao SMTP.
+
+## Regras importantes
+
+- `SMTP_USER` e `SMTP_PASSWORD` devem ser preenchidos juntos
+- `MAIL_FROM` deve existir quando SMTP estiver configurado
+- os segredos reais devem ficar apenas em arquivos locais, nunca em `.example`
+- `FRONTEND_BASE_URL` precisa refletir o host real usado pelo usuario
+
+## Exemplo para Docker
+
+```env
+FRONTEND_BASE_URL=http://192.168.0.50:5173
+PASSWORD_RESET_TTL_MINUTES=30
+MAIL_FROM=no-reply@seudominio.com.br
+SMTP_HOST=smtp.seudominio.com.br
+SMTP_PORT=587
+SMTP_SECURE=false
+SMTP_USER=usuario_smtp
+SMTP_PASSWORD=senha_smtp
+```
+
+## O que fazer depois de preencher
+
+Se a API estiver em Docker:
+
+```powershell
+docker compose up --build -d api
+```
+
+Se a API estiver fora do Docker:
+
+- reinicie o processo da API
+
+## Como validar
+
+### Recuperacao de senha
+
+1. abra a tela de login
+2. clique em `Esqueci minha senha`
+3. informe um e-mail valido
+4. confirme se o e-mail chega
+5. abra o link recebido
+6. redefina a senha
+
+### Credencial inicial
+
+1. entre como administrador
+2. crie um novo usuario
+3. confirme se o e-mail de acesso inicial chega
+4. valide o login com a senha temporaria
+5. confirme a troca obrigatoria de senha no primeiro acesso
+
+### Reemissao de acesso inicial
+
+1. abra a tela de usuarios
+2. selecione um usuario ativo
+3. clique em `Reemitir acesso inicial`
+4. confirme se o novo e-mail chega
+5. valide que a senha temporaria antiga deixa de funcionar
+
+## Comportamento sem SMTP
+
+Se o SMTP nao estiver configurado:
+
+- a recuperacao publica de senha nao envia link
+- o sistema orienta o usuario a contatar um administrador
+- a criacao de usuario entra em fallback manual
+- a reemissao de acesso inicial tambem pode cair em fallback manual
+
+No fallback manual, o administrador recebe:
+
+- senha temporaria
+- URL de login
+
+Essas informacoes devem ser entregues por canal seguro.
+
+## Se nao funcionar
+
+Confira:
+
+- se `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` e `MAIL_FROM` foram preenchidos corretamente
+- se `FRONTEND_BASE_URL` aponta para a URL real do frontend
+- se o servidor SMTP aceita conexoes a partir da maquina ou container da API
+- se o provedor exige senha de aplicativo em vez da senha normal
+- se o remetente em `MAIL_FROM` precisa ser igual ao usuario autenticado
+
+## Arquivos relacionados
+
+- `README.md`
+- `docs/getting-started/configuration-guide.md`
+- `docs/getting-started/configuration-consistency-matrix.md`
+- `docs/getting-started/containerized-installation-step-by-step.md`
