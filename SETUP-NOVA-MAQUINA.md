@@ -5,6 +5,14 @@ Checklist rapido para subir o projeto em uma maquina nova com a configuracao atu
 Antes de editar arquivos de ambiente, consulte tambem:
 
 - `docs/getting-started/configuration-guide.md`
+- `docs/getting-started/configuration-consistency-matrix.md`
+- `docs/getting-started/containerized-installation-step-by-step.md`
+
+Se quiser automatizar quase todo o processo em Windows PowerShell, use:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\install-containerized.ps1
+```
 
 ## 1. Clonar o repositorio
 
@@ -18,7 +26,23 @@ cd F:\dev\projects\javascript\amcontracts
 
 Confirme que o Docker Desktop esta iniciado antes de continuar.
 
-## 3. Criar o arquivo de ambiente Docker local
+## 3. Instalar dependencias locais
+
+Instale as dependencias do backend e do frontend antes de seguir.
+
+```powershell
+cd F:\dev\projects\javascript\amcontracts\api
+npm install
+cd F:\dev\projects\javascript\amcontracts\web
+npm install
+cd F:\dev\projects\javascript\amcontracts
+```
+
+Observacao:
+
+- o backend em Docker instala dependencias no proprio build, mas esse passo local continua necessario para testes, scripts e execucao da API fora do container
+
+## 4. Criar o arquivo de ambiente Docker local
 
 ```powershell
 Copy-Item .env.docker.example .env.docker
@@ -29,7 +53,7 @@ Revise ao menos:
 - `JWT_SECRET`
 - `SEED_ADMIN_PASSWORD`
 
-## 4. Subir a infraestrutura e a API
+## 5. Subir a infraestrutura e a API
 
 Na raiz do projeto:
 
@@ -44,14 +68,14 @@ Servicos esperados:
 - `minio-init`
 - `api`
 
-## 5. Validar endpoints principais
+## 6. Validar endpoints principais
 
 - API: `http://localhost:3000`
 - Health: `http://localhost:3000/health`
 - MinIO API: `http://localhost:9000`
 - MinIO Console: `http://localhost:9001`
 
-## 6. Popular a base manualmente quando necessario
+## 7. Popular a base manualmente quando necessario
 
 O ambiente Docker nao executa seed automaticamente.
 
@@ -76,13 +100,12 @@ Importante:
 
 - esse comando e destrutivo para os dados do banco
 
-## 7. Subir o frontend fora do Docker
+## 8. Subir o frontend fora do Docker
 
 Em outro terminal:
 
 ```powershell
 cd F:\dev\projects\javascript\amcontracts\web
-npm install
 npm run dev
 ```
 
@@ -90,14 +113,32 @@ URL esperada:
 
 - frontend: `http://localhost:5173`
 
-## 8. Rodar a API fora do Docker, se necessario
+Se quiser testar a partir de outra maquina na rede local:
+
+```powershell
+cd F:\dev\projects\javascript\amcontracts\web
+npm run dev -- --host 0.0.0.0 --port 5173
+```
+
+Use no navegador cliente:
+
+- frontend: `http://IP_DA_MAQUINA:5173`
+- API: `http://IP_DA_MAQUINA:3000`
+
+Observacoes:
+
+- o backend ja aceita origens de rede local privada na porta `5173`
+- esse comportamento esta implementado em `api/src/config/cors.ts`
+- o frontend usa automaticamente o mesmo host da pagina atual para montar a URL da API, em `web/src/services/api.ts`
+- se nao funcionar, revise o firewall da maquina hospedeira para as portas `3000` e `5173`
+
+## 9. Rodar a API fora do Docker, se necessario
 
 Se quiser trabalhar com a API localmente fora do container:
 
 ```powershell
 cd F:\dev\projects\javascript\amcontracts\api
 Copy-Item .env.example .env
-npm install
 npm run bootstrap
 npm run dev
 ```
@@ -108,7 +149,7 @@ Nesse caso:
 - a API usa `api/.env`
 - o banco continua acessivel em `localhost:5432`
 
-## 9. Ambiente de testes da API
+## 10. Ambiente de testes da API
 
 Antes de rodar testes:
 

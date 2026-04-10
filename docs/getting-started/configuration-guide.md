@@ -1,10 +1,16 @@
-# Guia de Configuração
+# Guia de Configuracao
 
-Este guia explica quais arquivos de configuração existem no projeto, quando cada um é usado, quais variáveis precisam ser alteradas e como elas se relacionam.
+Este guia explica quais arquivos de configuracao existem no projeto, quando cada um e usado, quais variaveis precisam ser alteradas e como elas se relacionam.
 
-## Modos de execução
+Complementos uteis:
 
-O projeto hoje suporta três modos principais:
+- `docs/getting-started/configuration-consistency-matrix.md`
+- `README.md`
+- `SETUP-NOVA-MAQUINA.md`
+
+## Modos de execucao
+
+O projeto hoje suporta tres modos principais:
 
 1. Docker para backend e infraestrutura, com frontend fora do Docker
 2. API fora do Docker, usando PostgreSQL e MinIO em Docker
@@ -19,7 +25,7 @@ O projeto hoje suporta três modos principais:
 - `.env.docker.example`
   Modelo para criar o `.env.docker`
 - `.env.example`
-  Referência legada/auxiliar da raiz; não é o ponto de partida recomendado
+  Referencia legada/auxiliar da raiz; nao e o ponto de partida recomendado
 
 ### Backend
 
@@ -35,20 +41,20 @@ O projeto hoje suporta três modos principais:
 ### Frontend
 
 - `web/.env`
-  Opcional; só use se quiser forçar manualmente a URL da API
+  Opcional; so use se quiser forcar manualmente a URL da API
 - `web/.env.example`
   Modelo para criar `web/.env`
 
-## Qual arquivo é usado em cada cenário
+## Qual arquivo e usado em cada cenario
 
-### Cenário 1: Docker para API + infraestrutura
+### Cenario 1: Docker para API + infraestrutura
 
 Arquivos relevantes:
 
 - `.env.docker`
 - `docker-compose.yml`
 
-Comando típico:
+Comando tipico:
 
 ```powershell
 docker compose up --build
@@ -56,25 +62,26 @@ docker compose up --build
 
 Neste modo:
 
-- o PostgreSQL roda no serviço `postgres`
-- o MinIO roda no serviço `minio`
-- a API roda no serviço `api`
+- o PostgreSQL roda no servico `postgres`
+- o MinIO roda no servico `minio`
+- a API roda no servico `api`
 - o frontend continua fora do Docker
 
-Regra importante:
+Regras importantes:
 
-- dentro do Docker, a API não deve usar `localhost` para banco ou MinIO
+- dentro do Docker, a API nao deve usar `localhost` para banco ou MinIO
 - por isso, `DATABASE_URL` usa host `postgres`
 - por isso, `MINIO_ENDPOINT` usa `minio`
+- configuracoes de SMTP para recuperacao de senha e envio de credenciais devem ficar em `.env.docker`
 
-### Cenário 2: API fora do Docker
+### Cenario 2: API fora do Docker
 
 Arquivos relevantes:
 
 - `api/.env`
 - `api/.env.example`
 
-Comandos típicos:
+Comandos tipicos:
 
 ```powershell
 docker compose up -d postgres minio minio-init
@@ -85,22 +92,23 @@ npm run dev
 
 Neste modo:
 
-- a API roda na máquina host
+- a API roda na maquina host
 - o banco e o MinIO continuam em Docker
 - a API acessa tudo via `localhost`
 
-Regra importante:
+Regras importantes:
 
 - fora do Docker, a API deve usar `localhost` em `DATABASE_URL` e `MINIO_ENDPOINT`
+- configuracoes de SMTP para recuperacao de senha e envio de credenciais devem ficar em `api/.env`
 
-### Cenário 3: Testes da API
+### Cenario 3: Testes da API
 
 Arquivos relevantes:
 
 - `api/.env.test`
 - `api/.env.test.example`
 
-Comando típico:
+Comando tipico:
 
 ```powershell
 cd api
@@ -109,9 +117,9 @@ npm test
 
 Regra importante:
 
-- o banco de testes deve ser separado do banco de homologação/local
+- o banco de testes deve ser separado do banco de homologacao/local
 
-## Relações entre variáveis
+## Relacoes entre variaveis
 
 ### Banco de dados
 
@@ -123,9 +131,16 @@ Regra:
 - fora do Docker: host `localhost`
 - em testes: banco dedicado, como `am_contracts_test`
 
+Se houver mudanca de senha do Postgres, confira tambem:
+
+- `docker-compose.yml`
+- `.env.docker`
+- `api/.env`
+- `api/.env.test`
+
 ### MinIO
 
-Variáveis:
+Variaveis:
 
 - `MINIO_ENDPOINT`
 - `MINIO_PORT`
@@ -140,13 +155,13 @@ Regras:
 
 - no Docker, `MINIO_ENDPOINT=minio`
 - fora do Docker, `MINIO_ENDPOINT=localhost`
-- `MINIO_ACCESS_KEY` e `MINIO_SECRET_KEY` da API precisam corresponder às credenciais reais do MinIO em uso
+- `MINIO_ACCESS_KEY` e `MINIO_SECRET_KEY` da API precisam corresponder as credenciais reais do MinIO em uso
 - `MINIO_BUCKET` precisa ser o mesmo bucket que o projeto espera gravar e ler
 - `MINIO_FORCE_PATH_STYLE=true` deve permanecer assim para compatibilidade com MinIO
 
 ### Seed
 
-Variáveis:
+Variaveis:
 
 - `SEED_ADMIN_NAME`
 - `SEED_ADMIN_EMAIL`
@@ -155,17 +170,17 @@ Variáveis:
 
 Regras:
 
-- `SEED_ADMIN_PASSWORD` é obrigatória para `npm run seed`
-- o seed é idempotente: mantém admin e parceiro institucional se já existirem
-- no Docker, o seed manual recomendado é:
+- `SEED_ADMIN_PASSWORD` e obrigatoria para `npm run seed`
+- o seed e idempotente: mantem admin e parceiro institucional se ja existirem
+- no Docker, o seed manual recomendado e:
 
 ```powershell
 docker compose exec api sh -lc "npm run seed"
 ```
 
-### Cookies e autenticação
+### Cookies e autenticacao
 
-Variáveis:
+Variaveis:
 
 - `JWT_SECRET`
 - `ACCESS_TOKEN_EXPIRES_IN`
@@ -177,12 +192,12 @@ Variáveis:
 Regras:
 
 - `JWT_SECRET` deve ser alterado em qualquer ambiente real
-- `REFRESH_TOKEN_COOKIE_SECURE=true` só deve ser usado quando a aplicação estiver em HTTPS
+- `REFRESH_TOKEN_COOKIE_SECURE=true` so deve ser usado quando a aplicacao estiver em HTTPS
 - em ambiente HTTP local, mantenha `false`
 
-### Recuperação de senha por e-mail
+### Recuperacao de senha por e-mail
 
-Variáveis:
+Variaveis:
 
 - `FRONTEND_BASE_URL`
 - `MAIL_FROM`
@@ -195,33 +210,43 @@ Variáveis:
 
 Regras:
 
-- quando a API roda em Docker, essas variáveis devem ser preenchidas em `.env.docker`
-- quando a API roda fora do Docker, essas variáveis devem ser preenchidas em `api/.env`
-- `FRONTEND_BASE_URL` deve apontar para a URL real do frontend acessada pelo usuário
-- o link enviado por e-mail usa essa URL para abrir a tela pública `/reset-password`
-- `MAIL_FROM` define o remetente exibido ao usuário
+- quando a API roda em Docker, essas variaveis devem ser preenchidas em `.env.docker`
+- quando a API roda fora do Docker, essas variaveis devem ser preenchidas em `api/.env`
+- `FRONTEND_BASE_URL` deve apontar para a URL real do frontend acessada pelo usuario
+- o link enviado por e-mail usa essa URL para abrir a tela publica `/reset-password`
+- `MAIL_FROM` define o remetente exibido ao usuario
 - `SMTP_*` devem refletir o servidor real de envio de e-mail
-- em `NODE_ENV=test`, o projeto usa inbox em memória e não depende de SMTP externo
-- em homologação sem SMTP, a API devolve o link de recuperação na própria resposta para uso manual
+- `SMTP_USER` e `SMTP_PASSWORD` devem ser preenchidos juntos, ou deixados ambos em branco
+- credenciais reais de SMTP devem existir apenas nos arquivos locais `.env.docker` ou `api/.env`, nunca nos `.example`
+- em `NODE_ENV=test`, o projeto usa inbox em memoria e nao depende de SMTP externo
+- em homologacao sem SMTP nenhum configurado, a recuperacao publica orienta o usuario a contatar um administrador
+- se houver configuracao parcial ou invalida de e-mail, a API responde `503` em vez de cair no fallback silenciosamente
+
+As mesmas variaveis tambem sao usadas para o envio de credenciais iniciais quando um administrador cria um novo usuario.
+
+Regras adicionais:
+
+- o fallback manual de credenciais iniciais e exibido apenas para o administrador autenticado
+- a recuperacao publica de senha nao deve expor `resetUrl` quando SMTP nao estiver configurado
 
 ### CORS e frontend em rede
 
-Variáveis:
+Variaveis:
 
 - `CORS_ALLOWED_ORIGINS`
 - `VITE_API_BASE_URL`
 
 Regras:
 
-- `CORS_ALLOWED_ORIGINS` precisa incluir a origem real do frontend quando ela não for `localhost`
+- `CORS_ALLOWED_ORIGINS` precisa incluir a origem real do frontend quando ela nao for `localhost`
 - se o frontend for acessado em `http://192.168.0.50:5173`, essa origem precisa ser permitida
-- `VITE_API_BASE_URL` é opcional
-- se `VITE_API_BASE_URL` não estiver definido, o frontend usa automaticamente o mesmo host da página atual e porta `3000`
+- `VITE_API_BASE_URL` e opcional
+- se `VITE_API_BASE_URL` nao estiver definido, o frontend usa automaticamente o mesmo host da pagina atual e porta `3000`
 
 Exemplos:
 
-- página em `http://localhost:5173` -> API em `http://localhost:3000`
-- página em `http://192.168.0.50:5173` -> API em `http://192.168.0.50:3000`
+- pagina em `http://localhost:5173` -> API em `http://localhost:3000`
+- pagina em `http://192.168.0.50:5173` -> API em `http://192.168.0.50:3000`
 
 ## O que precisa ser alterado obrigatoriamente
 
@@ -230,7 +255,7 @@ Exemplos:
 - `JWT_SECRET`
 - `SEED_ADMIN_PASSWORD`
 
-Se a recuperação de senha por e-mail for usada no ambiente Docker, também revise:
+Se a recuperacao de senha por e-mail for usada no ambiente Docker, tambem revise:
 
 - `FRONTEND_BASE_URL`
 - `MAIL_FROM`
@@ -247,7 +272,7 @@ Se a recuperação de senha por e-mail for usada no ambiente Docker, também rev
 - `MINIO_ACCESS_KEY`
 - `MINIO_SECRET_KEY`
 
-Se a API rodar fora do Docker com recuperação de senha por e-mail, também revise:
+Se a API rodar fora do Docker com recuperacao de senha por e-mail, tambem revise:
 
 - `FRONTEND_BASE_URL`
 - `MAIL_FROM`
@@ -259,9 +284,9 @@ Se a API rodar fora do Docker com recuperação de senha por e-mail, também rev
 
 ### Em `web/.env`
 
-Nada é obrigatório por padrão.
+Nada e obrigatorio por padrao.
 
-Só crie esse arquivo se quiser forçar manualmente a URL da API.
+So crie esse arquivo se quiser forcar manualmente a URL da API.
 
 ## O que normalmente pode permanecer no default
 
@@ -277,7 +302,7 @@ Só crie esse arquivo se quiser forçar manualmente a URL da API.
 - `MAX_UPLOAD_SIZE`
 - `ALLOWED_DOCUMENT_MIME_TYPES`
 
-## Cenários prontos
+## Cenarios prontos
 
 ### Subida Docker completa
 
@@ -334,28 +359,28 @@ npm install
 npm run dev -- --host 0.0.0.0 --port 5173
 ```
 
-## Troubleshooting rápido
+## Troubleshooting rapido
 
-### O frontend abre, mas não autentica
+### O frontend abre, mas nao autentica
 
 Verifique:
 
-- se a API está respondendo em `http://HOST:3000/health`
-- se a origem do frontend está liberada em `CORS_ALLOWED_ORIGINS`
-- se o navegador está chamando o host correto da API
+- se a API esta respondendo em `http://HOST:3000/health`
+- se a origem do frontend esta liberada em `CORS_ALLOWED_ORIGINS`
+- se o navegador esta chamando o host correto da API
 
 ### O seed falha
 
 Verifique:
 
-- se `SEED_ADMIN_PASSWORD` está definido
-- se o banco está acessível
-- se as migrações já foram aplicadas
+- se `SEED_ADMIN_PASSWORD` esta definido
+- se o banco esta acessivel
+- se as migracoes ja foram aplicadas
 
 ### Upload falha no MinIO
 
 Verifique:
 
-- se `MINIO_ENDPOINT` corresponde ao modo de execução
+- se `MINIO_ENDPOINT` corresponde ao modo de execucao
 - se `MINIO_ACCESS_KEY` e `MINIO_SECRET_KEY` batem com o MinIO ativo
-- se o bucket esperado é o mesmo definido em `MINIO_BUCKET`
+- se o bucket esperado e o mesmo definido em `MINIO_BUCKET`

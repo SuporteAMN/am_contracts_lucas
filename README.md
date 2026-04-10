@@ -38,6 +38,12 @@ Para preparar o ambiente Docker pela primeira vez:
 Copy-Item .env.docker.example .env.docker
 ```
 
+Se quiser o caminho mais simples em Windows PowerShell, use o instalador automatizado:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\install-containerized.ps1
+```
+
 Revise principalmente:
 
 - `JWT_SECRET`
@@ -48,11 +54,37 @@ Revise principalmente:
 - `SMTP_USER`
 - `SMTP_PASSWORD`
 
-As configuracoes de e-mail da recuperacao de senha, quando a API roda em Docker, devem ser preenchidas no `.env.docker`.
+As configuracoes de e-mail usadas na recuperacao de senha e no envio de credenciais iniciais, quando a API roda em Docker, devem ser preenchidas no `.env.docker`.
+
+Regras importantes para SMTP:
+
+- `SMTP_USER` e `SMTP_PASSWORD` devem ser preenchidos juntos, ou deixados ambos em branco
+- segredos reais de SMTP devem existir apenas nos arquivos locais `.env.docker` ou `api/.env`
+- arquivos `.example` devem conter somente valores de exemplo
 
 Antes de editar qualquer arquivo de ambiente, consulte:
 
 - `docs/getting-started/configuration-guide.md`
+- `docs/getting-started/configuration-consistency-matrix.md`
+- `docs/getting-started/containerized-installation-step-by-step.md`
+
+## Instalar dependencias locais
+
+Mesmo quando a API roda em Docker, vale instalar as dependencias locais para usar scripts, testes e comandos de suporte fora do container.
+
+```powershell
+cd api
+npm install
+cd ..
+cd web
+npm install
+cd ..
+```
+
+Observacao:
+
+- o `npm install` da API e obrigatorio para quem vai rodar `npm test`, `npm run dev`, `npm run bootstrap` ou outros comandos locais na pasta `api`
+- para apenas subir `docker compose up --build`, o container da API instala as dependencias internamente durante o build
 
 ## Subir com Docker
 
@@ -77,6 +109,30 @@ O Compose:
 - sobe `minio/minio:latest`
 - cria o bucket `contracts-documents`
 - executa `npx prisma migrate deploy` no startup da API
+
+## Acesso em rede e CORS
+
+Para testar o frontend a partir de outra maquina na rede local:
+
+- abra o frontend usando o IP da maquina hospedeira, nao `localhost`
+- a API deve estar acessivel em `http://IP_DA_MAQUINA:3000`
+- o frontend deve estar acessivel em `http://IP_DA_MAQUINA:5173`
+
+O projeto ja contem os ajustes necessarios para esse cenario:
+
+- o CORS do backend aceita `localhost`, `127.0.0.1` e origens de rede local privada na porta `5173`
+- o frontend resolve automaticamente a URL base da API usando o mesmo host da pagina atual e a porta `3000`, quando `VITE_API_BASE_URL` nao estiver definido
+
+Implementacao no codigo:
+
+- backend CORS: `api/src/config/cors.ts`
+- fallback da URL da API no frontend: `web/src/services/api.ts`
+
+Se ainda houver falha de acesso pela rede, verifique tambem:
+
+- firewall liberando as portas `3000` e `5173`
+- se o frontend foi iniciado com `npm run dev -- --host 0.0.0.0 --port 5173`
+- se a maquina cliente esta acessando o IP correto do host
 
 ## Primeira Rodada
 
@@ -103,7 +159,6 @@ Em outro terminal:
 
 ```powershell
 cd web
-npm install
 npm run dev
 ```
 
@@ -153,7 +208,6 @@ Se quiser rodar a API localmente fora do container, mantenha a infraestrutura em
 
 ```powershell
 cd api
-npm install
 npm run bootstrap
 npm run dev
 ```
@@ -171,7 +225,10 @@ Os testes usam banco isolado definido por `api/.env.test`.
 
 ## Recuperacao de senha por e-mail
 
-O backend suporta recuperacao de senha com link enviado por e-mail.
+O backend suporta:
+
+- recuperacao de senha com link enviado por e-mail
+- envio de credenciais iniciais quando um administrador cria um novo usuario
 
 No ambiente Docker atual, configure essas variaveis em `.env.docker`:
 
@@ -188,7 +245,12 @@ Se a API estiver rodando fora do Docker, as mesmas variaveis devem ser definidas
 
 O link enviado aponta para o frontend em `FRONTEND_BASE_URL` e a redefinicao e concluida pela tela publica `/reset-password`.
 
-Se o ambiente de homologacao estiver sem SMTP configurado, a API devolve o link de redefinicao na propria resposta para uso manual.
+Se o ambiente de homologacao estiver sem SMTP configurado:
+
+- a recuperacao publica de senha nao exibe link de redefinicao e orienta o usuario a contatar um administrador
+- a criacao administrativa de usuarios entra em fallback manual e mostra a senha temporaria ao administrador para entrega por canal seguro
+
+Se houver configuracao parcial ou invalida de e-mail, a API responde `503` para evitar fallback silencioso em ambiente quebrado.
 
 ## MinIO
 
@@ -205,6 +267,8 @@ Bucket esperado:
 
 - `docs/README.md`
 - `docs/getting-started/configuration-guide.md`
+- `docs/getting-started/configuration-consistency-matrix.md`
+- `docs/getting-started/containerized-installation-step-by-step.md`
 - `docs/architecture/system-architecture.md`
 - `docs/architecture/document-storage-architecture.md`
 - `docs/domain/contract-domain-model.md`

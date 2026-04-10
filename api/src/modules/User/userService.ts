@@ -18,10 +18,11 @@ import { mailService } from "../../utils/mailService.js";
 const SALT_ROUNDS = 10;
 type JwtExpiresIn = Exclude<jwt.SignOptions["expiresIn"], undefined>;
 
-const ACCESS_TOKEN_EXPIRES_IN = (
-  process.env.ACCESS_TOKEN_EXPIRES_IN ?? "1h"
-) as JwtExpiresIn;
-const REFRESH_TOKEN_TTL_DAYS = Number(process.env.REFRESH_TOKEN_TTL_DAYS ?? "30");
+const ACCESS_TOKEN_EXPIRES_IN = (process.env.ACCESS_TOKEN_EXPIRES_IN ??
+  "1h") as JwtExpiresIn;
+const REFRESH_TOKEN_TTL_DAYS = Number(
+  process.env.REFRESH_TOKEN_TTL_DAYS ?? "30",
+);
 const PASSWORD_RESET_TTL_MINUTES = Number(
   process.env.PASSWORD_RESET_TTL_MINUTES ?? "30",
 );
@@ -30,6 +31,14 @@ type CreateUserInput = {
   name: string;
   email: string;
   role?: Role;
+};
+
+type CreateUserResult = {
+  user: Awaited<ReturnType<typeof userRepository.create>>;
+  deliveryMode: "email" | "manual";
+  deliveryMessage: string;
+  temporaryPassword?: string;
+  loginUrl?: string;
 };
 
 type UpdateUserInput = {
@@ -76,8 +85,6 @@ function buildSessionPayload(user: {
   mustChangePassword: boolean;
   passwordChangedAt: Date;
 }) {
-  // The API returns session state flags together with the access token so the
-  // client can react before the user hits a protected business route.
   const token = createAccessToken(user);
 
   return {
@@ -125,7 +132,7 @@ async function updatePasswordRecord(id: string, newPassword: string) {
   const user = await userRepository.findByIdWithPassword(id);
 
   if (!user) {
-    throw new Error("Usuário não encontrado.");
+    throw new Error("Usuário nao encontrado.");
   }
 
   validatePasswordComplexity(newPassword);
@@ -160,15 +167,77 @@ async function updatePasswordRecord(id: string, newPassword: string) {
     mustChangePassword: false,
   });
 
-  // Any password change invalidates outstanding refresh tokens for that user.
   await userRepository.revokeAllRefreshTokensByUserId(id);
 
   return updatedUser;
 }
 
+async function deliverInitialAccess(
+  user: Awaited<ReturnType<typeof userRepository.create>>,
+  temporaryPassword: string,
+  actorUserId: string,
+  auditDescriptionPrefix: string,
+): Promise<CreateUserResult> {
+  const mailConfiguration = mailService.getConfigurationStatus();
+
+  if (mailConfiguration.mode === "invalid") {
+    console.warn(
+      `Incomplete mail configuration for initial access delivery: ${mailConfiguration.issues.join("; ")}`,
+    );
+    throw new Error("Configuracao de e-mail incompleta.");
+  }
+
+  if (mailConfiguration.mode === "smtp" || mailConfiguration.mode === "test") {
+    await mailService.sendInitialAccessEmail(user.email, {
+      name: user.name,
+      email: user.email,
+      temporaryPassword,
+    });
+
+    await auditLogRepository.create({
+      entityType: AuditEntityType.USER,
+      entityId: user.id,
+      action: AuditAction.UPDATE,
+      userId: actorUserId,
+      description: `${auditDescriptionPrefix} enviadas por e-mail`,
+    });
+
+    return {
+      user,
+      deliveryMode: "email",
+      deliveryMessage: "Credenciais iniciais enviadas por e-mail.",
+    };
+  }
+
+  const loginUrl = mailService.buildLoginUrl();
+  console.info(`Initial access fallback active for ${user.email}: ${loginUrl}`);
+
+  await auditLogRepository.create({
+    entityType: AuditEntityType.USER,
+    entityId: user.id,
+    action: AuditAction.UPDATE,
+    userId: actorUserId,
+    description: `${auditDescriptionPrefix} geradas para entrega manual em homologação`,
+  });
+
+  return {
+    user,
+    deliveryMode: "manual",
+    deliveryMessage:
+      "Servidor de e-mail não configurado. Entregue a senha temporária por canal seguro neste ambiente de homologação",
+    temporaryPassword,
+    loginUrl,
+  };
+}
+
 export const userService = {
-  async create(data: CreateUserInput, actorUserId: string) {
-    const existingUser = await userRepository.findByEmailWithPassword(data.email);
+  async create(
+    data: CreateUserInput,
+    actorUserId: string,
+  ): Promise<CreateUserResult> {
+    const existingUser = await userRepository.findByEmailWithPassword(
+      data.email,
+    );
 
     if (existingUser) {
       throw new Error("Já existe um usuário com este e-mail.");
@@ -201,10 +270,48 @@ export const userService = {
       },
     });
 
-    return {
+    return deliverInitialAccess(
       user,
       temporaryPassword,
-    };
+      actorUserId,
+      "Credenciais iniciais",
+    );
+  },
+
+  async reissueInitialAccess(
+    id: string,
+    actorUserId: string,
+  ): Promise<CreateUserResult> {
+    const existingUser = await userRepository.findByIdWithPassword(id);
+
+    if (!existingUser) {
+      throw new Error("Usuário não encontrado.");
+    }
+
+    if (!existingUser.active) {
+      throw new Error("Usuário está inativo.");
+    }
+
+    const temporaryPassword = generateTemporaryPassword();
+    validatePasswordComplexity(temporaryPassword);
+
+    const passwordHash = await bcrypt.hash(temporaryPassword, SALT_ROUNDS);
+    const user = await userRepository.updatePassword(id, {
+      passwordHash,
+      previousPasswordHash: existingUser.passwordHash,
+      passwordChangedAt: new Date(),
+      mustChangePassword: true,
+    });
+
+    await userRepository.revokeAllRefreshTokensByUserId(id);
+    await userRepository.revokeAllPasswordResetTokensByUserId(id);
+
+    return deliverInitialAccess(
+      user,
+      temporaryPassword,
+      actorUserId,
+      "Credenciais iniciais reemitidas",
+    );
   },
 
   async update(id: string, data: UpdateUserInput, actorUserId: string) {
@@ -222,8 +329,6 @@ export const userService = {
       existingUser.active &&
       (nextRole !== Role.ADMIN || nextActive === false)
     ) {
-      // The system should never allow the last active admin to be removed
-      // or downgraded through the API.
       const activeAdminCount = await userRepository.countActiveAdmins();
 
       if (activeAdminCount <= 1) {
@@ -340,9 +445,7 @@ export const userService = {
     newPassword: string,
     actorUserId: string,
   ) {
-    const updatedUser = await updatePasswordRecord(id, newPassword);
-    // After an admin reset, the target user must choose a private password
-    // before regaining access to business routes.
+    await updatePasswordRecord(id, newPassword);
     const resetUser = await userRepository.update(id, {
       mustChangePassword: true,
     });
@@ -410,7 +513,6 @@ export const userService = {
 
     await userRepository.revokeRefreshToken(storedToken.id);
 
-    // Refresh token rotation reduces replay risk if an old token leaks.
     const session = buildSessionPayload({
       id: storedToken.user.id,
       email: storedToken.user.email,
@@ -476,12 +578,11 @@ export const userService = {
     }
 
     const resetToken = await issuePasswordResetToken(user.id);
-    const resetUrl = mailService.buildPasswordResetUrl(resetToken);
+    const mailConfiguration = mailService.getConfigurationStatus();
 
-    if (!mailService.isConfigured()) {
-      // TODO: Remove this homologation fallback once SMTP is mandatory in every environment.
-      console.info(
-        `Password reset fallback active for ${user.email}: ${resetUrl}`,
+    if (mailConfiguration.mode === "fallback") {
+      console.warn(
+        `Password reset requested for ${user.email}, but SMTP is not configured in this environment.`,
       );
 
       await auditLogRepository.create({
@@ -489,14 +590,21 @@ export const userService = {
         entityId: user.id,
         action: AuditAction.UPDATE,
         userId: user.id,
-        description: "Link de recuperação de senha gerado para homologação",
+        description:
+          "Solicitação de recuperação de senha registrada sem entrega por e-mail",
       });
 
       return {
         message:
-          "Servidor de e-mail não configurado. Use o link de recuperação exibido abaixo neste ambiente de homologação.",
-        resetUrl,
+          "Se houver uma conta ativa com esse e-mail, registraremos a solicitação de recuperação. Neste ambiente, contate um administrador para concluir o acesso.",
       };
+    }
+
+    if (mailConfiguration.mode === "invalid") {
+      console.warn(
+        `Incomplete mail configuration for password reset: ${mailConfiguration.issues.join("; ")}`,
+      );
+      throw new Error("Configuração de e-mail incompleta.");
     }
 
     await mailService.sendPasswordResetEmail(user.email, {
@@ -520,7 +628,8 @@ export const userService = {
 
   async resetPasswordWithToken(token: string, newPassword: string) {
     const tokenHash = hashPasswordResetToken(token);
-    const storedToken = await userRepository.findPasswordResetTokenByHash(tokenHash);
+    const storedToken =
+      await userRepository.findPasswordResetTokenByHash(tokenHash);
 
     if (!storedToken || storedToken.revokedAt || storedToken.usedAt) {
       throw new Error("Token de recuperação inválido.");
@@ -534,10 +643,15 @@ export const userService = {
       throw new Error("Usuário inativo.");
     }
 
-    const updatedUser = await updatePasswordRecord(storedToken.user.id, newPassword);
+    const updatedUser = await updatePasswordRecord(
+      storedToken.user.id,
+      newPassword,
+    );
 
     await userRepository.markPasswordResetTokenAsUsed(storedToken.id);
-    await userRepository.revokeAllPasswordResetTokensByUserId(storedToken.user.id);
+    await userRepository.revokeAllPasswordResetTokensByUserId(
+      storedToken.user.id,
+    );
 
     await auditLogRepository.create({
       entityType: AuditEntityType.USER,

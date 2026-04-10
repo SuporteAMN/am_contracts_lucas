@@ -21,7 +21,10 @@ type ManagedUser = AuthUser & {
 
 type CreateUserResponse = {
   user: ManagedUser;
-  temporaryPassword: string;
+  deliveryMode: "email" | "manual";
+  deliveryMessage: string;
+  temporaryPassword?: string;
+  loginUrl?: string;
 };
 
 const auth = useAuthStore();
@@ -33,6 +36,7 @@ const feedbackTone = ref<"success" | "error">("success");
 const selectedUserId = ref<string | null>(null);
 const isFormPanelOpen = ref(false);
 const temporaryPassword = ref("");
+const temporaryLoginUrl = ref("");
 const resetPassword = ref("");
 const copyPasswordFeedback = ref("");
 const formCardRef = ref<HTMLElement | null>(null);
@@ -119,13 +123,13 @@ const userGuidance = computed(() => {
   if (isEditing.value && selectedUser.value) {
     return {
       title: `Revise o acesso de ${selectedUser.value.name} com cuidado.`,
-      body: "Use esta área para ajustar papel, status e dados cadastrais. A redefinição de senha deve ser reservada a suporte administrativo ou contingência.",
+      body: "Use esta area para ajustar papel, status e dados cadastrais. A redefinicao de senha deve ser reservada a suporte administrativo ou contingencia.",
     };
   }
 
   return {
-    title: "Crie acessos com a menor permissão necessária para a operação.",
-    body: "Novos usuários recebem senha temporária e serão obrigados a trocá-la no primeiro acesso. Prefira perfis de visualização ou edição quando não houver necessidade administrativa.",
+    title: "Crie acessos com a menor permissao necessaria para a operacao.",
+    body: "Novos usuarios recebem senha temporaria e serao obrigados a troca-la no primeiro acesso. Prefira perfis de visualizacao ou edicao quando nao houver necessidade administrativa.",
   };
 });
 
@@ -149,6 +153,7 @@ function resetTransientUiState() {
   feedbackMessage.value = "";
   feedbackTone.value = "success";
   temporaryPassword.value = "";
+  temporaryLoginUrl.value = "";
   copyPasswordFeedback.value = "";
 }
 
@@ -159,12 +164,14 @@ function clearForm() {
   draft.role = "VIEWER";
   draft.active = true;
   resetPassword.value = "";
+  temporaryLoginUrl.value = "";
   copyPasswordFeedback.value = "";
 }
 
 async function openCreateForm() {
   clearForm();
   temporaryPassword.value = "";
+  temporaryLoginUrl.value = "";
   copyPasswordFeedback.value = "";
   isFormPanelOpen.value = true;
   await nextTick();
@@ -174,6 +181,7 @@ async function openCreateForm() {
 function cancelEditing() {
   clearForm();
   temporaryPassword.value = "";
+  temporaryLoginUrl.value = "";
   copyPasswordFeedback.value = "";
   feedbackMessage.value = "";
   isFormPanelOpen.value = false;
@@ -188,6 +196,7 @@ function loadUserIntoForm(user: ManagedUser) {
   draft.active = user.active;
   resetPassword.value = "";
   temporaryPassword.value = "";
+  temporaryLoginUrl.value = "";
   copyPasswordFeedback.value = "";
   feedbackMessage.value = "";
 
@@ -240,7 +249,7 @@ function exportUsersCsv() {
     { header: "Status", value: (user) => (user.active ? "Ativo" : "Inativo") },
     {
       header: "Troca de senha pendente",
-      value: (user) => (user.mustChangePassword ? "Sim" : "Não"),
+      value: (user) => (user.mustChangePassword ? "Sim" : "Nao"),
     },
     { header: "Atualizado em", value: (user) => formatDate(user.updatedAt) },
   ]);
@@ -267,7 +276,7 @@ async function loadUsers() {
     setFeedback(
       error instanceof ApiError
         ? error.message
-        : "Não foi possível carregar os usuários.",
+        : "Nao foi possivel carregar os usuarios.",
       "error",
     );
   } finally {
@@ -282,6 +291,7 @@ async function saveUser() {
 
   isSubmitting.value = true;
   temporaryPassword.value = "";
+  temporaryLoginUrl.value = "";
   copyPasswordFeedback.value = "";
 
   try {
@@ -303,7 +313,7 @@ async function saveUser() {
       users.value = users.value.map((user) =>
         user.id === updatedUser.id ? updatedUser : user,
       );
-      setFeedback("Usuário atualizado com sucesso.");
+      setFeedback("Usuario atualizado com sucesso.");
     } else {
       const created = await apiRequest<CreateUserResponse>("/users", {
         method: "POST",
@@ -316,9 +326,10 @@ async function saveUser() {
       });
 
       users.value = [created.user, ...users.value];
-      temporaryPassword.value = created.temporaryPassword;
-      setFeedback("Usuário criado com senha temporária.");
       clearForm();
+      temporaryPassword.value = created.temporaryPassword ?? "";
+      temporaryLoginUrl.value = created.loginUrl ?? "";
+      setFeedback(created.deliveryMessage || "Usuario criado com sucesso.");
       isFormPanelOpen.value = true;
       await nextTick();
       formCardRef.value?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -327,7 +338,7 @@ async function saveUser() {
     setFeedback(
       error instanceof ApiError
         ? error.message
-        : "Não foi possível salvar o usuário.",
+        : "Nao foi possivel salvar o usuario.",
       "error",
     );
   } finally {
@@ -346,6 +357,49 @@ async function copyTemporaryPassword() {
   } catch {
     copyPasswordFeedback.value =
       "Nao foi possivel copiar automaticamente. Tente novamente.";
+  }
+}
+
+async function reissueInitialAccess() {
+  if (!auth.accessToken || !selectedUserId.value) {
+    return;
+  }
+
+  isSubmitting.value = true;
+  temporaryPassword.value = "";
+  temporaryLoginUrl.value = "";
+  copyPasswordFeedback.value = "";
+
+  try {
+    const result = await apiRequest<CreateUserResponse>(
+      `/users/${selectedUserId.value}/reissue-access`,
+      {
+        method: "POST",
+        token: auth.accessToken,
+      },
+    );
+
+    users.value = users.value.map((user) =>
+      user.id === result.user.id ? result.user : user,
+    );
+
+    if (selectedUserId.value === result.user.id) {
+      draft.active = result.user.active;
+      draft.role = result.user.role;
+    }
+
+    temporaryPassword.value = result.temporaryPassword ?? "";
+    temporaryLoginUrl.value = result.loginUrl ?? "";
+    setFeedback(result.deliveryMessage || "Acesso inicial reenviado com sucesso.");
+  } catch (error) {
+    setFeedback(
+      error instanceof ApiError
+        ? error.message
+        : "Nao foi possivel reenviar o acesso inicial.",
+      "error",
+    );
+  } finally {
+    isSubmitting.value = false;
   }
 }
 
@@ -373,13 +427,13 @@ async function submitPasswordReset() {
     );
     resetPassword.value = "";
     setFeedback(
-      "Senha redefinida. O usuário precisará trocá-la no próximo acesso.",
+      "Senha redefinida. O usuario precisara troca-la no proximo acesso.",
     );
   } catch (error) {
     setFeedback(
       error instanceof ApiError
         ? error.message
-        : "Não foi possível redefinir a senha.",
+        : "Nao foi possivel redefinir a senha.",
       "error",
     );
   } finally {
@@ -432,8 +486,8 @@ async function confirmToggleUserStatus() {
 
     setFeedback(
       updatedUser.active
-        ? "Usuário reativado com sucesso."
-        : "Usuário inativado com sucesso.",
+        ? "Usuario reativado com sucesso."
+        : "Usuario inativado com sucesso.",
     );
     isUserStatusModalOpen.value = false;
     userPendingStatusToggle.value = null;
@@ -441,7 +495,7 @@ async function confirmToggleUserStatus() {
     setFeedback(
       error instanceof ApiError
         ? error.message
-        : "Não foi possível alterar o status do usuário.",
+        : "Nao foi possivel alterar o status do usuario.",
       "error",
     );
   }
@@ -481,7 +535,7 @@ async function confirmUserRoleChange() {
     setFeedback(
       error instanceof ApiError
         ? error.message
-        : "Não foi possível alterar o perfil do usuário.",
+        : "Nao foi possivel alterar o perfil do usuario.",
       "error",
     );
   }
@@ -506,14 +560,14 @@ async function confirmUserRemoval() {
       clearForm();
     }
 
-    setFeedback("Usu?rio excluído com sucesso.");
+    setFeedback("Usu?rio excluido com sucesso.");
     isUserRemovalModalOpen.value = false;
     userPendingRemoval.value = null;
   } catch (error) {
     setFeedback(
       error instanceof ApiError
         ? error.message
-        : "Não foi possível excluir o usuário.",
+        : "Nao foi possivel excluir o usuario.",
       "error",
     );
   }
@@ -538,7 +592,7 @@ onMounted(() => {
     <section v-if="!isAdmin" class="panel-card users-locked">
       <h4>Acesso restrito</h4>
       <span>
-        Apenas administradores podem acessar a gestão de usuários no estado
+        Apenas administradores podem acessar a gestao de usuarios no estado
         atual do sistema.
       </span>
     </section>
@@ -546,19 +600,19 @@ onMounted(() => {
     <template v-else>
       <section class="users-summary-grid">
         <article class="summary-card">
-          <p>Usuários totais</p>
+          <p>Usuarios totais</p>
           <h4>{{ summary.total }}</h4>
           <span>Contas atualmente cadastradas no ambiente.</span>
         </article>
         <article class="summary-card">
-          <p>Usuários ativos</p>
+          <p>Usuarios ativos</p>
           <h4>{{ summary.active }}</h4>
           <span>Contas aptas a autenticar no sistema.</span>
         </article>
         <article class="summary-card">
           <p>Troca pendente</p>
           <h4>{{ summary.pendingPasswordChange }}</h4>
-          <span>Usuários que ainda precisam redefinir a senha.</span>
+          <span>Usuarios que ainda precisam redefinir a senha.</span>
         </article>
       </section>
 
@@ -569,12 +623,12 @@ onMounted(() => {
         <article class="panel-card users-table-card">
           <div class="users-table-header">
             <div>
-              <p class="users-section-label">Usuários atuais</p>
+              <p class="users-section-label">Usuarios atuais</p>
               <h4>
                 {{
                   isLoading
                     ? "Carregando..."
-                    : `${filteredUsers.length} registros visíveis`
+                    : `${filteredUsers.length} registros visiveis`
                 }}
               </h4>
             </div>
@@ -584,7 +638,7 @@ onMounted(() => {
                 type="button"
                 @click="openCreateForm"
               >
-                Novo usuário
+                Novo usuario
               </button>
               <button
                 class="ghost-button"
@@ -642,7 +696,7 @@ onMounted(() => {
                       type="button"
                       @click="toggleSort('name')"
                     >
-                      {{ sortLabel("name", "Usuário") }}
+                      {{ sortLabel("name", "Usuario") }}
                     </button>
                   </th>
                   <th>
@@ -695,7 +749,7 @@ onMounted(() => {
                       {{ sortLabel("updatedAt", "Atualizado") }}
                     </button>
                   </th>
-                  <th class="table-actions-header">Ações</th>
+                  <th class="table-actions-header">Acoes</th>
                 </tr>
               </thead>
               <tbody>
@@ -766,7 +820,7 @@ onMounted(() => {
               v-if="!isLoading && filteredUsers.length === 0"
               class="users-empty-state"
             >
-              Nenhum usuário encontrado com os filtros atuais. Ajuste a busca ou
+              Nenhum usuario encontrado com os filtros atuais. Ajuste a busca ou
               crie um novo acesso para continuar.
             </div>
           </div>
@@ -780,12 +834,12 @@ onMounted(() => {
         >
           <div class="panel-card__header">
             <p class="users-section-label">
-              {{ isEditing ? "Editar usuário" : "Novo usuário" }}
+              {{ isEditing ? "Editar usuario" : "Novo usuario" }}
             </p>
             <h4>
               {{
                 isEditing
-                  ? "Atualize dados e políticas"
+                  ? "Atualize dados e politicas"
                   : "Cadastrar novo acesso"
               }}
             </h4>
@@ -796,8 +850,8 @@ onMounted(() => {
             <span>
               {{
                 isEditing
-                  ? "Revise permissões, status e senha administrativa com cuidado."
-                  : "Preencha os dados mínimos para liberar um novo acesso ao sistema."
+                  ? "Revise permissoes, status e senha administrativa com cuidado."
+                  : "Preencha os dados minimos para liberar um novo acesso ao sistema."
               }}
             </span>
             <button
@@ -810,7 +864,7 @@ onMounted(() => {
           </div>
 
           <div class="detail-subsection">
-            <strong>Orientação de cadastro</strong>
+            <strong>Orientacao de cadastro</strong>
             <span>{{ userGuidance.body }}</span>
           </div>
 
@@ -846,7 +900,7 @@ onMounted(() => {
 
             <label v-if="isEditing" class="toggle-field">
               <input v-model="draft.active" type="checkbox" />
-              <span>Usuário ativo</span>
+              <span>Usuario ativo</span>
             </label>
 
             <p
@@ -871,9 +925,18 @@ onMounted(() => {
                   isSubmitting
                     ? "Salvando..."
                     : isEditing
-                      ? "Salvar alterações"
-                      : "Cadastrar usuário"
+                      ? "Salvar alteracoes"
+                      : "Cadastrar usuario"
                 }}
+              </button>
+              <button
+                v-if="isEditing"
+                class="ghost-button"
+                type="button"
+                :disabled="isSubmitting || !selectedUser?.active"
+                @click="reissueInitialAccess"
+              >
+                Reemitir acesso inicial
               </button>
               <button
                 v-if="isEditing"
@@ -881,7 +944,7 @@ onMounted(() => {
                 type="button"
                 @click="cancelEditing"
               >
-                Cancelar edição
+                Cancelar edicao
               </button>
               <button
                 class="ghost-button"
@@ -896,7 +959,7 @@ onMounted(() => {
               v-if="temporaryPassword"
               class="panel-card temporary-password-card"
             >
-              <p class="users-section-label">Senha temporária gerada</p>
+              <p class="users-section-label">Entrega manual de credenciais</p>
               <div class="temporary-password-card__row">
                 <h4 class="temporary-password-card__value">{{ temporaryPassword }}</h4>
                 <button
@@ -915,18 +978,24 @@ onMounted(() => {
               </small>
               <span>
                 Registre essa senha com cuidado e encaminhe-a por canal seguro.
-                O usuário será obrigado a trocá-la no primeiro acesso.
+                O usuario sera obrigado a troca-la no primeiro acesso.
+              </span>
+              <span
+                v-if="temporaryLoginUrl"
+                class="temporary-password-card__feedback temporary-password-card__link"
+              >
+                URL de acesso: {{ temporaryLoginUrl }}
               </span>
             </div>
           </form>
 
           <section v-if="selectedUser" class="reset-card">
             <div class="panel-card__header">
-              <p class="users-section-label">Redefinição administrativa</p>
+              <p class="users-section-label">Redefinicao administrativa</p>
               <h4>Definir nova senha para {{ selectedUser.name }}</h4>
               <span>
-                Use esse recurso apenas quando o usuário estiver sem acesso ou
-                houver necessidade de contingência.
+                Use esse recurso apenas quando o usuario estiver sem acesso ou
+                houver necessidade de contingencia.
               </span>
             </div>
 
@@ -957,15 +1026,15 @@ onMounted(() => {
 
   <ActionModal
     v-model="isUserStatusModalOpen"
-    title="Alterar status do usuário"
+    title="Alterar status do usuario"
     :description="
       userPendingStatusToggle
         ? userPendingStatusToggle.active
-          ? `Deseja inativar ${userPendingStatusToggle.name}? O acesso ao sistema será bloqueado até nova ativação.`
-          : `Deseja reativar ${userPendingStatusToggle.name}? O acesso ao sistema será restabelecido com a senha atual.`
-        : 'Confirme a alteração de status do usuário selecionado.'
+          ? `Deseja inativar ${userPendingStatusToggle.name}? O acesso ao sistema sera bloqueado ate nova ativacao.`
+          : `Deseja reativar ${userPendingStatusToggle.name}? O acesso ao sistema sera restabelecido com a senha atual.`
+        : 'Confirme a alteracao de status do usuario selecionado.'
     "
-    confirm-label="Confirmar alteração"
+    confirm-label="Confirmar alteracao"
     confirm-tone="primary"
     @confirm="confirmToggleUserStatus"
     @cancel="userPendingStatusToggle = null"
@@ -973,11 +1042,11 @@ onMounted(() => {
 
   <ActionModal
     v-model="isUserRoleModalOpen"
-    title="Alterar perfil do usuário"
+    title="Alterar perfil do usuario"
     :description="
       userPendingRoleChange
         ? `Selecione o novo perfil de ${userPendingRoleChange.name}.`
-        : 'Selecione o novo perfil do usuário.'
+        : 'Selecione o novo perfil do usuario.'
     "
     confirm-label="Salvar perfil"
     :confirm-tone="roleChangeDraft === 'ADMIN' ? 'warning' : 'primary'"
@@ -990,7 +1059,7 @@ onMounted(() => {
       class="feedback feedback--error"
       style="margin-bottom: 1rem"
     >
-      Tem certeza que deseja transformar o usuário em Administrador?
+      Tem certeza que deseja transformar o usuario em Administrador?
     </p>
     <label class="field">
       <span>Novo perfil</span>
@@ -1004,15 +1073,16 @@ onMounted(() => {
 
   <ActionModal
     v-model="isUserRemovalModalOpen"
-    title="Excluir usuário"
+    title="Excluir usuario"
     :description="
       userPendingRemoval
-        ? `Confirme a exclusão de ${userPendingRemoval.name}. Esta ação não poderá ser desfeita.`
-        : 'Confirme a exclusão do usuário selecionado.'
+        ? `Confirme a exclusao de ${userPendingRemoval.name}. Esta acao nao podera ser desfeita.`
+        : 'Confirme a exclusao do usuario selecionado.'
     "
-    confirm-label="Excluir usuário"
+    confirm-label="Excluir usuario"
     confirm-tone="danger"
     @confirm="confirmUserRemoval"
     @cancel="userPendingRemoval = null"
   />
 </template>
+

@@ -6,6 +6,10 @@ Esta pasta foi reorganizada para separar documentacao viva, revisoes e material 
 
 - `getting-started/configuration-guide.md`
   Guia principal de configuracao, relacao entre arquivos `.env`, primeira carga e operacao local
+- `getting-started/configuration-consistency-matrix.md`
+  Matriz rapida para validar quais valores precisam bater entre arquivos e servicos
+- `getting-started/containerized-installation-step-by-step.md`
+  Guia detalhado, a prova de erros, para subir a versao containerizada
 - `../README.md`
   Visao geral do projeto e fluxo rapido de subida com Docker
 - `../SETUP-NOVA-MAQUINA.md`
@@ -50,14 +54,18 @@ Se voce quer entender o estado atual do projeto sem ler tudo, use esta ordem:
 
 1. `../README.md`
 2. `getting-started/configuration-guide.md`
-3. `architecture/system-architecture.md`
-4. `architecture/document-storage-architecture.md`
-5. `domain/contract-domain-model.md`
+3. `getting-started/configuration-consistency-matrix.md`
+4. `getting-started/containerized-installation-step-by-step.md`
+5. `architecture/system-architecture.md`
+6. `architecture/document-storage-architecture.md`
+7. `domain/contract-domain-model.md`
 
 ## Fonte principal por tema
 
 - arquitetura do sistema: `architecture/system-architecture.md`
 - configuracao e arquivos `.env`: `getting-started/configuration-guide.md`
+- matriz de consistencia de configuracao: `getting-started/configuration-consistency-matrix.md`
+- instalacao containerizada passo a passo: `getting-started/containerized-installation-step-by-step.md`
 - setup rapido de maquina nova: `../SETUP-NOVA-MAQUINA.md`
 - dominio contratual: `domain/contract-domain-model.md`
 - armazenamento de documentos: `architecture/document-storage-architecture.md`

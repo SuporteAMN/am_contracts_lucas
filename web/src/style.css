@@ -1085,6 +1085,11 @@ a {
   color: rgba(18, 49, 87, 0.72);
 }
 
+.temporary-password-card__link {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
 .users-summary-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
