@@ -160,7 +160,46 @@ test("auth and password policy flow", async (t) => {
   assert.equal(createdUserLoginResponse.status, 200);
   assert.equal(createdUserLoginResponse.body.mustChangePassword, true);
 
-  const createdUserSeedToken = createdUserLoginResponse.body.accessToken as string;
+  const reissueAccessResponse = await request(app)
+    .post(`/users/${createdUserId}/reissue-access`)
+    .set("Authorization", `Bearer ${adminAccessToken}`)
+    .send({});
+
+  assert.equal(reissueAccessResponse.status, 200);
+  assert.equal(reissueAccessResponse.body.deliveryMode, "email");
+
+  const inboxAfterReissue = mailService.getTestInbox();
+  const reissuedMail = [...inboxAfterReissue]
+    .reverse()
+    .find((item) => item.to === userEmail);
+  assert.ok(reissuedMail);
+
+  const reissuedPasswordMatch = reissuedMail.text.match(/Senha temporaria:\s*(.+)/i);
+  assert.ok(reissuedPasswordMatch?.[1]);
+  const reissuedPassword = reissuedPasswordMatch[1].trim();
+  assert.notEqual(reissuedPassword, temporaryPassword);
+
+  const oldTemporaryPasswordLoginResponse = await request(app)
+    .post("/auth/login")
+    .send({
+      email: userEmail,
+      password: temporaryPassword,
+    });
+
+  assert.equal(oldTemporaryPasswordLoginResponse.status, 401);
+
+  const reissuedPasswordLoginResponse = await request(app)
+    .post("/auth/login")
+    .send({
+      email: userEmail,
+      password: reissuedPassword,
+    });
+
+  assert.equal(reissuedPasswordLoginResponse.status, 200);
+  assert.equal(reissuedPasswordLoginResponse.body.mustChangePassword, true);
+
+  const createdUserSeedToken =
+    reissuedPasswordLoginResponse.body.accessToken as string;
 
   const createdUserBlockedResponse = await request(app)
     .get("/partners")
@@ -173,7 +212,7 @@ test("auth and password policy flow", async (t) => {
     .post("/auth/change-password")
     .set("Authorization", `Bearer ${createdUserSeedToken}`)
     .send({
-      currentPassword: temporaryPassword,
+      currentPassword: reissuedPassword,
       newPassword: "ViewerNova@123",
     });
 
@@ -225,7 +264,7 @@ test("auth and password policy flow", async (t) => {
     .send({});
 
   assert.equal(oldRefreshAfterResetResponse.status, 401);
-  assert.equal(oldRefreshAfterResetResponse.body.message, "Refresh token inválido.");
+  assert.equal(oldRefreshAfterResetResponse.body.message, "Refresh token invalido.");
 
   const adminSelfDeleteResponse = await request(app)
     .delete(`/users/${admin.id}`)
@@ -234,7 +273,7 @@ test("auth and password policy flow", async (t) => {
   assert.equal(adminSelfDeleteResponse.status, 409);
   assert.equal(
     adminSelfDeleteResponse.body.message,
-    "Você não pode desativar o próprio usuário.",
+    "Voce nao pode desativar o proprio usuario.",
   );
 
   const lastAdminDemotionResponse = await request(app)
@@ -273,3 +312,5 @@ test("auth and password policy flow", async (t) => {
 
   assert.ok(preservedAuditLogs > 0);
 });
+
+

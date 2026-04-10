@@ -11,16 +11,21 @@ import { formatZodError } from "../../utils/formatZodError.js";
 import { handleServiceError } from "../../utils/handleServiceError.js";
 
 const userErrorMap = {
-  "User already exists": 409,
+  "Usuário já existente": 409,
   "E-mail já está em uso.": 409,
+  "Ja existe um usuário com este e-mail.": 409,
+  "O e-mail informado ja esta em uso.": 409,
   "Usuário está inativo.": 403,
   "Usuário não encontrado.": 404,
   "Você não pode desativar o próprio usuário.": 409,
+  "Usuário esta inativo.": 403,
+  "Não foi possível encontrar o usuário.": 404,
+  "Não é possível desativar o próprio usuário.": 409,
   "Ao menos um administrador ativo deve permanecer.": 409,
   "A nova senha deve ser diferente da senha atual.": 409,
   "A nova senha deve ser diferente da senha imediatamente anterior.": 409,
   "A senha deve ter ao menos 8 caracteres e incluir letra maiúscula, número e caractere especial.": 400,
-  "Configuracao de e-mail incompleta.": 503,
+  "Configuração de e-mail incompleta.": 503,
 };
 
 export const userController = {
@@ -109,6 +114,28 @@ export const userController = {
       );
 
       return res.status(200).json(session);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({
+          message: "Erro de validação",
+          errors: formatZodError(error),
+        });
+      }
+
+      const { statusCode, body } = handleServiceError(error, userErrorMap, 500);
+
+      return res.status(statusCode).json(body);
+    }
+  },
+
+  async reissueInitialAccess(req: Request, res: Response) {
+    try {
+      const { id } = userIdParamsSchema.parse(req.params);
+      const actorUserId = (req as any).user.id;
+
+      const result = await userService.reissueInitialAccess(id, actorUserId);
+
+      return res.status(200).json(result);
     } catch (error) {
       if (error instanceof ZodError) {
         return res.status(400).json({

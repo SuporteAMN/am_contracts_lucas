@@ -17,20 +17,22 @@ import {
 } from "../../utils/authCookie.js";
 
 const authErrorMap = {
-  "Credenciais inválidas.": 401,
-  "A senha atual está incorreta.": 401,
-  "Refresh token inválido.": 401,
+  "Credenciais invalidas.": 401,
+  "A senha atual esta incorreta.": 401,
+  "Refresh token invalido.": 401,
   "Refresh token expirado.": 401,
-  "Usuário inativo.": 403,
-  "Troca de senha obrigatória.": 403,
-  "Usuário não encontrado.": 404,
+  "Usuario inativo.": 403,
+  "Troca de senha obrigatoria.": 403,
+  "Usuario nao encontrado.": 404,
   "A nova senha deve ser diferente da senha atual.": 409,
   "A nova senha deve ser diferente da senha imediatamente anterior.": 409,
-  "A senha deve ter pelo menos 8 caracteres e incluir letra maiúscula, número e caractere especial.":
+  "A senha deve ter pelo menos 8 caracteres e incluir letra maiuscula, numero e caractere especial.":
     400,
-  "Token de recuperação inválido.": 401,
-  "Token de recuperação expirado.": 401,
-  "Serviço de e-mail não configurado.": 503,
+  "A senha deve ter ao menos 8 caracteres e incluir letra maiuscula, numero e caractere especial.":
+    400,
+  "Token de recuperacao invalido.": 401,
+  "Token de recuperacao expirado.": 401,
+  "Servico de e-mail nao configurado.": 503,
   "Configuracao de e-mail incompleta.": 503,
 };
 
@@ -51,7 +53,7 @@ export const authController = {
     } catch (error) {
       if (error instanceof ZodError) {
         return res.status(400).json({
-          message: "Erro de validação",
+          message: "Erro de validacao",
           errors: formatZodError(error),
         });
       }
@@ -81,11 +83,11 @@ export const authController = {
 
       if (!refreshToken) {
         return res.status(400).json({
-          message: "Erro de validação",
+          message: "Erro de validacao",
           errors: [
             {
               field: "refreshToken",
-              message: "O refresh token é obrigatório.",
+              message: "O refresh token e obrigatorio.",
             },
           ],
         });
@@ -103,7 +105,7 @@ export const authController = {
     } catch (error) {
       if (error instanceof ZodError) {
         return res.status(400).json({
-          message: "Erro de validação",
+          message: "Erro de validacao",
           errors: formatZodError(error),
         });
       }
@@ -134,7 +136,7 @@ export const authController = {
     } catch (error) {
       if (error instanceof ZodError) {
         return res.status(400).json({
-          message: "Erro de validação",
+          message: "Erro de validacao",
           errors: formatZodError(error),
         });
       }
@@ -165,7 +167,7 @@ export const authController = {
     } catch (error) {
       if (error instanceof ZodError) {
         return res.status(400).json({
-          message: "Erro de validação",
+          message: "Erro de validacao",
           errors: formatZodError(error),
         });
       }
@@ -184,7 +186,7 @@ export const authController = {
     } catch (error) {
       if (error instanceof ZodError) {
         return res.status(400).json({
-          message: "Erro de validação",
+          message: "Erro de validacao",
           errors: formatZodError(error),
         });
       }
@@ -203,7 +205,7 @@ export const authController = {
     } catch (error) {
       if (error instanceof ZodError) {
         return res.status(400).json({
-          message: "Erro de validação",
+          message: "Erro de validacao",
           errors: formatZodError(error),
         });
       }
