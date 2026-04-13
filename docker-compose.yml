@@ -20,24 +20,37 @@ services:
   minio:
     image: minio/minio:latest
     restart: unless-stopped
-    environment:
-      MINIO_ROOT_USER: minioadmin
-      MINIO_ROOT_PASSWORD: minioadmin
-    command: server /data --console-address ":9001"
+    volumes:
+      - minio_data:/data
+      - ./.env.docker:/run/config/amcontracts.env:ro
+    entrypoint: >
+      /bin/sh -c "
+      MINIO_ROOT_USER='' &&
+      MINIO_ROOT_PASSWORD='' &&
+      while IFS='=' read -r key value || [ -n \"$$key\" ]; do
+        value=$${value%$$(printf '\r')} &&
+        case \"$$key\" in
+          MINIO_ROOT_USER) MINIO_ROOT_USER=\"$$value\" ;;
+          MINIO_ROOT_PASSWORD) MINIO_ROOT_PASSWORD=\"$$value\" ;;
+        esac
+      done < /run/config/amcontracts.env &&
+      export MINIO_ROOT_USER MINIO_ROOT_PASSWORD &&
+      exec minio server /data --console-address ':9001'
+      "
     ports:
       - "9000:9000"
       - "9001:9001"
-    volumes:
-      - minio_data:/data
 
   minio-init:
     image: minio/mc:latest
     depends_on:
       - minio
+    env_file:
+      - ./.env.docker
     entrypoint: >
       /bin/sh -c "
-      until mc alias set local http://minio:9000 minioadmin minioadmin; do sleep 2; done &&
-      mc mb --ignore-existing local/contracts-documents
+      until mc alias set local http://minio:9000 $$MINIO_ROOT_USER $$MINIO_ROOT_PASSWORD; do sleep 2; done &&
+      mc mb --ignore-existing local/$$MINIO_BUCKET
       "
     restart: "no"
 

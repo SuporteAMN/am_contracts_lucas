@@ -259,10 +259,17 @@ Se houver configuracao parcial ou invalida de e-mail, a API responde `503` para 
 
 ## MinIO
 
-Credenciais padrao do ambiente local Docker:
+Credenciais do ambiente local Docker:
 
-- usuario: `minioadmin`
-- senha: `minioadmin`
+- usuario root do MinIO: valor de `MINIO_ROOT_USER` em `.env.docker`
+- senha root do MinIO: valor de `MINIO_ROOT_PASSWORD` em `.env.docker`
+- usuario: valor de `MINIO_ACCESS_KEY` em `.env.docker`
+- senha: valor de `MINIO_SECRET_KEY` em `.env.docker`
+
+Regra importante:
+
+- `MINIO_ROOT_USER` = `MINIO_ACCESS_KEY`
+- `MINIO_ROOT_PASSWORD` = `MINIO_SECRET_KEY`
 
 Bucket esperado:
 

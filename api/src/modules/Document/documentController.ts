@@ -53,6 +53,11 @@ function handleDocumentError(error: unknown, res: Response) {
   }
 
   const handled = handleServiceError(error, documentErrorMap, 500);
+
+  if (handled.statusCode >= 500) {
+    console.error("Document controller error", error);
+  }
+
   return res.status(handled.statusCode).json(handled.body);
 }
 
