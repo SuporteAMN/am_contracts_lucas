@@ -53,8 +53,11 @@ Arquivos afetados:
 Devem bater entre:
 
 - `docker-compose.yml`
-  credenciais do servico MinIO, se estiverem definidas ali
+  o servico `minio` usa `MINIO_ROOT_USER`
+  o servico `minio` usa `MINIO_ROOT_PASSWORD`
 - `.env.docker`
+  `MINIO_ROOT_USER`
+  `MINIO_ROOT_PASSWORD`
   `MINIO_ACCESS_KEY`
   `MINIO_SECRET_KEY`
 - `api/.env`
@@ -65,7 +68,8 @@ Observacoes:
 
 - a API precisa usar a mesma credencial do MinIO ativo
 - esse ponto merece atencao especial se houver troca manual de senha em ambiente ja existente
-- hoje o `docker-compose.yml` ainda pode conter credencial fixa do MinIO, entao esse arquivo tambem entra na revisao quando houver mudanca de usuario ou senha
+- `MINIO_ROOT_USER` deve ser igual a `MINIO_ACCESS_KEY`
+- `MINIO_ROOT_PASSWORD` deve ser igual a `MINIO_SECRET_KEY`
 
 ### Host do MinIO
 

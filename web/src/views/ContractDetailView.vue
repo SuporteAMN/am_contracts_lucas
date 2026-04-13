@@ -1511,6 +1511,12 @@ async function createDocument(
     } else {
       setSectionFeedback("contractDocuments", message, "error");
     }
+  } finally {
+    if (target === "contract") {
+      submitting.contractDocument = false;
+    } else if (amendmentId) {
+      submitting.amendmentDocumentId = "";
+    }
   }
 }
 
@@ -3190,9 +3196,7 @@ watch(
             class="ghost-button"
             type="submit"
             :disabled="
-              submitting.amendmentDocumentId === selectedAmendment.id ||
-              !canEdit ||
-              !amendmentDocumentDrafts[selectedAmendment.id].file
+              submitting.amendmentDocumentId === selectedAmendment.id || !canEdit
             "
           >
             {{
@@ -3374,9 +3378,7 @@ watch(
           <button
             class="primary-button"
             type="submit"
-            :disabled="
-              submitting.contractDocument || !canEdit || !documentDraft.file
-            "
+            :disabled="submitting.contractDocument || !canEdit"
           >
             {{
               submitting.contractDocument
