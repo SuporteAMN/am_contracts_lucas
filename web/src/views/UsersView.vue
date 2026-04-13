@@ -38,6 +38,7 @@ const isFormPanelOpen = ref(false);
 const temporaryPassword = ref("");
 const temporaryLoginUrl = ref("");
 const resetPassword = ref("");
+const showAdminResetPassword = ref(false);
 const copyPasswordFeedback = ref("");
 const formCardRef = ref<HTMLElement | null>(null);
 const userPendingRemoval = ref<ManagedUser | null>(null);
@@ -164,6 +165,7 @@ function clearForm() {
   draft.role = "VIEWER";
   draft.active = true;
   resetPassword.value = "";
+  showAdminResetPassword.value = false;
   temporaryLoginUrl.value = "";
   copyPasswordFeedback.value = "";
 }
@@ -195,6 +197,7 @@ function loadUserIntoForm(user: ManagedUser) {
   draft.role = user.role;
   draft.active = user.active;
   resetPassword.value = "";
+  showAdminResetPassword.value = false;
   temporaryPassword.value = "";
   temporaryLoginUrl.value = "";
   copyPasswordFeedback.value = "";
@@ -1004,10 +1007,17 @@ onMounted(() => {
                 <span>Nova senha</span>
                 <input
                   v-model="resetPassword"
-                  type="password"
+                  :type="showAdminResetPassword ? 'text' : 'password'"
                   placeholder="NovaSenha@123"
                   required
                 />
+                <button
+                  class="password-toggle"
+                  type="button"
+                  @click="showAdminResetPassword = !showAdminResetPassword"
+                >
+                  {{ showAdminResetPassword ? "Ocultar" : "Mostrar" }}
+                </button>
               </label>
 
               <button
