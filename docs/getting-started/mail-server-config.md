@@ -108,6 +108,7 @@ Senha da autenticacao SMTP.
 - `MAIL_FROM` deve existir quando SMTP estiver configurado
 - os segredos reais devem ficar apenas em arquivos locais, nunca em `.example`
 - `FRONTEND_BASE_URL` precisa refletir o host real usado pelo usuario
+- sem `FRONTEND_BASE_URL`, a API trata a configuracao de e-mail como invalida e responde `503`
 
 ## Exemplo para Docker
 
@@ -176,6 +177,31 @@ No fallback manual, o administrador recebe:
 - URL de login
 
 Essas informacoes devem ser entregues por canal seguro.
+
+## Comportamento com configuracao invalida
+
+Se houver configuracao parcial ou inconsistente de e-mail:
+
+- a recuperacao publica de senha responde `503`
+- a criacao e a reemissao administrativas de credenciais caem em entrega manual
+- o sistema nao tenta tratar valores de exemplo como SMTP valido
+- a mensagem de erro ou de fallback informa qual item obrigatorio esta ausente ou inconsistente
+
+Exemplos comuns:
+
+- `SMTP_USER` sem `SMTP_PASSWORD`
+- `MAIL_FROM` ausente
+- `FRONTEND_BASE_URL` ausente
+- valores de exemplo ainda presentes, como `smtp.example.com` ou `change-this-smtp-user`
+
+## Falha de entrega com SMTP configurado
+
+Se o SMTP estiver configurado, mas o envio falhar em tempo de execucao:
+
+- a criacao de usuario cai em entrega manual de credenciais
+- a reemissao de acesso inicial tambem cai em entrega manual
+- a recuperacao de senha invalida o token gerado naquela tentativa
+- a API retorna mensagem explicita ao cliente em vez de `Internal server error`
 
 ## Se nao funcionar
 

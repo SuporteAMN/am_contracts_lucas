@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { handleServiceError } from "../utils/handleServiceError.js";
+import { ServiceError } from "../utils/serviceError.js";
 
 test("handleServiceError preserves the message for known mapped errors", () => {
   const result = handleServiceError(
@@ -24,4 +25,18 @@ test("handleServiceError still masks unexpected server errors", () => {
 
   assert.equal(result.statusCode, 500);
   assert.equal(result.body.message, "Internal server error");
+});
+
+test("handleServiceError preserves typed service errors without string mapping", () => {
+  const result = handleServiceError(
+    new ServiceError("Falha ao enviar o e-mail de credenciais.", {
+      statusCode: 502,
+      code: "INITIAL_ACCESS_DELIVERY_FAILED",
+    }),
+    {},
+    500,
+  );
+
+  assert.equal(result.statusCode, 502);
+  assert.equal(result.body.message, "Falha ao enviar o e-mail de credenciais.");
 });

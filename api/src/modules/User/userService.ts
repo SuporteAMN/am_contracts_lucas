@@ -14,6 +14,7 @@ import {
 } from "../../utils/passwordPolicy.js";
 import { auditLogRepository } from "../AuditLog/auditLogRepository.js";
 import { mailService } from "../../utils/mailService.js";
+import { ServiceError } from "../../utils/serviceError.js";
 
 const SALT_ROUNDS = 10;
 type JwtExpiresIn = Exclude<jwt.SignOptions["expiresIn"], undefined>;
@@ -175,57 +176,50 @@ async function updatePasswordRecord(id: string, newPassword: string) {
 async function deliverInitialAccess(
   user: Awaited<ReturnType<typeof userRepository.create>>,
   temporaryPassword: string,
-  actorUserId: string,
-  auditDescriptionPrefix: string,
 ): Promise<CreateUserResult> {
   const mailConfiguration = mailService.getConfigurationStatus();
 
+  if (mailConfiguration.mode === "smtp" || mailConfiguration.mode === "test") {
+    try {
+      await mailService.sendInitialAccessEmail(user.email, {
+        name: user.name,
+        email: user.email,
+        temporaryPassword,
+      });
+
+      return {
+        user,
+        deliveryMode: "email",
+        deliveryMessage: "Credenciais iniciais enviadas por e-mail.",
+      };
+    } catch (error) {
+      console.warn(
+        `Initial access email delivery failed for ${user.email}. Falling back to manual delivery.`,
+        error,
+      );
+    }
+  }
+
   if (mailConfiguration.mode === "invalid") {
     console.warn(
-      `Incomplete mail configuration for initial access delivery. Falling back to manual delivery: ${mailConfiguration.issues.join("; ")}`,
+      `Invalid mail configuration for initial access delivery. Falling back to manual delivery: ${mailConfiguration.issues.join("; ")}`,
     );
   }
 
-  if (mailConfiguration.mode === "smtp" || mailConfiguration.mode === "test") {
-    await mailService.sendInitialAccessEmail(user.email, {
-      name: user.name,
-      email: user.email,
-      temporaryPassword,
-    });
-
-    await auditLogRepository.create({
-      entityType: AuditEntityType.USER,
-      entityId: user.id,
-      action: AuditAction.UPDATE,
-      userId: actorUserId,
-      description: `${auditDescriptionPrefix} enviadas por e-mail`,
-    });
-
-    return {
-      user,
-      deliveryMode: "email",
-      deliveryMessage: "Credenciais iniciais enviadas por e-mail.",
-    };
-  }
-
-  const loginUrl = mailService.buildLoginUrl();
-  console.info(`Initial access fallback active for ${user.email}: ${loginUrl}`);
-
-  await auditLogRepository.create({
-    entityType: AuditEntityType.USER,
-    entityId: user.id,
-    action: AuditAction.UPDATE,
-    userId: actorUserId,
-    description: `${auditDescriptionPrefix} geradas para entrega manual em homologação`,
-  });
+  const loginUrl = mailService.buildLoginUrlForManualDelivery();
+  console.info(
+    `Initial access fallback active for ${user.email}${loginUrl ? `: ${loginUrl}` : ""}`,
+  );
 
   return {
     user,
     deliveryMode: "manual",
     deliveryMessage:
-      "Servidor de e-mail não configurado. Entregue a senha temporária por canal seguro neste ambiente de homologação",
+      loginUrl
+        ? "Nao foi possivel enviar o e-mail. Entregue a senha temporaria por canal seguro neste ambiente."
+        : "Nao foi possivel enviar o e-mail. Entregue a senha temporaria por canal seguro neste ambiente. A URL de login nao esta disponivel porque FRONTEND_BASE_URL nao foi configurado.",
     temporaryPassword,
-    loginUrl,
+    ...(loginUrl ? { loginUrl } : {}),
   };
 }
 
@@ -254,27 +248,41 @@ export const userService = {
       role: data.role ?? Role.VIEWER,
     });
 
-    await auditLogRepository.create({
-      entityType: AuditEntityType.USER,
-      entityId: user.id,
-      action: AuditAction.CREATE,
-      userId: actorUserId,
-      description: "Usuário criado com senha temporária",
-      changes: {
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        active: user.active,
-        mustChangePassword: user.mustChangePassword,
-      },
-    });
+    try {
+      const deliveryResult = await deliverInitialAccess(user, temporaryPassword);
 
-    return deliverInitialAccess(
-      user,
-      temporaryPassword,
-      actorUserId,
-      "Credenciais iniciais",
-    );
+      await auditLogRepository.create({
+        entityType: AuditEntityType.USER,
+        entityId: user.id,
+        action: AuditAction.CREATE,
+        userId: actorUserId,
+        description: "Usuário criado com senha temporária",
+        changes: {
+          name: user.name,
+          email: user.email,
+          role: user.role,
+          active: user.active,
+          mustChangePassword: user.mustChangePassword,
+          deliveryMode: deliveryResult.deliveryMode,
+        },
+      });
+
+      await auditLogRepository.create({
+        entityType: AuditEntityType.USER,
+        entityId: user.id,
+        action: AuditAction.UPDATE,
+        userId: actorUserId,
+        description:
+          deliveryResult.deliveryMode === "email"
+            ? "Credenciais iniciais enviadas por e-mail"
+            : "Credenciais iniciais geradas para entrega manual",
+      });
+
+      return deliveryResult;
+    } catch (error) {
+      await userRepository.delete(user.id);
+      throw error;
+    }
   },
 
   async reissueInitialAccess(
@@ -302,15 +310,34 @@ export const userService = {
       mustChangePassword: true,
     });
 
-    await userRepository.revokeAllRefreshTokensByUserId(id);
-    await userRepository.revokeAllPasswordResetTokensByUserId(id);
+    try {
+      const deliveryResult = await deliverInitialAccess(user, temporaryPassword);
 
-    return deliverInitialAccess(
-      user,
-      temporaryPassword,
-      actorUserId,
-      "Credenciais iniciais reemitidas",
-    );
+      await userRepository.revokeAllRefreshTokensByUserId(id);
+      await userRepository.revokeAllPasswordResetTokensByUserId(id);
+
+      await auditLogRepository.create({
+        entityType: AuditEntityType.USER,
+        entityId: user.id,
+        action: AuditAction.UPDATE,
+        userId: actorUserId,
+        description:
+          deliveryResult.deliveryMode === "email"
+            ? "Credenciais iniciais reemitidas por e-mail"
+            : "Credenciais iniciais reemitidas para entrega manual",
+      });
+
+      return deliveryResult;
+    } catch (error) {
+      await userRepository.updatePassword(id, {
+        passwordHash: existingUser.passwordHash,
+        previousPasswordHash: existingUser.previousPasswordHash,
+        passwordChangedAt: existingUser.passwordChangedAt,
+        mustChangePassword: existingUser.mustChangePassword,
+      });
+
+      throw error;
+    }
   },
 
   async update(id: string, data: UpdateUserInput, actorUserId: string) {
@@ -603,13 +630,38 @@ export const userService = {
       console.warn(
         `Incomplete mail configuration for password reset: ${mailConfiguration.issues.join("; ")}`,
       );
-      throw new Error("Configuração de e-mail incompleta.");
+      throw new ServiceError(
+        `Configuracao de e-mail incompleta: ${mailConfiguration.issues.join("; ")}.`,
+        {
+          statusCode: 503,
+          code: "MAIL_CONFIGURATION_INVALID",
+        },
+      );
     }
 
-    await mailService.sendPasswordResetEmail(user.email, {
-      name: user.name,
-      token: resetToken,
-    });
+    try {
+      await mailService.sendPasswordResetEmail(user.email, {
+        name: user.name,
+        token: resetToken,
+      });
+    } catch (error) {
+      await userRepository.revokeAllPasswordResetTokensByUserId(user.id);
+
+      if (
+        error instanceof ServiceError &&
+        error.code === "MAIL_DELIVERY_FAILED"
+      ) {
+        throw new ServiceError(
+          "Falha ao enviar o e-mail de recuperacao de senha.",
+          {
+            statusCode: 502,
+            code: "PASSWORD_RESET_DELIVERY_FAILED",
+          },
+        );
+      }
+
+      throw error;
+    }
 
     await auditLogRepository.create({
       entityType: AuditEntityType.USER,
