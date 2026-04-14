@@ -14,6 +14,17 @@ Sistema interno de gestao contratual com backend em Node.js/Express/TypeScript, 
 - `api`: backend, Prisma, migracoes e seed
 - `web`: frontend Vue 3
 - `docs`: documentacao funcional e arquitetural
+- `memory.md`: memoria operacional viva para continuidade entre maquinas e sessoes
+
+## Continuidade entre maquinas
+
+Para nao depender do historico local de conversas do Codex:
+
+- registre contexto operacional e acordos em `memory.md`
+- registre decisoes duraveis em `docs/decisions.md`
+- use `docs/handoff-template.md` ao pausar ou transferir trabalho
+
+Esses arquivos sao a memoria compartilhavel do projeto e devem ser atualizados sempre que uma conversa gerar uma decisao importante.
 
 ## Execucao local
 
@@ -256,6 +267,13 @@ Se o ambiente de homologacao estiver sem SMTP configurado:
 - a criacao administrativa de usuarios entra em fallback manual e mostra a senha temporaria ao administrador para entrega por canal seguro
 
 Se houver configuracao parcial ou invalida de e-mail, a API responde `503` para evitar fallback silencioso em ambiente quebrado.
+
+Se o SMTP estiver configurado, mas a entrega falhar no momento do envio:
+
+- a API retorna erro explicito para o administrador
+- a criacao de usuario e revertida
+- a reemissao de acesso inicial restaura a credencial anterior
+- a recuperacao de senha invalida o token emitido naquela tentativa
 
 ## MinIO
 
