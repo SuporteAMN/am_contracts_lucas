@@ -1,3 +1,5 @@
+import { ServiceError } from "./serviceError.js";
+
 type ServiceErrorStatusMap = Record<string, number>;
 
 type HandledServiceError = {
@@ -12,6 +14,15 @@ export function handleServiceError(
   statusMap: ServiceErrorStatusMap = {},
   fallbackStatusCode = 400,
 ): HandledServiceError {
+  if (error instanceof ServiceError) {
+    return {
+      statusCode: error.statusCode,
+      body: {
+        message: error.expose ? error.message : "Internal server error",
+      },
+    };
+  }
+
   const message =
     error instanceof Error ? error.message : "Internal server error";
 

@@ -6,6 +6,7 @@ import { Role } from "../generated/prisma/enums.js";
 import { prisma } from "../config/prisma.js";
 import { app } from "../app.js";
 import { mailService } from "../utils/mailService.js";
+import { ServiceError } from "../utils/serviceError.js";
 
 const adminEmail = "admin@contracts.local";
 const adminSeedPassword = "Admin@123456";
@@ -311,6 +312,140 @@ test("auth and password policy flow", async (t) => {
   });
 
   assert.ok(preservedAuditLogs > 0);
+});
+
+test("reissue access falls back to manual delivery when e-mail delivery fails", async (t) => {
+  mailService.clearTestInbox();
+  await ensureAdmin();
+
+  const originalSendInitialAccessEmail = mailService.sendInitialAccessEmail;
+  const createdUserEmails: string[] = [];
+  const createdUserIds: string[] = [];
+
+  t.after(async () => {
+    mailService.sendInitialAccessEmail = originalSendInitialAccessEmail;
+
+    if (createdUserIds.length > 0) {
+      await prisma.auditLog.deleteMany({
+        where: {
+          OR: [
+            {
+              userId: {
+                in: createdUserIds,
+              },
+            },
+            {
+              entityId: {
+                in: createdUserIds,
+              },
+            },
+          ],
+        },
+      });
+
+      await prisma.passwordResetToken.deleteMany({
+        where: {
+          userId: {
+            in: createdUserIds,
+          },
+        },
+      });
+
+      await prisma.refreshToken.deleteMany({
+        where: {
+          userId: {
+            in: createdUserIds,
+          },
+        },
+      });
+    }
+
+    if (createdUserEmails.length > 0) {
+      await prisma.user.deleteMany({
+        where: {
+          email: {
+            in: createdUserEmails,
+          },
+        },
+      });
+    }
+
+    await prisma.refreshToken.deleteMany({
+      where: {
+        user: {
+          email: adminEmail,
+        },
+      },
+    });
+
+    await ensureAdmin();
+  });
+
+  const adminLoginResponse = await request(app).post("/auth/login").send({
+    email: adminEmail,
+    password: adminSeedPassword,
+  });
+  const adminSeedAccessToken = adminLoginResponse.body.accessToken as string;
+
+  const adminChangePasswordResponse = await request(app)
+    .post("/auth/change-password")
+    .set("Authorization", `Bearer ${adminSeedAccessToken}`)
+    .send({
+      currentPassword: adminSeedPassword,
+      newPassword: adminChangedPassword,
+    });
+
+  const adminAccessToken = adminChangePasswordResponse.body.accessToken as string;
+
+  const userEmail = `viewer.rollback.${Date.now()}@contracts.local`;
+  createdUserEmails.push(userEmail);
+
+  const createUserResponse = await request(app)
+    .post("/users")
+    .set("Authorization", `Bearer ${adminAccessToken}`)
+    .send({
+      name: "Viewer Rollback Test",
+      email: userEmail,
+      role: "VIEWER",
+    });
+
+  assert.equal(createUserResponse.status, 201);
+  const createdUserId = createUserResponse.body.user.id as string;
+  createdUserIds.push(createdUserId);
+
+  const inbox = mailService.getTestInbox();
+  const initialMail = [...inbox].reverse().find((item) => item.to === userEmail);
+  assert.ok(initialMail);
+  const temporaryPassword = initialMail.text.match(/Senha temporaria:\s*(.+)/i)?.[1]?.trim();
+  assert.ok(temporaryPassword);
+
+  mailService.sendInitialAccessEmail = async () => {
+    throw new ServiceError("Falha ao enviar e-mail.", {
+      statusCode: 502,
+      code: "MAIL_DELIVERY_FAILED",
+    });
+  };
+
+  const reissueAccessResponse = await request(app)
+    .post(`/users/${createdUserId}/reissue-access`)
+    .set("Authorization", `Bearer ${adminAccessToken}`)
+    .send({});
+
+  assert.equal(reissueAccessResponse.status, 200);
+  assert.equal(reissueAccessResponse.body.deliveryMode, "manual");
+  assert.match(
+    reissueAccessResponse.body.deliveryMessage,
+    /Nao foi possivel enviar o e-mail/i,
+  );
+  assert.equal(
+    reissueAccessResponse.body.user.id,
+    createdUserId,
+  );
+  assert.equal(typeof reissueAccessResponse.body.temporaryPassword, "string");
+  assert.notEqual(
+    reissueAccessResponse.body.temporaryPassword,
+    temporaryPassword,
+  );
 });
 
 

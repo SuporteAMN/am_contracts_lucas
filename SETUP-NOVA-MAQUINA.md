@@ -4,6 +4,8 @@ Checklist rapido para subir o projeto em uma maquina nova com a configuracao atu
 
 Antes de editar arquivos de ambiente, consulte tambem:
 
+- `memory.md`
+- `docs/decisions.md`
 - `docs/getting-started/configuration-guide.md`
 - `docs/getting-started/configuration-consistency-matrix.md`
 - `docs/getting-started/mail-server-config.md`
@@ -186,3 +188,4 @@ Se o frontend nao abrir:
 - cada maquina cria sua propria instancia local do banco e do MinIO
 - o frontend permanece fora do Docker por definicao
 - `.env.docker` e local e nao deve ser commitado
+- para retomar contexto de trabalho e acordos do time, revise `memory.md` e `docs/decisions.md`

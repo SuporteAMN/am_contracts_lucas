@@ -4,6 +4,12 @@ Esta pasta foi reorganizada para separar documentacao viva, revisoes e material 
 
 ## Comece por aqui
 
+- `../memory.md`
+  Memoria operacional viva para continuidade entre maquinas, sessoes e instancias do Codex
+- `decisions.md`
+  Registro curto de decisoes tecnicas e processuais que nao devem ficar apenas em conversa
+- `handoff-template.md`
+  Modelo de repasse rapido para trocar de maquina ou retomar uma sessao
 - `getting-started/configuration-guide.md`
   Guia principal de configuracao, relacao entre arquivos `.env`, primeira carga e operacao local
 - `getting-started/configuration-consistency-matrix.md`
@@ -18,6 +24,9 @@ Esta pasta foi reorganizada para separar documentacao viva, revisoes e material 
   Checklist direto para instalar e subir em uma maquina nova
 
 ## Estrutura atual
+
+- `memory.md` na raiz:
+  contexto operacional vivo do projeto
 
 ### `getting-started/`
 
@@ -55,17 +64,22 @@ Esta pasta foi reorganizada para separar documentacao viva, revisoes e material 
 Se voce quer entender o estado atual do projeto sem ler tudo, use esta ordem:
 
 1. `../README.md`
-2. `getting-started/configuration-guide.md`
-3. `getting-started/configuration-consistency-matrix.md`
-4. `getting-started/mail-server-config.md`
-5. `getting-started/containerized-installation-step-by-step.md`
-6. `architecture/system-architecture.md`
-7. `architecture/document-storage-architecture.md`
-8. `domain/contract-domain-model.md`
+2. `../memory.md`
+3. `decisions.md`
+4. `getting-started/configuration-guide.md`
+5. `getting-started/configuration-consistency-matrix.md`
+6. `getting-started/mail-server-config.md`
+7. `getting-started/containerized-installation-step-by-step.md`
+8. `architecture/system-architecture.md`
+9. `architecture/document-storage-architecture.md`
+10. `domain/contract-domain-model.md`
 
 ## Fonte principal por tema
 
 - arquitetura do sistema: `architecture/system-architecture.md`
+- memoria operacional viva: `../memory.md`
+- registro de decisoes: `decisions.md`
+- template de handoff: `handoff-template.md`
 - configuracao e arquivos `.env`: `getting-started/configuration-guide.md`
 - matriz de consistencia de configuracao: `getting-started/configuration-consistency-matrix.md`
 - configuracao do servidor de e-mail: `getting-started/mail-server-config.md`

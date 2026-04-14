@@ -7,6 +7,7 @@ import { prisma } from "../config/prisma.js";
 import { app } from "../app.js";
 import { userService } from "../modules/User/userService.js";
 import { mailService } from "../utils/mailService.js";
+import { ServiceError } from "../utils/serviceError.js";
 
 const recoveryEmail = `recovery.${Date.now()}@contracts.local`;
 const currentPassword = "Atual@123";
@@ -201,6 +202,7 @@ test("password recovery returns 503 when mail configuration is incomplete", asyn
   const previousSmtpUser = process.env.SMTP_USER;
   const previousSmtpPassword = process.env.SMTP_PASSWORD;
   const previousMailFrom = process.env.MAIL_FROM;
+  const previousFrontendBaseUrl = process.env.FRONTEND_BASE_URL;
 
   const user = await prisma.user.create({
     data: {
@@ -220,6 +222,7 @@ test("password recovery returns 503 when mail configuration is incomplete", asyn
   process.env.SMTP_USER = "mailer";
   delete process.env.SMTP_PASSWORD;
   process.env.MAIL_FROM = "no-reply@example.com";
+  process.env.FRONTEND_BASE_URL = "http://frontend.local";
 
   t.after(async () => {
     process.env.NODE_ENV = previousNodeEnv;
@@ -254,6 +257,12 @@ test("password recovery returns 503 when mail configuration is incomplete", asyn
       process.env.MAIL_FROM = previousMailFrom;
     }
 
+    if (previousFrontendBaseUrl === undefined) {
+      delete process.env.FRONTEND_BASE_URL;
+    } else {
+      process.env.FRONTEND_BASE_URL = previousFrontendBaseUrl;
+    }
+
     await prisma.auditLog.deleteMany({
       where: {
         userId: user.id,
@@ -286,7 +295,96 @@ test("password recovery returns 503 when mail configuration is incomplete", asyn
     });
 
   assert.equal(response.status, 503);
-  assert.equal(response.body.message, "Configuracao de e-mail incompleta.");
+  assert.match(response.body.message, /SMTP_USER e SMTP_PASSWORD/i);
+});
+
+test("password recovery returns 503 when FRONTEND_BASE_URL is missing", async (t) => {
+  const invalidEmail = `invalid-base-url.${Date.now()}@contracts.local`;
+  const passwordHash = await bcrypt.hash(currentPassword, 10);
+  const previousNodeEnv = process.env.NODE_ENV;
+  const previousSmtpHost = process.env.SMTP_HOST;
+  const previousSmtpPort = process.env.SMTP_PORT;
+  const previousMailFrom = process.env.MAIL_FROM;
+  const previousFrontendBaseUrl = process.env.FRONTEND_BASE_URL;
+
+  const user = await prisma.user.create({
+    data: {
+      name: "Missing Frontend URL User",
+      email: invalidEmail,
+      passwordHash,
+      role: Role.VIEWER,
+      active: true,
+      mustChangePassword: false,
+      passwordChangedAt: new Date(),
+    },
+  });
+
+  process.env.NODE_ENV = "development";
+  process.env.SMTP_HOST = "smtp.example.com";
+  process.env.SMTP_PORT = "587";
+  process.env.MAIL_FROM = "no-reply@example.com";
+  delete process.env.FRONTEND_BASE_URL;
+
+  t.after(async () => {
+    process.env.NODE_ENV = previousNodeEnv;
+
+    if (previousSmtpHost === undefined) {
+      delete process.env.SMTP_HOST;
+    } else {
+      process.env.SMTP_HOST = previousSmtpHost;
+    }
+
+    if (previousSmtpPort === undefined) {
+      delete process.env.SMTP_PORT;
+    } else {
+      process.env.SMTP_PORT = previousSmtpPort;
+    }
+
+    if (previousMailFrom === undefined) {
+      delete process.env.MAIL_FROM;
+    } else {
+      process.env.MAIL_FROM = previousMailFrom;
+    }
+
+    if (previousFrontendBaseUrl === undefined) {
+      delete process.env.FRONTEND_BASE_URL;
+    } else {
+      process.env.FRONTEND_BASE_URL = previousFrontendBaseUrl;
+    }
+
+    await prisma.auditLog.deleteMany({
+      where: {
+        userId: user.id,
+      },
+    });
+
+    await prisma.passwordResetToken.deleteMany({
+      where: {
+        userId: user.id,
+      },
+    });
+
+    await prisma.refreshToken.deleteMany({
+      where: {
+        userId: user.id,
+      },
+    });
+
+    await prisma.user.deleteMany({
+      where: {
+        id: user.id,
+      },
+    });
+  });
+
+  const response = await request(app)
+    .post("/auth/request-password-reset")
+    .send({
+      email: invalidEmail,
+    });
+
+  assert.equal(response.status, 503);
+  assert.match(response.body.message, /FRONTEND_BASE_URL ausente/i);
 });
 
 test("user creation falls back to manual credential delivery when SMTP is unavailable", async (t) => {
@@ -398,4 +496,74 @@ test("user creation falls back to manual credential delivery when SMTP is unavai
   assert.match(result.deliveryMessage, /canal seguro/i);
   assert.equal(typeof result.temporaryPassword, "string");
   assert.match(result.loginUrl ?? "", /^http:\/\/homolog\.local:5173\/login$/i);
+});
+
+test("user creation falls back to manual delivery when e-mail delivery fails", async (t) => {
+  const actorEmail = `admin.rollback.${Date.now()}@contracts.local`;
+  const targetEmail = `rollback-user.${Date.now()}@contracts.local`;
+  const actorPasswordHash = await bcrypt.hash(currentPassword, 10);
+  const originalSendInitialAccessEmail = mailService.sendInitialAccessEmail;
+
+  const actor = await prisma.user.create({
+    data: {
+      name: "Rollback Admin",
+      email: actorEmail,
+      passwordHash: actorPasswordHash,
+      role: Role.ADMIN,
+      active: true,
+      mustChangePassword: false,
+      passwordChangedAt: new Date(),
+    },
+  });
+
+  mailService.sendInitialAccessEmail = async () => {
+    throw new ServiceError("Falha ao enviar e-mail.", {
+      statusCode: 502,
+      code: "MAIL_DELIVERY_FAILED",
+    });
+  };
+
+  t.after(async () => {
+    mailService.sendInitialAccessEmail = originalSendInitialAccessEmail;
+
+    await prisma.auditLog.deleteMany({
+      where: {
+        OR: [{ userId: actor.id }, { entityId: actor.id }],
+      },
+    });
+
+    await prisma.refreshToken.deleteMany({
+      where: {
+        userId: actor.id,
+      },
+    });
+
+    await prisma.user.deleteMany({
+      where: {
+        id: actor.id,
+      },
+    });
+  });
+
+  const result = await userService.create(
+    {
+      name: "Rollback User",
+      email: targetEmail,
+      role: Role.VIEWER,
+    },
+    actor.id,
+  );
+
+  assert.equal(result.deliveryMode, "manual");
+  assert.equal(result.user.email, targetEmail);
+  assert.equal(typeof result.temporaryPassword, "string");
+  assert.match(result.deliveryMessage, /Nao foi possivel enviar o e-mail/i);
+
+  const persistedUser = await prisma.user.findUnique({
+    where: {
+      email: targetEmail,
+    },
+  });
+
+  assert.equal(persistedUser?.email, targetEmail);
 });

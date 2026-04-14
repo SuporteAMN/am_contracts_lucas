@@ -1,4 +1,5 @@
 import nodemailer from "nodemailer";
+import { ServiceError } from "./serviceError.js";
 
 type MailMessage = {
   to: string;
@@ -24,6 +25,17 @@ function readEnv(value: string | undefined) {
   return value?.trim() || "";
 }
 
+function isPlaceholderMailValue(value: string) {
+  const normalized = value.trim().toLowerCase();
+
+  return (
+    normalized.includes("change-this-") ||
+    normalized.includes("example.com") ||
+    normalized.includes("example.org") ||
+    normalized.includes("example.net")
+  );
+}
+
 function isTruthy(value: string | undefined) {
   return readEnv(value).toLowerCase() === "true";
 }
@@ -33,11 +45,11 @@ function getMailFrom() {
 }
 
 function getFrontendBaseUrl() {
-  return (
-    readEnv(process.env.FRONTEND_BASE_URL) ||
-    readEnv(process.env.APP_PUBLIC_URL) ||
-    "http://localhost:5173"
-  );
+  return readEnv(process.env.FRONTEND_BASE_URL) || readEnv(process.env.APP_PUBLIC_URL);
+}
+
+function buildUrlFromBase(baseUrl: string, path: string) {
+  return `${baseUrl.replace(/\/$/, "")}${path}`;
 }
 
 function getConfigurationStatus(): MailConfigurationStatus {
@@ -54,6 +66,12 @@ function getConfigurationStatus(): MailConfigurationStatus {
   const password = readEnv(process.env.SMTP_PASSWORD);
   const secureRaw = readEnv(process.env.SMTP_SECURE);
   const mailFrom = readEnv(process.env.MAIL_FROM);
+  const frontendBaseUrl = getFrontendBaseUrl();
+  const hostLooksPlaceholder = host ? isPlaceholderMailValue(host) : false;
+  const userLooksPlaceholder = user ? isPlaceholderMailValue(user) : false;
+  const passwordLooksPlaceholder = password
+    ? isPlaceholderMailValue(password)
+    : false;
 
   const hasAnyMailInput = Boolean(host || portRaw || user || password || secureRaw || mailFrom);
 
@@ -69,6 +87,8 @@ function getConfigurationStatus(): MailConfigurationStatus {
 
   if (!host) {
     issues.push("SMTP_HOST ausente");
+  } else if (hostLooksPlaceholder) {
+    issues.push("SMTP_HOST com valor de exemplo");
   }
 
   if (Number.isNaN(port) || port <= 0) {
@@ -77,10 +97,22 @@ function getConfigurationStatus(): MailConfigurationStatus {
 
   if ((user && !password) || (!user && password)) {
     issues.push("SMTP_USER e SMTP_PASSWORD devem ser informados juntos");
+  } else {
+    if (userLooksPlaceholder) {
+      issues.push("SMTP_USER com valor de exemplo");
+    }
+
+    if (passwordLooksPlaceholder) {
+      issues.push("SMTP_PASSWORD com valor de exemplo");
+    }
   }
 
   if (!mailFrom) {
     issues.push("MAIL_FROM ausente");
+  }
+
+  if (!frontendBaseUrl) {
+    issues.push("FRONTEND_BASE_URL ausente");
   }
 
   if (issues.length > 0) {
@@ -104,10 +136,16 @@ function assertMailConfigurationReady() {
   }
 
   if (status.mode === "fallback") {
-    throw new Error("Servico de e-mail nao configurado.");
+    throw new ServiceError("Servico de e-mail nao configurado.", {
+      statusCode: 503,
+      code: "MAIL_NOT_CONFIGURED",
+    });
   }
 
-  throw new Error(`Configuracao de e-mail incompleta: ${status.issues.join("; ")}.`);
+  throw new ServiceError(`Configuracao de e-mail incompleta: ${status.issues.join("; ")}.`, {
+    statusCode: 503,
+    code: "MAIL_CONFIGURATION_INVALID",
+  });
 }
 
 function createTransport() {
@@ -151,13 +189,20 @@ async function sendMail(message: MailMessage) {
 
   const transport = createTransport();
 
-  await transport.sendMail({
-    from,
-    to: message.to,
-    subject: message.subject,
-    text: message.text,
-    html: message.html,
-  });
+  try {
+    await transport.sendMail({
+      from,
+      to: message.to,
+      subject: message.subject,
+      text: message.text,
+      html: message.html,
+    });
+  } catch (error) {
+    throw new ServiceError("Falha ao enviar e-mail.", {
+      statusCode: 502,
+      code: "MAIL_DELIVERY_FAILED",
+    });
+  }
 }
 
 export const mailService = {
@@ -171,11 +216,39 @@ export const mailService = {
   },
 
   buildPasswordResetUrl(token: string) {
-    return `${getFrontendBaseUrl().replace(/\/$/, "")}/reset-password?token=${encodeURIComponent(token)}`;
+    const frontendBaseUrl = getFrontendBaseUrl();
+
+    if (!frontendBaseUrl) {
+      throw new ServiceError("FRONTEND_BASE_URL ausente.", {
+        statusCode: 503,
+        code: "MAIL_CONFIGURATION_INVALID",
+      });
+    }
+
+    return `${buildUrlFromBase(frontendBaseUrl, "/reset-password")}?token=${encodeURIComponent(token)}`;
   },
 
   buildLoginUrl() {
-    return `${getFrontendBaseUrl().replace(/\/$/, "")}/login`;
+    const frontendBaseUrl = getFrontendBaseUrl();
+
+    if (!frontendBaseUrl) {
+      throw new ServiceError("FRONTEND_BASE_URL ausente.", {
+        statusCode: 503,
+        code: "MAIL_CONFIGURATION_INVALID",
+      });
+    }
+
+    return buildUrlFromBase(frontendBaseUrl, "/login");
+  },
+
+  buildLoginUrlForManualDelivery() {
+    const frontendBaseUrl = getFrontendBaseUrl();
+
+    if (!frontendBaseUrl) {
+      return undefined;
+    }
+
+    return buildUrlFromBase(frontendBaseUrl, "/login");
   },
 
   async sendPasswordResetEmail(recipientEmail: string, payload: { name: string; token: string }) {
