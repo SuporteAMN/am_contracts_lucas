@@ -182,9 +182,8 @@ async function deliverInitialAccess(
 
   if (mailConfiguration.mode === "invalid") {
     console.warn(
-      `Incomplete mail configuration for initial access delivery: ${mailConfiguration.issues.join("; ")}`,
+      `Incomplete mail configuration for initial access delivery. Falling back to manual delivery: ${mailConfiguration.issues.join("; ")}`,
     );
-    throw new Error("Configuracao de e-mail incompleta.");
   }
 
   if (mailConfiguration.mode === "smtp" || mailConfiguration.mode === "test") {
