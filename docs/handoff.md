@@ -2,35 +2,43 @@
 
 ## Resumo
 
-- objetivo atual: preparar a retomada do trabalho em outra maquina com base no repositorio remoto e no `memory.md` atualizado
-- status geral: repositorio sincronizado em `main`, sem alteracoes locais, com o fluxo de e-mail endurecido e a documentacao de continuidade ja mergeados
+- objetivo atual: estabilizar o diagnostico do SMTP em ambiente Docker local e preparar uma trilha segura de teste para hosts com inspecao TLS
+- status geral: repositorio em `main`, com ajustes locais prontos para teste de CA adicional no container da API e correcoes de mapeamento de erros para evitar `Internal server error` generico
 - branch em uso: `main`
 
 ## O que foi feito
 
-- nesta sessao:
-  - validado que a branch de correcoes de e-mail ja havia sido mergeada em `origin/main`
-  - sincronizado o clone local com `origin/main`
-  - removida a branch local encerrada `codex-email-credential-delivery-hardening`
-  - revisado o `memory.md` atualizado vindo do outro ambiente
-  - inspecionado o `.env.docker` para diagnosticar a tentativa de configuracao de SMTP
-  - identificado erro inicial de formatacao no `SMTP_SECURE` com comentario inline e orientada a forma correta dos campos SMTP
-  - validado via logs da API que o fluxo administrativo estava caindo corretamente em fallback manual
-  - executado teste de verificacao SMTP dentro do container da API
-  - diagnosticado o erro real de entrega como `self-signed certificate in certificate chain`
-  - confirmado com o usuario que o antivirus local era o agente de inspecao TLS que bloqueava o envio
-  - concluido que a proxima etapa tecnica e fazer o container confiar na CA usada pelo antivirus/proxy, e nao desativar a protecao da maquina
-- sincronizacao completa do clone local com `origin/main`
-- confirmacao de que o trabalho da branch `codex-email-credential-delivery-hardening` foi mergeado em `main`
-- limpeza da branch local de trabalho ja encerrada
-- consolidacao da memoria operacional em `memory.md`
-- confirmacao de que o fluxo administrativo de credenciais por e-mail voltou a funcionar com fallback manual no frontend
-- identificacao de que o bloqueio do SMTP real no ambiente Docker vinha de inspecao TLS do antivirus, nao de erro estrutural na configuracao SMTP
+- sincronizado o clone local com `origin/main` e confirmado o remoto canonico da organizacao
+- localizado o handoff correto em `docs/handoff.md`
+- revisado o `.env.docker` e confirmado que as variaveis SMTP estavam preenchidas e sintaticamente validas
+- identificado que parte do `Internal server error` generico vinha de mapeamentos inconsistentes entre mensagens com e sem acentuacao nos controllers
+- corrigidos os mapas de erro em:
+  - `api/src/modules/Auth/authController.ts`
+  - `api/src/modules/User/userController.ts`
+- rebuildada a API em Docker apos esses ajustes
+- confirmado via banco e auditoria que o usuario `almedeirosm@gmail.com` nao nasceu inativo:
+  - foi criado com `active = true`
+  - depois foi desativado logicamente por uma acao administrativa
+- preparada uma trilha opcional e segura para teste de SMTP sob inspecao TLS local:
+  - montagem de `docker/certs/` no container da API
+  - suporte a `NODE_EXTRA_CA_CERTS` documentado para `.env.docker`
+  - instalacao de `ca-certificates` no runner da API
+- atualizados os arquivos:
+  - `docker-compose.yml`
+  - `api/Dockerfile`
+  - `.env.docker.example`
+  - `.gitignore`
+  - `README.md`
+  - `docs/getting-started/mail-server-config.md`
+- validado:
+  - `docker compose config`
+  - `cd api; npm run build`
 
 ## O que ficou pendente
 
-- implementar uma solucao permanente para SMTP sob inspecao TLS, preferencialmente confiando na CA local/corporativa dentro do container da API
-- validar envio real de e-mail apos resolver a confianca TLS do container
+- exportar a CA raiz/intermediaria correta usada pela inspecao TLS do host e coloca-la em `docker/certs/`
+- preencher `NODE_EXTRA_CA_CERTS` no `.env.docker` apontando para o certificado montado no container
+- rebuildar a API e validar envio real de e-mail com o antivirus ativo
 - executar revisao funcional mais ampla do sistema apos estabilizar o SMTP
 - avaliar vulnerabilidades abertas apontadas pelo GitHub
 
@@ -39,29 +47,51 @@
 - `memory.md`
 - `docs/decisions.md`
 - `docs/handoff-template.md`
+- `docs/handoff.md`
 - `docs/getting-started/mail-server-config.md`
+- `docker-compose.yml`
+- `api/Dockerfile`
+- `.env.docker.example`
 - `api/src/utils/mailService.ts`
 - `api/src/modules/User/userService.ts`
+- `api/src/modules/Auth/authController.ts`
+- `api/src/modules/User/userController.ts`
 
 ## Decisoes tomadas
 
-- o repositório remoto e a `main` passaram a ser a fonte principal de verdade entre maquinas
+- o repositorio remoto e a `main` passaram a ser a fonte principal de verdade entre maquinas
 - contexto operacional importante deve viver em arquivos versionados, nao apenas em conversa
 - para fluxos administrativos de credenciais, se nao houver condicao real de envio por e-mail, o sistema deve cair em modo manual
 - placeholders de SMTP nao devem ser tratados como configuracao valida
 - a falha atual de SMTP real no Docker foi diagnosticada como problema de certificado TLS interceptado pelo antivirus
+- para teste local sob inspecao TLS, a abordagem escolhida e confiar explicitamente na CA do ambiente via `NODE_EXTRA_CA_CERTS`, sem desabilitar a validacao TLS do Node
 
 ## Validacao executada
 
-- testes rodados: `npm run build` da API; validacao manual do fallback no frontend; verificacao do estado do git e sincronizacao com `origin/main`; verificacao de logs da API em Docker; `nodemailer.verify()` dentro do container
-- resultado: build da API aprovado; fallback manual validado; branch mergeada e sincronizada; diagnostico SMTP apontou `self-signed certificate in certificate chain` quando o antivirus estava ativo
+- testes rodados:
+  - `cd api; npm run build`
+  - `docker compose config`
+  - consulta direta ao banco para o usuario `almedeirosm@gmail.com`
+  - consulta aos logs de auditoria desse usuario
+  - reproducao de login invalido para confirmar fim do `Internal server error` generico
+- resultado:
+  - build da API aprovado
+  - configuracao do compose valida
+  - confirmado que o usuario citado foi criado ativo e desativado depois
+  - corrigido o mascaramento generico de erros conhecidos nos controllers
 
 ## Proximo passo recomendado
 
-- exportar o certificado raiz usado pela inspecao TLS do antivirus/proxy e preparar a imagem Docker da API para confiar nessa CA via `NODE_EXTRA_CA_CERTS`, depois rebuildar o container e retestar o SMTP real
+- exportar um dos dois certificados suspeitos do host Windows em formato Base-64 `.cer`
+- salvar o arquivo em `docker/certs/` com extensao `.crt`
+- configurar `NODE_EXTRA_CA_CERTS=/app/certs/<arquivo>.crt` no `.env.docker`
+- rebuildar a API com `docker compose up --build -d api`
+- retestar criacao de usuario, reemissao de acesso inicial e recuperacao de senha
+- se nao funcionar, repetir o teste com o segundo certificado suspeito ou com um arquivo de cadeia contendo ambos
 
 ## Riscos ou pontos de atencao
 
 - sem confiar explicitamente na CA da inspecao TLS, o SMTP real pode continuar falhando no container mesmo com usuario e senha corretos
 - `FRONTEND_BASE_URL` precisa refletir a URL real de acesso para evitar links incorretos nos e-mails
 - arquivos locais de ambiente, como `.env.docker`, continuam fora do versionamento e precisam ser recriados/ajustados em cada maquina
+- a solucao de `NODE_EXTRA_CA_CERTS` e especifica do host onde a API roda; ela nao precisa acompanhar antivirus de usuarios finais

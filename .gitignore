@@ -11,6 +11,10 @@ pnpm-debug.log*
 .env.local
 .env.*.local
 
+# Local certificates for Docker/API TLS trust
+docker/certs/*
+!docker/certs/.gitkeep
+
 # IDE
 .vscode/
 .idea/

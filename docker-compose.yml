@@ -7,7 +7,7 @@ services:
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: am_contracts
     ports:
-      - "5432:5432"
+      - "5433:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -63,6 +63,8 @@ services:
       - ./.env.docker
     environment:
       PORT: 3000
+    volumes:
+      - ./docker/certs:/app/certs:ro
     depends_on:
       postgres:
         condition: service_healthy

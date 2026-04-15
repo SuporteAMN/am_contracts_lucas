@@ -203,6 +203,50 @@ Se o SMTP estiver configurado, mas o envio falhar em tempo de execucao:
 - a recuperacao de senha invalida o token gerado naquela tentativa
 - a API retorna mensagem explicita ao cliente em vez de `Internal server error`
 
+## SMTP em Docker com inspecao TLS local
+
+Em alguns hosts Windows, antivirus, proxy corporativo ou ferramentas de inspecao de trafego podem interceptar a conexao TLS entre o container da API e o `smtp.gmail.com`.
+
+Quando isso acontece, o erro tipico e algo como:
+
+- `self-signed certificate in certificate chain`
+
+Isso nao significa, necessariamente, que a configuracao SMTP do sistema esteja errada. Muitas vezes e um problema de confianca da CA local dentro do container.
+
+### Solucao de teste recomendada
+
+O projeto suporta adicionar uma CA local extra ao container da API sem desabilitar a verificacao TLS.
+
+Passos:
+
+1. exporte o certificado raiz usado pela inspecao TLS do host ou da rede
+2. salve o arquivo em:
+   - `docker/certs/`
+3. no `.env.docker`, preencha:
+
+```env
+NODE_EXTRA_CA_CERTS=/app/certs/local-smtp-root-ca.crt
+```
+
+4. recrie a API:
+
+```powershell
+docker compose up --build -d api
+```
+
+### Como funciona
+
+- a pasta local `docker/certs/` e montada como somente leitura em `/app/certs` no container da API
+- o Node.js passa a confiar no certificado adicional informado em `NODE_EXTRA_CA_CERTS`
+- isso permite testar o Gmail SMTP em ambientes com inspecao TLS sem desligar a validacao de certificado
+
+### Observacoes
+
+- use isso apenas quando o ambiente realmente exigir
+- nao desabilite TLS globalmente para contornar o problema
+- esse certificado e especifico do ambiente onde a API esta rodando, nao do usuario final que abre o frontend
+- em uma VM Ubuntu limpa ou em hospedagem de nuvem sem inspecao TLS local, esse passo normalmente nao sera necessario
+
 ## Se nao funcionar
 
 Confira:

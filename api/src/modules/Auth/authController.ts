@@ -18,22 +18,36 @@ import {
 
 const authErrorMap = {
   "Credenciais invalidas.": 401,
+  "Credenciais inválidas.": 401,
   "A senha atual esta incorreta.": 401,
+  "A senha atual está incorreta.": 401,
   "Refresh token invalido.": 401,
+  "Refresh token inválido.": 401,
   "Refresh token expirado.": 401,
   "Usuario inativo.": 403,
+  "Usuário inativo.": 403,
   "Troca de senha obrigatoria.": 403,
+  "Troca de senha obrigatória.": 403,
   "Usuario nao encontrado.": 404,
+  "Usuário não encontrado.": 404,
   "A nova senha deve ser diferente da senha atual.": 409,
   "A nova senha deve ser diferente da senha imediatamente anterior.": 409,
   "A senha deve ter pelo menos 8 caracteres e incluir letra maiuscula, numero e caractere especial.":
     400,
+  "A senha deve ter pelo menos 8 caracteres e incluir letra maiúscula, número e caractere especial.":
+    400,
   "A senha deve ter ao menos 8 caracteres e incluir letra maiuscula, numero e caractere especial.":
     400,
+  "A senha deve ter ao menos 8 caracteres e incluir letra maiúscula, número e caractere especial.":
+    400,
   "Token de recuperacao invalido.": 401,
+  "Token de recuperação inválido.": 401,
   "Token de recuperacao expirado.": 401,
+  "Token de recuperação expirado.": 401,
   "Servico de e-mail nao configurado.": 503,
+  "Serviço de e-mail não configurado.": 503,
   "Configuracao de e-mail incompleta.": 503,
+  "Configuração de e-mail incompleta.": 503,
 };
 
 export const authController = {

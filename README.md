@@ -72,6 +72,7 @@ Regras importantes para SMTP:
 - `SMTP_USER` e `SMTP_PASSWORD` devem ser preenchidos juntos, ou deixados ambos em branco
 - segredos reais de SMTP devem existir apenas nos arquivos locais `.env.docker` ou `api/.env`
 - arquivos `.example` devem conter somente valores de exemplo
+- em hosts com inspecao TLS local, a API em Docker pode precisar de `NODE_EXTRA_CA_CERTS`; veja `docs/getting-started/mail-server-config.md`
 
 Antes de editar qualquer arquivo de ambiente, consulte:
 
