@@ -12,10 +12,45 @@ Documento vivo para preservar contexto operacional do projeto entre maquinas, se
 ## Snapshot atual
 
 - repositorio principal: `am_contracts`
+- remoto canonico: `git@github.com:AdMirabilis-Software/am_contracts.git`
 - stack: backend Node.js/Express/TypeScript + frontend Vue 3/Vite
 - execucao local recomendada: infraestrutura e API via Docker Compose, frontend fora do Docker
 - branch principal: `main`
+- estado atual do clone: `main` sincronizada com `origin/main`, sem alteracoes locais
 - backlog vivo: Notion
+
+## Estado atual do sistema
+
+- containerizacao para homologacao local ja foi concluida e mergeada em `main`
+- sprint de usabilidade e acessos ja foi concluida e mergeada em `main`
+- fluxo de e-mail foi endurecido e mergeado em `main`, incluindo:
+  - recuperacao de senha por e-mail
+  - envio de credenciais iniciais
+  - reemissao de acesso inicial
+  - fallback manual seguro quando o e-mail nao estiver disponivel para fluxos administrativos
+- `mailService` trabalha com quatro estados operacionais:
+  - `test`
+  - `smtp`
+  - `fallback`
+  - `invalid`
+- documentacao de configuracao e onboarding ja cobre:
+  - instalacao containerizada guiada
+  - matriz de consistencia de configuracao
+  - configuracao de servidor de e-mail
+  - continuidade entre maquinas e handoff
+
+## Continuidade entre maquinas
+
+- usar `memory.md` como fotografia operacional do projeto
+- usar `docs/decisions.md` para decisoes duraveis
+- usar `docs/handoff-template.md` ao encerrar o trabalho em uma maquina e retomar em outra
+- manter `origin` apontando para o repositorio da organizacao, nao para o repositorio pessoal antigo
+
+## Proximos focos provaveis
+
+- validar SMTP real com credenciais do ambiente
+- executar revisao funcional completa do sistema
+- revisar dependencias e vulnerabilidades abertas do GitHub
 
 ## Acordos operacionais
 
