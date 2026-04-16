@@ -939,9 +939,6 @@ onMounted(() => {
           <span>
             {{ isEditing ? "Revise a fase e as datas de referência antes de salvar." : "Preencha os dados iniciais para registrar o certame na base." }}
           </span>
-          <button class="ghost-button ghost-button--warning" type="button" @click="cancelEditing">
-            Fechar painel
-          </button>
         </div>
 
         <div class="detail-subsection">
@@ -1101,6 +1098,14 @@ onMounted(() => {
             </button>
             <button class="ghost-button" type="button" @click="resetForm">
               Limpar
+            </button>
+            <button
+              v-if="!isEditing"
+              class="ghost-button ghost-button--warning"
+              type="button"
+              @click="cancelEditing"
+            >
+              Fechar painel
             </button>
           </div>
         </form>

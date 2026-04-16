@@ -58,14 +58,6 @@ function confirm() {
 
       <div class="users-form__actions modal-card__actions">
         <button
-          class="ghost-button"
-          :class="{ 'ghost-button--warning': cancelTone === 'danger' }"
-          type="button"
-          @click="close"
-        >
-          {{ cancelLabel || "Cancelar" }}
-        </button>
-        <button
           class="primary-button"
           :class="{
             'primary-button--danger': confirmTone === 'danger',
@@ -76,6 +68,14 @@ function confirm() {
           @click="confirm"
         >
           {{ confirmLabel || "Confirmar" }}
+        </button>
+        <button
+          class="ghost-button"
+          :class="{ 'ghost-button--warning': cancelTone === 'danger' }"
+          type="button"
+          @click="close"
+        >
+          {{ cancelLabel || "Cancelar" }}
         </button>
       </div>
     </section>

@@ -393,7 +393,9 @@ async function reissueInitialAccess() {
 
     temporaryPassword.value = result.temporaryPassword ?? "";
     temporaryLoginUrl.value = result.loginUrl ?? "";
-    setFeedback(result.deliveryMessage || "Acesso inicial reenviado com sucesso.");
+    setFeedback(
+      result.deliveryMessage || "Acesso inicial reenviado com sucesso.",
+    );
   } catch (error) {
     setFeedback(
       error instanceof ApiError
@@ -795,7 +797,9 @@ onMounted(() => {
                       user.mustChangePassword ? "Troca pendente" : "Atualizada"
                     }}
                   </td>
-                  <td class="table-date-cell">{{ formatDate(user.updatedAt) }}</td>
+                  <td class="table-date-cell">
+                    {{ formatDate(user.updatedAt) }}
+                  </td>
                   <td class="table-actions-cell">
                     <div class="users-actions">
                       <button
@@ -857,13 +861,6 @@ onMounted(() => {
                   : "Preencha os dados minimos para liberar um novo acesso ao sistema."
               }}
             </span>
-            <button
-              class="ghost-button ghost-button--warning"
-              type="button"
-              @click="cancelEditing"
-            >
-              Fechar painel
-            </button>
           </div>
 
           <div class="detail-subsection">
@@ -877,7 +874,7 @@ onMounted(() => {
               <input
                 v-model="draft.name"
                 type="text"
-                placeholder="Ex.: Adriano Medeiros"
+                placeholder="Ex.: Digite o nome do usuário"
                 required
               />
             </label>
@@ -950,11 +947,20 @@ onMounted(() => {
                 Cancelar edicao
               </button>
               <button
+                v-if="!isEditing"
                 class="ghost-button"
                 type="button"
                 @click="openCreateForm"
               >
                 Limpar
+              </button>
+              <button
+                v-if="!isEditing"
+                class="ghost-button ghost-button--warning"
+                type="button"
+                @click="cancelEditing"
+              >
+                Fechar painel
               </button>
             </div>
 
@@ -964,7 +970,9 @@ onMounted(() => {
             >
               <p class="users-section-label">Entrega manual de credenciais</p>
               <div class="temporary-password-card__row">
-                <h4 class="temporary-password-card__value">{{ temporaryPassword }}</h4>
+                <h4 class="temporary-password-card__value">
+                  {{ temporaryPassword }}
+                </h4>
                 <button
                   class="ghost-button temporary-password-card__copy"
                   type="button"
@@ -1095,4 +1103,3 @@ onMounted(() => {
     @cancel="userPendingRemoval = null"
   />
 </template>
-

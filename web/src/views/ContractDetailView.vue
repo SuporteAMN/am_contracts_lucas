@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
 
 import { RouterLink, useRoute } from "vue-router";
 
@@ -290,6 +290,8 @@ const expandedAmendmentDocumentFormId = ref<string | null>(null);
 const selectedAmendmentId = ref<string | null>(null);
 const editingPartyId = ref<string | null>(null);
 const editingAmendmentId = ref<string | null>(null);
+const isCompactOverlayMode = ref(false);
+const isSidePanelOpen = ref(true);
 
 const partyDraft = reactive({
   partnerId: "",
@@ -381,6 +383,41 @@ const overviewNextStep = computed(() => {
 function setFeedback(message: string, tone: "success" | "error" = "success") {
   feedbackMessage.value = message;
   feedbackTone.value = tone;
+}
+
+function syncCompactOverlayMode() {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  const nextValue = window.innerWidth <= 1440;
+  const changed = isCompactOverlayMode.value !== nextValue;
+  isCompactOverlayMode.value = nextValue;
+
+  if (!nextValue) {
+    isSidePanelOpen.value = true;
+    return;
+  }
+
+  if (changed) {
+    isSidePanelOpen.value = true;
+  }
+}
+
+function closeSidePanel() {
+  if (!isCompactOverlayMode.value) {
+    return;
+  }
+
+  isSidePanelOpen.value = false;
+}
+
+function toggleSidePanel() {
+  if (!isCompactOverlayMode.value) {
+    return;
+  }
+
+  isSidePanelOpen.value = !isSidePanelOpen.value;
 }
 
 function setSectionFeedback(
@@ -1040,6 +1077,10 @@ async function loadAmendmentDocuments() {
 watch(
   activeTab,
   async (tab) => {
+    if (isCompactOverlayMode.value) {
+      isSidePanelOpen.value = true;
+    }
+
     if (tab === "parties") {
       await loadPartnerCatalog();
     }
@@ -1577,7 +1618,17 @@ async function updateDocumentStatus(
 onMounted(loadDetail);
 
 onMounted(() => {
+  syncCompactOverlayMode();
+  if (typeof window !== "undefined") {
+    window.addEventListener("resize", syncCompactOverlayMode);
+  }
   activeTab.value = resolveInitialTab();
+});
+
+onBeforeUnmount(() => {
+  if (typeof window !== "undefined") {
+    window.removeEventListener("resize", syncCompactOverlayMode);
+  }
 });
 
 watch(
@@ -1852,6 +1903,11 @@ watch(
 
             <h4>{{ parties.length }} registros</h4>
           </div>
+          <div v-if="canEdit && isCompactOverlayMode" class="users-actions">
+            <button class="ghost-button" type="button" @click="toggleSidePanel">
+              {{ isSidePanelOpen ? "Fechar painel" : "Abrir painel" }}
+            </button>
+          </div>
         </div>
 
         <div class="users-table-wrap">
@@ -1923,7 +1979,10 @@ watch(
         </div>
       </article>
 
-      <aside v-if="canEdit" class="panel-card users-form-card">
+      <aside
+        v-if="canEdit && (!isCompactOverlayMode || isSidePanelOpen)"
+        class="panel-card users-form-card"
+      >
         <div class="panel-card__header">
           <p class="users-section-label">
             {{ editingPartyId ? "Editar parte" : "Nova parte" }}
@@ -1937,7 +1996,6 @@ watch(
             }}
           </h4>
         </div>
-
         <form class="users-form" @submit.prevent="createParty">
           <div v-if="isLoadingPartnerCatalog" class="detail-subsection">
             <strong>Carregando catálogo de parceiros...</strong>
@@ -2159,6 +2217,16 @@ watch(
             </button>
 
             <button
+              v-if="isCompactOverlayMode && !editingPartyId"
+              class="ghost-button ghost-button--warning"
+              type="button"
+              :disabled="submitting.party"
+              @click="closeSidePanel"
+            >
+              Fechar painel
+            </button>
+
+            <button
               v-if="editingPartyId"
               class="ghost-button"
               type="button"
@@ -2199,6 +2267,11 @@ watch(
             <p class="users-section-label">Serviços vinculados</p>
 
             <h4>{{ productLinks.length }} registros</h4>
+          </div>
+          <div v-if="canEdit && isCompactOverlayMode" class="users-actions">
+            <button class="ghost-button" type="button" @click="toggleSidePanel">
+              {{ isSidePanelOpen ? "Fechar painel" : "Abrir painel" }}
+            </button>
           </div>
         </div>
 
@@ -2249,13 +2322,15 @@ watch(
         </div>
       </article>
 
-      <aside v-if="canEdit" class="panel-card users-form-card">
+      <aside
+        v-if="canEdit && (!isCompactOverlayMode || isSidePanelOpen)"
+        class="panel-card users-form-card"
+      >
         <div class="panel-card__header">
           <p class="users-section-label">Novo vínculo</p>
 
           <h4>Associar serviço ao contrato</h4>
         </div>
-
         <form class="users-form" @submit.prevent="createProductLink">
           <div v-if="isLoadingProductCatalog" class="detail-subsection">
             <strong>Carregando catálogo de serviços...</strong>
@@ -2417,6 +2492,16 @@ watch(
             >
               {{ submitting.product ? "Vinculando..." : "Vincular serviço" }}
             </button>
+
+            <button
+              v-if="isCompactOverlayMode"
+              class="ghost-button ghost-button--warning"
+              type="button"
+              :disabled="submitting.product"
+              @click="closeSidePanel"
+            >
+              Fechar painel
+            </button>
           </div>
         </form>
       </aside>
@@ -2468,6 +2553,11 @@ watch(
                 : "Novo aditivo"
             }}
           </button>
+          <div v-if="canEdit && isCompactOverlayMode" class="users-actions">
+            <button class="ghost-button" type="button" @click="toggleSidePanel">
+              {{ isSidePanelOpen ? "Fechar painel" : "Abrir painel" }}
+            </button>
+          </div>
         </div>
 
         <div v-if="isLoadingAmendmentDocuments" class="users-empty-state">
@@ -2521,7 +2611,11 @@ watch(
       </article>
 
       <aside
-        v-if="canEdit && isAmendmentCreateOpen"
+        v-if="
+          canEdit &&
+          isAmendmentCreateOpen &&
+          (!isCompactOverlayMode || isSidePanelOpen)
+        "
         class="panel-card users-form-card"
       >
         <div class="panel-card__header">
@@ -2537,7 +2631,6 @@ watch(
             }}
           </h4>
         </div>
-
         <div class="side-note-card">
           <p class="users-section-label">Contexto</p>
 
@@ -2895,6 +2988,16 @@ watch(
             </button>
 
             <button
+              v-if="isCompactOverlayMode && !editingAmendmentId"
+              class="ghost-button ghost-button--warning"
+              type="button"
+              :disabled="submitting.amendment"
+              @click="closeSidePanel"
+            >
+              Fechar painel
+            </button>
+
+            <button
               v-if="editingAmendmentId"
               class="ghost-button"
               type="button"
@@ -3221,6 +3324,11 @@ watch(
 
             <h4>{{ documents.length }} registros</h4>
           </div>
+          <div v-if="canEdit && isCompactOverlayMode" class="users-actions">
+            <button class="ghost-button" type="button" @click="toggleSidePanel">
+              {{ isSidePanelOpen ? "Fechar painel" : "Abrir painel" }}
+            </button>
+          </div>
         </div>
 
         <div class="users-table-wrap">
@@ -3297,13 +3405,15 @@ watch(
         </div>
       </article>
 
-      <aside v-if="canEdit" class="panel-card users-form-card">
+      <aside
+        v-if="canEdit && (!isCompactOverlayMode || isSidePanelOpen)"
+        class="panel-card users-form-card"
+      >
         <div class="panel-card__header">
           <p class="users-section-label">Novo documento</p>
 
           <h4>PDF principal ou anexo do contrato</h4>
         </div>
-
         <div class="side-note-card">
           <p class="users-section-label">Contexto</p>
 
@@ -3375,17 +3485,29 @@ watch(
             />
           </label>
 
-          <button
-            class="primary-button"
-            type="submit"
-            :disabled="submitting.contractDocument || !canEdit"
-          >
-            {{
-              submitting.contractDocument
-                ? "Registrando..."
-                : "Registrar documento"
-            }}
-          </button>
+          <div class="users-form__actions">
+            <button
+              class="primary-button"
+              type="submit"
+              :disabled="submitting.contractDocument || !canEdit"
+            >
+              {{
+                submitting.contractDocument
+                  ? "Registrando..."
+                  : "Registrar documento"
+              }}
+            </button>
+
+            <button
+              v-if="isCompactOverlayMode"
+              class="ghost-button ghost-button--warning"
+              type="button"
+              :disabled="submitting.contractDocument"
+              @click="closeSidePanel"
+            >
+              Fechar painel
+            </button>
+          </div>
         </form>
       </aside>
 

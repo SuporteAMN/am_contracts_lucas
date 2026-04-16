@@ -1122,9 +1122,6 @@ onMounted(() => {
           <span>
             {{ isEditing ? "Revise os dados e salve as alterações quando concluir." : "Preencha os dados mínimos para registrar o contrato na base." }}
           </span>
-          <button class="ghost-button ghost-button--warning" type="button" @click="cancelEditing">
-            Fechar painel
-          </button>
         </div>
 
         <div class="detail-subsection contract-guidance-card">
@@ -1467,6 +1464,14 @@ onMounted(() => {
             </button>
             <button class="ghost-button" type="button" @click="resetForm">
               Limpar
+            </button>
+            <button
+              v-if="!isEditing"
+              class="ghost-button ghost-button--warning"
+              type="button"
+              @click="cancelEditing"
+            >
+              Fechar painel
             </button>
           </div>
         </form>

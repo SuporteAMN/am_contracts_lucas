@@ -621,9 +621,6 @@ onMounted(() => {
           <span>
             {{ isEditing ? "Revise categoria, status e observações antes de salvar." : "Preencha os dados mínimos para incluir um novo serviço no catálogo." }}
           </span>
-          <button class="ghost-button ghost-button--warning" type="button" @click="cancelEditing">
-            Fechar painel
-          </button>
         </div>
 
         <div class="detail-subsection">
@@ -716,6 +713,14 @@ onMounted(() => {
             </button>
             <button class="ghost-button" type="button" @click="resetForm">
               Limpar
+            </button>
+            <button
+              v-if="!isEditing"
+              class="ghost-button ghost-button--warning"
+              type="button"
+              @click="cancelEditing"
+            >
+              Fechar painel
             </button>
           </div>
         </form>
