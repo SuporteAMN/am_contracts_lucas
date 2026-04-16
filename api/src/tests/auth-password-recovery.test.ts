@@ -117,6 +117,7 @@ test("password recovery keeps the public response safe when SMTP is unavailable"
   const previousNodeEnv = process.env.NODE_ENV;
   const previousSmtpHost = process.env.SMTP_HOST;
   const previousSmtpPort = process.env.SMTP_PORT;
+  const previousMailFrom = process.env.MAIL_FROM;
   const previousFrontendBaseUrl = process.env.FRONTEND_BASE_URL;
 
   const user = await prisma.user.create({
@@ -134,6 +135,7 @@ test("password recovery keeps the public response safe when SMTP is unavailable"
   process.env.NODE_ENV = "development";
   delete process.env.SMTP_HOST;
   delete process.env.SMTP_PORT;
+  delete process.env.MAIL_FROM;
   process.env.FRONTEND_BASE_URL = "http://homolog.local:5173";
 
   t.after(async () => {
@@ -149,6 +151,12 @@ test("password recovery keeps the public response safe when SMTP is unavailable"
       delete process.env.SMTP_PORT;
     } else {
       process.env.SMTP_PORT = previousSmtpPort;
+    }
+
+    if (previousMailFrom === undefined) {
+      delete process.env.MAIL_FROM;
+    } else {
+      process.env.MAIL_FROM = previousMailFrom;
     }
 
     if (previousFrontendBaseUrl === undefined) {

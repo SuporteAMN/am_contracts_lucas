@@ -54,6 +54,7 @@ Cross-cutting backend areas:
 - `middlewares/` for authentication, authorization, password freshness and lightweight abuse protection
 - `routes/` for route aggregation
 - `utils/` for shared helpers such as error formatting
+- `SystemErrorLog/` for administrative observability of technical failures
 
 ### Persistence Layer
 
@@ -74,6 +75,7 @@ already supports:
 - documents
 - document metadata in PostgreSQL plus object storage references
 - audit logs
+- technical system error logs
 
 ### Infrastructure
 
@@ -97,9 +99,11 @@ Local infrastructure is intentionally simple:
 - access-token invalidation tied to password versioning
 - `helmet` for HTTP hardening
 - audit logging for sensitive authentication and user-management events
+- persisted technical observability through `SystemErrorLog`
 - Zod as the standard input validation layer
 - controller-level mapping of stable business errors with generic fallback for internal failures
 - automated integration tests covering authentication, documents, and procurement workflows
+- explicit separation between functional audit (`AuditLog`) and technical observability (`SystemErrorLog`)
 
 ## Frontend Snapshot
 
@@ -167,6 +171,7 @@ Expected future capabilities include:
 
 - dashboard still has room for deeper drill-down and richer report navigation
 - audit logging is present but not yet enforced as a full cross-cutting concern across all modules
+- technical error logging is now persisted, but still needs broader UI exposure and more module coverage over time
 - no observability stack or background processing yet
 - CSV export is currently frontend-based and should later move to dedicated backend endpoints for high-volume institutional use
 

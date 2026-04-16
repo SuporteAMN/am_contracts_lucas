@@ -2,23 +2,21 @@
 
 > Documento vivo de convencoes gerais do backend. Para detalhes por camada, complemente a leitura com `repository-design-guidelines.md` e `service-design-guidelines.md`.
 
-AMContracts
+## Objetivo
 
-Este documento define as convenções arquiteturais e de implementação adotadas no backend do sistema **AMContracts**.
+Este documento define as convencoes arquiteturais e de implementacao adotadas no backend do `AMContracts`.
 
-O objetivo é garantir:
+Ele existe para garantir:
 
-- consistência entre módulos
+- consistencia entre modulos
 - previsibilidade de comportamento
-- facilidade de manutenção
-- escalabilidade do código
-- onboarding rápido de novos desenvolvedores
+- separacao clara de responsabilidades
+- facilidade de manutencao
+- onboarding mais rapido
 
----
+## Stack
 
-# 1. Stack Tecnológica
-
-Backend construído com:
+Backend construido com:
 
 - Node.js
 - Express
@@ -26,337 +24,214 @@ Backend construído com:
 - Prisma ORM
 - PostgreSQL
 
-Bibliotecas auxiliares:
+Bibliotecas auxiliares relevantes:
 
-- Zod (validação)
-- JWT (autenticação)
+- Zod para validacao
+- JWT para autenticacao
 
----
+## Arquitetura
 
-# 2. Arquitetura
-
-O sistema adota arquitetura **monolítica modular por domínio**, organizada em camadas.
+O backend segue uma arquitetura monolitica modular por dominio.
 
 Estrutura base:
-src
-├─ modules
-│ ├─ Auth
-│ ├─ User
-│ ├─ Contract
-│ ├─ Partner
-│ ├─ ContractParty
-│ └─ Product
-│
-├─ middlewares
-├─ utils
-├─ config
-└─ routes
 
-Cada módulo possui seus próprios arquivos de:
-controller
-service
-repository
-schemas
-routes
+- `src/modules`
+- `src/middlewares`
+- `src/utils`
+- `src/config`
+- `src/routes`
 
----
+Cada modulo deve manter, quando fizer sentido:
 
-# 3. Separação de Responsabilidades
+- `controller`
+- `service`
+- `repository`
+- `schemas`
+- `routes`
 
-## Controller
+Fluxo padrao:
 
-Responsável por:
+`Routes -> Controllers -> Services -> Repositories -> Prisma -> PostgreSQL`
 
-- receber requisição HTTP
-- validar entrada (Zod)
+## Separacao de responsabilidades
+
+### Controller
+
+Responsavel por:
+
+- receber requisicao HTTP
+- validar `params`, `query` e `body` com Zod
 - chamar services
-- converter erros em respostas HTTP
+- converter erro em resposta HTTP
 
-Controllers **não implementam regra de negócio**.
+Controllers nao implementam regra de negocio.
 
----
+### Service
 
-## Service
+Responsavel por:
 
-Responsável por:
+- implementar regras de dominio
+- validar invariantes
+- orquestrar repositories e integracoes
 
-- implementar regras de domínio
-- validar invariantes do sistema
-- orquestrar chamadas a repositories
+Services nao conhecem HTTP.
 
-Services **não conhecem HTTP**.
+### Repository
 
-Services devem lançar erros usando mensagens estáveis:
-throw new Error("Product not found")
-throw new Error("Contract not found")
-
----
-
-## Repository
-
-Responsável por:
+Responsavel por:
 
 - acesso ao banco
-- execução de queries Prisma
+- queries Prisma
 
-Repositories **não implementam regra de negócio**.
+Repository e a unica camada que conhece Prisma diretamente.
 
----
+## Validacao de entrada
 
-# 4. Validação de Entrada
+Validacao HTTP deve ser feita com Zod, no modulo correspondente.
 
-Validação deve ser feita exclusivamente com **Zod**.
+Padrao:
 
-Cada módulo possui seus próprios schemas:
-productSchemas.ts
-contractSchemas.ts
-userSchemas.ts
-
-Validação ocorre no controller:
-const data = createProductSchema.parse(req.body)
-
----
-
-# 5. Tratamento de Erros
-
-O sistema utiliza tratamento padronizado de erros baseado no utilitário:
-utils/handleServiceError.ts
-
-Responsabilidade do helper:
-
-- converter erros lançados pelo service em resposta HTTP
-- aplicar mapa de mensagens → status HTTP
-- padronizar estrutura da resposta
-
-Formato de retorno:
-{
-statusCode: number,
-body: {
-message: string
-}
-}
-
----
-
-# 6. Tratamento de ZodError
-
-Erros de validação devem ser tratados diretamente no controller.
-
-Formato padrão:
-return res.status(400).json({
-message: "Validation error",
-errors: formatZodError(error)
-})
-
-Validação de entrada **não passa pelo handleServiceError**.
-
----
-
-# 7. Mapeamento de Erros
-
-Cada controller deve possuir **um único mapa de erros**.
-
-O mapa deve ser declarado no topo do arquivo.
+- schemas em arquivo proprio, por exemplo `userSchemas.ts`
+- parse no controller
 
 Exemplo:
-const productErrorMap = {
-"Product not found": 404,
-"Product with this name already exists": 409
-}
 
-Motivos:
+```ts
+const data = createUserSchema.parse(req.body);
+```
 
-- evitar repetição
-- garantir consistência
-- facilitar manutenção
+Nao mover validacao HTTP para repository.
 
----
+## Tratamento de erros HTTP
 
-# 8. Uso do handleServiceError
+O backend usa `handleServiceError` para mapear erros conhecidos em respostas HTTP.
 
-Nos controllers, o tratamento padrão deve ser:
-const handled = handleServiceError(error, productErrorMap, 500)
+Padrao do controller:
 
-return res
-.status(handled.statusCode)
-.json(handled.body)
+1. tratar `ZodError` localmente com `400`
+2. chamar `handleServiceError(error, errorMap, 500)`
+3. usar fallback `500` para erro inesperado
 
----
+Cada controller deve manter um unico `errorMap`.
 
-# 9. Fallback de Erro
+## Mensagens de erro
 
-O fallback padrão deve ser:
-500
+Mensagens lancadas por services devem ser:
 
-Justificativa:
-
-- erros 400 devem representar erro de entrada do cliente
-- validação já é tratada por Zod
-- erro não mapeado indica falha inesperada
-
----
-
-# 10. Estrutura Padrão de Controller
-
-Todo controller deve seguir o seguinte padrão:
-try {
-
-// execução do service
-
-} catch (error) {
-
-if (error instanceof ZodError) {
-return res.status(400).json({
-message: "Validation error",
-errors: formatZodError(error)
-})
-}
-
-const handled = handleServiceError(error, moduleErrorMap, 500)
-
-return res
-.status(handled.statusCode)
-.json(handled.body)
-
-}
-
----
-
-# 11. Regras de Mensagens de Erro
-
-Mensagens lançadas pelos services devem ser:
-
-- estáveis
+- estaveis
 - curtas
-- previsíveis
+- previsiveis
 
-Exemplos corretos:
-User not found
-Product not found
-Contract not found
-Product with this name already exists
+Evitar mensagens dinamicas quando elas forem usadas como chave de mapeamento.
 
-Evitar mensagens dinâmicas:
-Product abc123 not found
-Could not update product because database rejected operation
+## AuditLog vs SystemErrorLog
 
-Motivo: o mapa de erros depende de correspondência exata de mensagem.
+O backend agora possui dois mecanismos diferentes de rastreabilidade:
 
----
+### `AuditLog`
 
-# 12. Consistência por Módulo
+Uso:
 
-Todos os métodos de um mesmo controller devem utilizar:
+- trilha funcional e negocial
+- create/update/delete/status change/login/upload
+- resposta a perguntas sobre quem fez determinada acao no produto
 
-- o mesmo errorMap
-- o mesmo fallback
-- o mesmo padrão de tratamento
+### `SystemErrorLog`
 
-Evitar misturar:
+Uso:
 
-- respostas manuais
-- tratamento parcial
-- formatos diferentes de erro
+- falhas tecnicas
+- erros inesperados
+- problemas de integracao
+- investigacao operacional e administrativa
 
----
+`SystemErrorLog` nao deve ser acoplado a `AuditLog`.
 
-# 13. Benefícios da Convenção
+## Convencao para log tecnico
 
-Esta padronização proporciona:
+O ponto central de captura e:
 
-- consistência arquitetural
-- previsibilidade das APIs
-- manutenção simplificada
-- base sólida para evolução futura
-- preparação para middleware global de erros
+- `api/src/utils/captureSystemError.ts`
 
----
+Regras:
 
-# 14. Evoluções Futuras Possíveis
+- receber `error: unknown`
+- normalizar mensagem, nome, codigo e stack
+- sanitizar detalhes antes da persistencia
+- nunca relancar erro se o proprio logger falhar
+- fazer fallback discreto em `console.error`
 
-Possíveis melhorias futuras:
+Integracoes prioritarias:
 
-- erro tipado de domínio (`DomainError`)
 - middleware global de erro
-- catálogo centralizado de erros
-- logging estruturado
-- observabilidade
+- integracoes externas
+- e-mail
+- storage/documentos
+- autenticacao
+- bootstrap critico
 
-Essas evoluções não alteram a convenção atual, apenas a estendem.
+Nao espalhar `try/catch` so para logar erro em todo lugar. O logger tecnico deve entrar em pontos de fronteira e em fluxos realmente criticos.
 
----
+## Sanitizacao
 
-# 15. Status
+Nunca persistir no logger tecnico:
 
-Esta convenção é **obrigatória para todos os módulos do backend**.
+- senhas
+- tokens
+- cookies
+- headers completos de autorizacao
+- segredos
+- payload bruto desnecessario
 
-Deve ser aplicada em:
+Campos sensiveis devem ser mascarados.
 
-- Auth
-- User
-- Partner
-- Contract
-- ContractParty
-- Product
-- ContractProduct
- 
----
+## Convencao de resposta
 
-# 16. Password Policy
+Controllers devem expor apenas mensagens adequadas ao cliente.
 
-Password management must be enforced at the backend layer.
+Detalhes tecnicos profundos como `stackTrace` e `detailsJson` devem ficar no `SystemErrorLog`, nao na resposta HTTP publica.
 
-Rules:
+## Password policy e autenticacao
 
-- new users must be created with a standard initial password
-- the initial password must be changed on first access
-- users must periodically change their password
-- the new password cannot be equal to the current password
-- the new password cannot be equal to the immediately previous password
-- every user may change their own password
-- `ADMIN` may change any user's password
-- `ADMIN` may delete users
+Regras atuais do backend:
 
-Password complexity:
+- novos usuarios nascem com senha temporaria
+- primeiro acesso exige troca de senha
+- senha expira periodicamente
+- nova senha nao pode repetir a atual
+- nova senha nao pode repetir a imediatamente anterior
+- `ADMIN` pode redefinir senha de qualquer usuario
 
-- minimum 8 characters
-- at least one uppercase letter
-- at least one number
-- at least one special character
+Quando a troca de senha for obrigatoria ou a senha estiver expirada, rotas de negocio devem responder:
 
-When password update is pending or expired, business routes must respond with:
-
+```json
 {
-message: "Password change required"
+  "message": "Password change required"
 }
+```
 
-Authentication routes required to support this flow:
+Rotas essenciais:
 
 - `POST /auth/login`
 - `POST /auth/refresh`
 - `POST /auth/logout`
 - `POST /auth/change-password`
 
----
+## Hardening
 
-# 17. Authentication Hardening
+O backend deve manter protecao basica para rotas publicas de autenticacao:
 
-The backend must apply baseline protection for public authentication routes.
+- rate limit em login
+- rate limit em refresh
+- rate limit em logout
+- rate limit em troca de senha
 
-Minimum requirements:
+Eventos sensiveis continuam gerando `AuditLog` quando aplicavel.
 
-- rate limit `POST /auth/login`
-- rate limit `POST /auth/refresh`
-- rate limit `POST /auth/logout`
-- rate limit `POST /auth/change-password`
+## Evolucoes futuras naturais
 
-Sensitive events should generate audit logs when applicable:
-
-- successful login
-- session refresh
-- logout
-- user creation
-- user update
-- password change
-- admin password reset
-- user deletion
+- middleware global de erro mais rico
+- catalogo tipado de erros
+- dashboard administrativa para `SystemErrorLog`
+- deduplicacao por fingerprint
+- exportacoes backend-driven para consultas institucionais

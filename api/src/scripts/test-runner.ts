@@ -21,6 +21,8 @@ const env: NodeJS.ProcessEnv = {
   ...process.env,
   NODE_ENV: "test",
   APP_ENV_FILE: ".env.test",
+  FRONTEND_BASE_URL: process.env.FRONTEND_BASE_URL ?? "http://localhost:5173",
+  MAIL_FROM: process.env.MAIL_FROM ?? "no-reply@amcontracts.test",
 };
 
 function executable(baseName: string) {

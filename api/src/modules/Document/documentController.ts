@@ -2,6 +2,8 @@ import { Request, Response } from "express";
 import { ZodError } from "zod";
 import { formatZodError } from "../../utils/formatZodError.js";
 import { handleServiceError } from "../../utils/handleServiceError.js";
+import { ServiceError } from "../../utils/serviceError.js";
+import { captureSystemError } from "../../utils/captureSystemError.js";
 import { documentService } from "./documentService.js";
 import {
   contractAmendmentDocumentByIdParamsSchema,
@@ -13,6 +15,11 @@ import {
   uploadDocumentFormSchema,
 } from "./documentSchemas.js";
 import { sanitizeDownloadFileName } from "./documentUpload.js";
+import {
+  ErrorSeverity,
+  SystemLayer,
+  SystemModule,
+} from "../SystemErrorLog/systemErrorLogService.js";
 
 const documentErrorMap = {
   "Contract not found": 404,
@@ -28,6 +35,7 @@ const documentErrorMap = {
   "Unsupported document mime type": 400,
   "Document exceeds maximum allowed size": 400,
   "Invalid PDF file": 400,
+  "Document storage integration failed.": 502,
 };
 
 function getActorUserId(req: Request) {
@@ -44,7 +52,7 @@ function parseReplacePayload(req: Request) {
   return replaceDocumentSchema.parse(formData);
 }
 
-function handleDocumentError(error: unknown, res: Response) {
+function handleDocumentError(error: unknown, req: Request, res: Response) {
   if (error instanceof ZodError) {
     return res.status(400).json({
       message: "Validation error",
@@ -54,7 +62,17 @@ function handleDocumentError(error: unknown, res: Response) {
 
   const handled = handleServiceError(error, documentErrorMap, 500);
 
-  if (handled.statusCode >= 500) {
+  if (handled.statusCode >= 500 && !(error instanceof ServiceError)) {
+    void captureSystemError(error, {
+      module: SystemModule.DOCUMENT,
+      layer: SystemLayer.CONTROLLER,
+      severity: ErrorSeverity.HIGH,
+      request: req,
+      details: {
+        action: "document_request_failed",
+      },
+      serviceName: "documentController",
+    });
     console.error("Document controller error", error);
   }
 
@@ -75,7 +93,7 @@ export const documentController = {
 
       return res.status(201).json(document);
     } catch (error) {
-      return handleDocumentError(error, res);
+      return handleDocumentError(error, req, res);
     }
   },
 
@@ -93,7 +111,7 @@ export const documentController = {
 
       return res.status(201).json(document);
     } catch (error) {
-      return handleDocumentError(error, res);
+      return handleDocumentError(error, req, res);
     }
   },
 
@@ -103,7 +121,7 @@ export const documentController = {
       const documents = await documentService.listByContractId(id);
       return res.status(200).json(documents);
     } catch (error) {
-      return handleDocumentError(error, res);
+      return handleDocumentError(error, req, res);
     }
   },
 
@@ -113,7 +131,7 @@ export const documentController = {
       const documents = await documentService.listByAmendmentId(id, amendmentId);
       return res.status(200).json(documents);
     } catch (error) {
-      return handleDocumentError(error, res);
+      return handleDocumentError(error, req, res);
     }
   },
 
@@ -123,7 +141,7 @@ export const documentController = {
       const document = await documentService.findById(id, documentId);
       return res.status(200).json(document);
     } catch (error) {
-      return handleDocumentError(error, res);
+      return handleDocumentError(error, req, res);
     }
   },
 
@@ -133,7 +151,7 @@ export const documentController = {
       const document = await documentService.findById(id, documentId, amendmentId);
       return res.status(200).json(document);
     } catch (error) {
-      return handleDocumentError(error, res);
+      return handleDocumentError(error, req, res);
     }
   },
 
@@ -162,7 +180,7 @@ export const documentController = {
 
       payload.stream.pipe(res);
     } catch (error) {
-      return handleDocumentError(error, res);
+      return handleDocumentError(error, req, res);
     }
   },
 
@@ -191,7 +209,7 @@ export const documentController = {
 
       payload.stream.pipe(res);
     } catch (error) {
-      return handleDocumentError(error, res);
+      return handleDocumentError(error, req, res);
     }
   },
 
@@ -201,7 +219,7 @@ export const documentController = {
       const document = await documentService.archive(id, documentId, getActorUserId(req));
       return res.status(200).json(document);
     } catch (error) {
-      return handleDocumentError(error, res);
+      return handleDocumentError(error, req, res);
     }
   },
 
@@ -216,7 +234,7 @@ export const documentController = {
       );
       return res.status(200).json(document);
     } catch (error) {
-      return handleDocumentError(error, res);
+      return handleDocumentError(error, req, res);
     }
   },
 
@@ -226,7 +244,7 @@ export const documentController = {
       const document = await documentService.softDelete(id, documentId, getActorUserId(req));
       return res.status(200).json(document);
     } catch (error) {
-      return handleDocumentError(error, res);
+      return handleDocumentError(error, req, res);
     }
   },
 
@@ -241,7 +259,7 @@ export const documentController = {
       );
       return res.status(200).json(document);
     } catch (error) {
-      return handleDocumentError(error, res);
+      return handleDocumentError(error, req, res);
     }
   },
 
@@ -258,7 +276,7 @@ export const documentController = {
       );
       return res.status(201).json(document);
     } catch (error) {
-      return handleDocumentError(error, res);
+      return handleDocumentError(error, req, res);
     }
   },
 
@@ -276,7 +294,7 @@ export const documentController = {
       );
       return res.status(201).json(document);
     } catch (error) {
-      return handleDocumentError(error, res);
+      return handleDocumentError(error, req, res);
     }
   },
 };

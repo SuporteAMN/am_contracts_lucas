@@ -10,11 +10,17 @@ import {
 import { formatZodError } from "../../utils/formatZodError.js";
 import { handleServiceError } from "../../utils/handleServiceError.js";
 import { isPasswordExpired } from "../../utils/passwordPolicy.js";
+import { captureSystemError } from "../../utils/captureSystemError.js";
 import {
   clearRefreshTokenCookie,
   readRefreshTokenFromRequest,
   setRefreshTokenCookie,
 } from "../../utils/authCookie.js";
+import {
+  ErrorSeverity,
+  SystemLayer,
+  SystemModule,
+} from "../SystemErrorLog/systemErrorLogService.js";
 
 const authErrorMap = {
   "Credenciais invalidas.": 401,
@@ -50,6 +56,38 @@ const authErrorMap = {
   "Configuração de e-mail incompleta.": 503,
 };
 
+function handleAuthControllerError(
+  error: unknown,
+  req: Request,
+  res: Response,
+  action: string,
+) {
+  if (error instanceof ZodError) {
+    return res.status(400).json({
+      message: "Erro de validacao",
+      errors: formatZodError(error),
+    });
+  }
+
+  const { statusCode, body } = handleServiceError(error, authErrorMap, 500);
+
+  if (statusCode >= 500) {
+    void captureSystemError(error, {
+      module: SystemModule.AUTH,
+      layer: SystemLayer.CONTROLLER,
+      severity:
+        statusCode >= 503 ? ErrorSeverity.HIGH : ErrorSeverity.MEDIUM,
+      request: req,
+      details: {
+        action,
+      },
+      serviceName: `authController.${action}`,
+    });
+  }
+
+  return res.status(statusCode).json(body);
+}
+
 export const authController = {
   async login(req: Request, res: Response) {
     try {
@@ -65,16 +103,7 @@ export const authController = {
         passwordExpired: result.passwordExpired,
       });
     } catch (error) {
-      if (error instanceof ZodError) {
-        return res.status(400).json({
-          message: "Erro de validacao",
-          errors: formatZodError(error),
-        });
-      }
-
-      const { statusCode, body } = handleServiceError(error, authErrorMap, 500);
-
-      return res.status(statusCode).json(body);
+      return handleAuthControllerError(error, req, res, "login");
     }
   },
 
@@ -117,15 +146,7 @@ export const authController = {
         passwordExpired: session.passwordExpired,
       });
     } catch (error) {
-      if (error instanceof ZodError) {
-        return res.status(400).json({
-          message: "Erro de validacao",
-          errors: formatZodError(error),
-        });
-      }
-
-      const { statusCode, body } = handleServiceError(error, authErrorMap, 500);
-      return res.status(statusCode).json(body);
+      return handleAuthControllerError(error, req, res, "refresh");
     }
   },
 
@@ -148,15 +169,7 @@ export const authController = {
 
       return res.status(200).json(result);
     } catch (error) {
-      if (error instanceof ZodError) {
-        return res.status(400).json({
-          message: "Erro de validacao",
-          errors: formatZodError(error),
-        });
-      }
-
-      const { statusCode, body } = handleServiceError(error, authErrorMap, 500);
-      return res.status(statusCode).json(body);
+      return handleAuthControllerError(error, req, res, "logout");
     }
   },
 
@@ -179,15 +192,7 @@ export const authController = {
         passwordExpired: session.passwordExpired,
       });
     } catch (error) {
-      if (error instanceof ZodError) {
-        return res.status(400).json({
-          message: "Erro de validacao",
-          errors: formatZodError(error),
-        });
-      }
-
-      const { statusCode, body } = handleServiceError(error, authErrorMap, 500);
-      return res.status(statusCode).json(body);
+      return handleAuthControllerError(error, req, res, "changePassword");
     }
   },
 
@@ -198,15 +203,12 @@ export const authController = {
 
       return res.status(200).json(result);
     } catch (error) {
-      if (error instanceof ZodError) {
-        return res.status(400).json({
-          message: "Erro de validacao",
-          errors: formatZodError(error),
-        });
-      }
-
-      const { statusCode, body } = handleServiceError(error, authErrorMap, 500);
-      return res.status(statusCode).json(body);
+      return handleAuthControllerError(
+        error,
+        req,
+        res,
+        "requestPasswordReset",
+      );
     }
   },
 
@@ -217,15 +219,7 @@ export const authController = {
 
       return res.status(200).json(result);
     } catch (error) {
-      if (error instanceof ZodError) {
-        return res.status(400).json({
-          message: "Erro de validacao",
-          errors: formatZodError(error),
-        });
-      }
-
-      const { statusCode, body } = handleServiceError(error, authErrorMap, 500);
-      return res.status(statusCode).json(body);
+      return handleAuthControllerError(error, req, res, "resetPassword");
     }
   },
 };

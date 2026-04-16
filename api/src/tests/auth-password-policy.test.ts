@@ -265,7 +265,7 @@ test("auth and password policy flow", async (t) => {
     .send({});
 
   assert.equal(oldRefreshAfterResetResponse.status, 401);
-  assert.equal(oldRefreshAfterResetResponse.body.message, "Refresh token invalido.");
+  assert.equal(oldRefreshAfterResetResponse.body.message, "Refresh token inválido.");
 
   const adminSelfDeleteResponse = await request(app)
     .delete(`/users/${admin.id}`)
@@ -274,7 +274,7 @@ test("auth and password policy flow", async (t) => {
   assert.equal(adminSelfDeleteResponse.status, 409);
   assert.equal(
     adminSelfDeleteResponse.body.message,
-    "Voce nao pode desativar o proprio usuario.",
+    "Você não pode desativar o próprio usuário.",
   );
 
   const lastAdminDemotionResponse = await request(app)

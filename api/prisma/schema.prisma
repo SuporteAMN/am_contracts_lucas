@@ -183,6 +183,47 @@ enum AuditEntityType {
   DOCUMENT
 }
 
+enum SystemModule {
+  AUTH
+  USER
+  PARTNER
+  PRODUCT
+  PROCUREMENT_PROCESS
+  CONTRACT
+  CONTRACT_PARTY
+  CONTRACT_PRODUCT
+  CONTRACT_AMENDMENT
+  DOCUMENT
+  AUDIT
+  EMAIL
+  REPORT
+  SYSTEM
+}
+
+enum SystemLayer {
+  ROUTE
+  CONTROLLER
+  SERVICE
+  REPOSITORY
+  MIDDLEWARE
+  INTEGRATION
+  INFRASTRUCTURE
+}
+
+enum ErrorSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum ErrorStatus {
+  OPEN
+  ACKNOWLEDGED
+  RESOLVED
+  IGNORED
+}
+
 model User {
   id           String   @id @default(cuid())
   name         String
@@ -198,6 +239,8 @@ model User {
 
   uploadedDocuments Document[]
   auditLogs         AuditLog[]
+  systemErrorLogs   SystemErrorLog[] @relation("SystemErrorLogActor")
+  resolvedSystemErrorLogs SystemErrorLog[] @relation("SystemErrorLogResolver")
   refreshTokens     RefreshToken[]
   passwordResetTokens PasswordResetToken[]
 
@@ -489,4 +532,45 @@ model AuditLog {
   @@index([userId])
   @@index([timestamp])
   @@map("audit_logs")
+}
+
+model SystemErrorLog {
+  id               String         @id @default(cuid())
+  module           SystemModule
+  layer            SystemLayer
+  severity         ErrorSeverity
+  status           ErrorStatus    @default(OPEN)
+  message          String
+  errorCode        String?
+  errorName        String?
+  stackTrace       String?
+  detailsJson      Json?
+  environment      String?
+  route            String?
+  httpMethod       String?
+  requestId        String?
+  serviceName      String?
+  hostName         String?
+  userId           String?
+  referenceType    String?
+  referenceId      String?
+  fingerprint      String?
+  resolvedAt       DateTime?
+  resolvedByUserId String?
+  resolutionNotes  String?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  user           User? @relation("SystemErrorLogActor", fields: [userId], references: [id], onDelete: SetNull)
+  resolvedByUser User? @relation("SystemErrorLogResolver", fields: [resolvedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([module])
+  @@index([layer])
+  @@index([severity])
+  @@index([status])
+  @@index([createdAt])
+  @@index([userId])
+  @@index([referenceType, referenceId])
+  @@index([fingerprint])
+  @@map("system_error_logs")
 }

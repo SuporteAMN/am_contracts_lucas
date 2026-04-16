@@ -9,12 +9,19 @@ import {
 } from "@aws-sdk/client-s3";
 import { Readable } from "node:stream";
 import { documentStorageConfig } from "../config/documentStorage.js";
+import { ServiceError } from "../utils/serviceError.js";
+import { captureSystemError } from "../utils/captureSystemError.js";
 import type {
   StorageObjectStream,
   StorageProvider,
   StorageUploadInput,
   StorageUploadResult,
 } from "./storageProvider.js";
+import {
+  ErrorSeverity,
+  SystemLayer,
+  SystemModule,
+} from "../modules/SystemErrorLog/systemErrorLogService.js";
 
 function createClient() {
   const config = documentStorageConfig.minio;
@@ -61,7 +68,27 @@ class MinioStorageProvider implements StorageProvider {
     try {
       await this.client.send(new HeadBucketCommand({ Bucket: bucketName }));
     } catch {
-      await this.client.send(new CreateBucketCommand({ Bucket: bucketName }));
+      try {
+        await this.client.send(new CreateBucketCommand({ Bucket: bucketName }));
+      } catch (error) {
+        await captureSystemError(error, {
+          module: SystemModule.DOCUMENT,
+          layer: SystemLayer.INTEGRATION,
+          severity: ErrorSeverity.CRITICAL,
+          details: {
+            operation: "ensureBucket",
+            bucketName,
+          },
+          serviceName: "minioStorageProvider.ensureBucket",
+          referenceType: "STORAGE_BUCKET",
+          referenceId: bucketName,
+        });
+
+        throw new ServiceError("Document storage integration failed.", {
+          statusCode: 502,
+          code: "DOCUMENT_STORAGE_INTEGRATION_FAILED",
+        });
+      }
     }
 
     this.ensuredBuckets.add(bucketName);
@@ -70,15 +97,38 @@ class MinioStorageProvider implements StorageProvider {
   async upload(input: StorageUploadInput): Promise<StorageUploadResult> {
     await this.ensureBucket(input.bucketName);
 
-    await this.client.send(
-      new PutObjectCommand({
-        Bucket: input.bucketName,
-        Key: input.key,
-        Body: input.body,
-        ContentType: input.contentType,
-        ChecksumSHA256: input.checksum,
-      }),
-    );
+    try {
+      await this.client.send(
+        new PutObjectCommand({
+          Bucket: input.bucketName,
+          Key: input.key,
+          Body: input.body,
+          ContentType: input.contentType,
+          ChecksumSHA256: input.checksum,
+        }),
+      );
+    } catch (error) {
+      await captureSystemError(error, {
+        module: SystemModule.DOCUMENT,
+        layer: SystemLayer.INTEGRATION,
+        severity: ErrorSeverity.HIGH,
+        details: {
+          operation: "upload",
+          bucketName: input.bucketName,
+          key: input.key,
+          contentType: input.contentType,
+          size: input.body.byteLength,
+        },
+        serviceName: "minioStorageProvider.upload",
+        referenceType: "STORAGE_OBJECT",
+        referenceId: input.key,
+      });
+
+      throw new ServiceError("Document storage integration failed.", {
+        statusCode: 502,
+        code: "DOCUMENT_STORAGE_INTEGRATION_FAILED",
+      });
+    }
 
     const result: StorageUploadResult = {
       bucketName: input.bucketName,
@@ -94,12 +144,33 @@ class MinioStorageProvider implements StorageProvider {
   }
 
   async delete(bucketName: string, key: string) {
-    await this.client.send(
-      new DeleteObjectCommand({
-        Bucket: bucketName,
-        Key: key,
-      }),
-    );
+    try {
+      await this.client.send(
+        new DeleteObjectCommand({
+          Bucket: bucketName,
+          Key: key,
+        }),
+      );
+    } catch (error) {
+      await captureSystemError(error, {
+        module: SystemModule.DOCUMENT,
+        layer: SystemLayer.INTEGRATION,
+        severity: ErrorSeverity.MEDIUM,
+        details: {
+          operation: "delete",
+          bucketName,
+          key,
+        },
+        serviceName: "minioStorageProvider.delete",
+        referenceType: "STORAGE_OBJECT",
+        referenceId: key,
+      });
+
+      throw new ServiceError("Document storage integration failed.", {
+        statusCode: 502,
+        code: "DOCUMENT_STORAGE_INTEGRATION_FAILED",
+      });
+    }
   }
 
   async fileExists(bucketName: string, key: string) {
@@ -117,12 +188,35 @@ class MinioStorageProvider implements StorageProvider {
   }
 
   async getObjectStream(bucketName: string, key: string): Promise<StorageObjectStream> {
-    const response = await this.client.send(
-      new GetObjectCommand({
-        Bucket: bucketName,
-        Key: key,
-      }),
-    );
+    let response;
+
+    try {
+      response = await this.client.send(
+        new GetObjectCommand({
+          Bucket: bucketName,
+          Key: key,
+        }),
+      );
+    } catch (error) {
+      await captureSystemError(error, {
+        module: SystemModule.DOCUMENT,
+        layer: SystemLayer.INTEGRATION,
+        severity: ErrorSeverity.HIGH,
+        details: {
+          operation: "getObjectStream",
+          bucketName,
+          key,
+        },
+        serviceName: "minioStorageProvider.getObjectStream",
+        referenceType: "STORAGE_OBJECT",
+        referenceId: key,
+      });
+
+      throw new ServiceError("Document storage integration failed.", {
+        statusCode: 502,
+        code: "DOCUMENT_STORAGE_INTEGRATION_FAILED",
+      });
+    }
 
     const result: StorageObjectStream = {
       stream: toReadableStream(response.Body),

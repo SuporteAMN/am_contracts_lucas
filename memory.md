@@ -28,6 +28,7 @@ Documento vivo para preservar contexto operacional do projeto entre maquinas, se
   - envio de credenciais iniciais
   - reemissao de acesso inicial
   - fallback manual seguro quando o e-mail nao estiver disponivel para fluxos administrativos
+- o backend agora possui observabilidade tecnica persistida em banco via `SystemErrorLog`, separada de `AuditLog`
 - `mailService` trabalha com quatro estados operacionais:
   - `test`
   - `smtp`
@@ -49,6 +50,7 @@ Documento vivo para preservar contexto operacional do projeto entre maquinas, se
 ## Proximos focos provaveis
 
 - validar SMTP real com credenciais do ambiente
+- expandir e amadurecer o uso de `SystemErrorLog` conforme a revisao funcional apontar novos pontos criticos
 - executar revisao funcional completa do sistema
 - revisar dependencias e vulnerabilidades abertas do GitHub
 

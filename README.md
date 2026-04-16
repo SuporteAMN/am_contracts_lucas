@@ -8,6 +8,7 @@ Sistema interno de gestao contratual com backend em Node.js/Express/TypeScript, 
 - Frontend: Vue 3, Vite, Pinia, Vue Router
 - Storage: MinIO (S3 compativel)
 - Infra local: Docker Compose
+- Observabilidade tecnica: `SystemErrorLog` persistido em PostgreSQL
 
 ## Estrutura
 
@@ -302,9 +303,35 @@ Bucket esperado:
 - `docs/getting-started/mail-server-config.md`
 - `docs/getting-started/containerized-installation-step-by-step.md`
 - `docs/architecture/system-architecture.md`
+- `docs/architecture/technical-observability.md`
 - `docs/architecture/document-storage-architecture.md`
 - `docs/domain/contract-domain-model.md`
 - `SETUP-NOVA-MAQUINA.md`
+
+## Observabilidade tecnica
+
+O backend agora possui um subsistema proprio de registro de falhas tecnicas:
+
+- model Prisma: `SystemErrorLog`
+- helper central: `api/src/utils/captureSystemError.ts`
+- API administrativa: `GET /system-error-logs`, `GET /system-error-logs/:id`, `PATCH /system-error-logs/:id/status`
+
+Esse recurso e separado de `AuditLog`:
+
+- `AuditLog` continua como trilha funcional e negocial
+- `SystemErrorLog` cobre falhas tecnicas, erros operacionais e integracoes
+
+Integracoes iniciais ja ativas:
+
+- middleware global de erro HTTP
+- autenticacao
+- envio de e-mail
+- storage/documentos
+- bootstrap critico do backend
+
+Detalhamento arquitetural:
+
+- `docs/architecture/technical-observability.md`
 
 ## Observacoes
 

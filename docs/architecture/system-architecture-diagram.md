@@ -36,6 +36,7 @@ flowchart LR
             AmendmentAdjust["AmendmentAdjust"]
             ContractEvent["ContractEvent"]
             Document["Document"]
+            SystemErrorLog["SystemErrorLog"]
         end
 
         subgraph Layers["Internal Layers"]
@@ -45,6 +46,8 @@ flowchart LR
             Repositories["Repositories"]
             Prisma["Prisma Client"]
         end
+
+        Helpers["captureSystemError helper"]
     end
 
     DB["PostgreSQL"]
@@ -86,6 +89,9 @@ flowchart LR
     API --> AmendmentAdjust
     API --> ContractEvent
     API --> Document
+    API --> SystemErrorLog
+    API --> Helpers
+    Helpers --> Services
 
     API --> Storage
     API -. future integration .-> Legacy

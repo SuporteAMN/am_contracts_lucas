@@ -1,5 +1,11 @@
 import nodemailer from "nodemailer";
 import { ServiceError } from "./serviceError.js";
+import { captureSystemError } from "./captureSystemError.js";
+import {
+  ErrorSeverity,
+  SystemLayer,
+  SystemModule,
+} from "../modules/SystemErrorLog/systemErrorLogService.js";
 
 type MailMessage = {
   to: string;
@@ -198,6 +204,20 @@ async function sendMail(message: MailMessage) {
       html: message.html,
     });
   } catch (error) {
+    await captureSystemError(error, {
+      module: SystemModule.EMAIL,
+      layer: SystemLayer.INTEGRATION,
+      severity: ErrorSeverity.HIGH,
+      details: {
+        operation: "sendMail",
+        subject: message.subject,
+        recipientDomain: message.to.split("@")[1] ?? undefined,
+      },
+      serviceName: "mailService.sendMail",
+      referenceType: "EMAIL_DELIVERY",
+      referenceId: message.to,
+    });
+
     throw new ServiceError("Falha ao enviar e-mail.", {
       statusCode: 502,
       code: "MAIL_DELIVERY_FAILED",
