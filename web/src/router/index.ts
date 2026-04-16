@@ -12,6 +12,7 @@ import ContractsView from "../views/ContractsView.vue";
 import ContractDetailView from "../views/ContractDetailView.vue";
 import UsersView from "../views/UsersView.vue";
 import AuditLogsView from "../views/AuditLogsView.vue";
+import SystemErrorLogsView from "../views/SystemErrorLogsView.vue";
 import { canAccessAdminArea } from "../utils/permissions";
 
 const router = createRouter({
@@ -58,6 +59,12 @@ const router = createRouter({
       name: "audit-logs",
       component: AuditLogsView,
       meta: { requiresAuth: true, adminOnly: true, title: "Auditoria" },
+    },
+    {
+      path: "/system-error-logs",
+      name: "system-error-logs",
+      component: SystemErrorLogsView,
+      meta: { requiresAuth: true, adminOnly: true, title: "Falhas técnicas" },
     },
     {
       path: "/partners",
