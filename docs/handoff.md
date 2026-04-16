@@ -2,13 +2,17 @@
 
 ## Resumo
 
-- objetivo atual: concluir a feature transversal de log tecnico `SystemErrorLog` e deixar o projeto com observabilidade tecnica persistida, testes verdes e documentacao alinhada
-- status geral: backend implementado, integrado, compilando e com suite de testes passando
+- objetivo da rodada: fechar a frente de observabilidade tecnica do AMContracts e encerrar a sessao com backlog, documentacao e UX alinhados
+- status geral: concluido
 - branch em uso: `main`
+- release candidata publicada durante a sessao: `v0.6.0-rc1`
 
-## O que foi feito
+## O que foi concluido
 
-- criado o model Prisma `SystemErrorLog` com enums, indices e relacoes com `User`
+### Observabilidade tecnica
+
+- implementado o subsistema transversal `SystemErrorLog` no backend
+- criado o model Prisma com enums, indices e relacoes com `User`
 - adicionada migration:
   - `api/prisma/migrations/20260415110000_add_system_error_logs/migration.sql`
 - criado o modulo:
@@ -32,9 +36,60 @@
   - `GET /system-error-logs`
   - `GET /system-error-logs/:id`
   - `PATCH /system-error-logs/:id/status`
-- testes adicionados:
-  - `api/src/tests/system-error-log.test.ts`
-- suite de testes antiga foi ajustada para o comportamento atual do `mailService` e das mensagens autenticadas
+
+### Frontend administrativo
+
+- entregue a tela administrativa do modulo no frontend:
+  - `web/src/views/SystemErrorLogsView.vue`
+- rota administrativa adicionada:
+  - `web/src/router/index.ts`
+- entrada no menu lateral adicionada:
+  - `web/src/components/AppShell.vue`
+- modulo renomeado na UX para **Log Tecnico**
+- tela permite:
+  - filtros
+  - listagem paginada
+  - painel de detalhe
+  - copia de `stackTrace`
+  - atualizacao de status
+  - exportacao CSV
+
+### Refinos de UX
+
+- padronizado o rodape de overlays e modais com:
+  - acao principal primeiro
+  - botoes auxiliares depois
+  - fechamento por ultimo quando fizer sentido
+- ajustado o detalhe do contrato para overlays compactos com controle de abrir/fechar no rodape
+- removidas redundancias como `Cancelar edicao` + `Fechar painel` ao mesmo tempo
+- removido `Limpar` no modo de edicao de usuario
+
+### Infra e e-mail
+
+- externalizadas as credenciais do MinIO para o `.env.docker`
+- validado o fluxo de upload/documentos apos o ajuste do MinIO
+- documentado o cenario de SMTP com interceptacao TLS local por antivirus/proxy/CA
+- o projeto agora suporta `NODE_EXTRA_CA_CERTS` no container da API para contorno de teste em hosts que interceptam TLS
+
+## Nome do modulo
+
+- nome tecnico do recurso no backend continua `SystemErrorLog`
+- nome visivel na interface e na navegacao agora e **Log Tecnico**
+- a mudanca foi feita para evitar o tom excessivamente negativo de `Falhas tecnicas` e deixar o modulo mais aderente a futuras evolucoes de escopo
+
+## Release e commits relevantes
+
+- tag publicada: `v0.6.0-rc1`
+- commits principais desta rodada:
+  - `a62878d` - `Add technical system error logging`
+  - `15d4f1e` - `Add system error log admin UI`
+  - `b5a2d21` - `Standardize overlay footer actions`
+  - `aad041e` - `Rename technical log module and update docs`
+
+Observacao:
+
+- a tag `v0.6.0-rc1` foi publicada antes do rename final para **Log Tecnico**
+- o ajuste de naming ficou registrado depois no ramo principal
 
 ## Documentacao atualizada
 
@@ -44,38 +99,40 @@
 - `docs/architecture/technical-observability.md`
 - `docs/engineering/backend-conventions.md`
 - `docs/decisions.md`
+- `docs/getting-started/configuration-guide.md`
+- `docs/getting-started/mail-server-config.md`
 - `memory.md`
 - `docs/handoff.md`
+
+## Notion atualizado
+
+- backlog:
+  - item `Implementar subsistema transversal de log de erros tecnicos` marcado como `Concluido`
+- sprint atual:
+  - pagina reescrita para refletir a sprint de observabilidade tecnica e refinamento operacional
 
 ## Validacao executada
 
 - `cd api; npm exec prisma generate`
 - `cd api; npm run build`
 - `cd api; $env:MINIO_ACCESS_KEY='minioadmin'; $env:MINIO_SECRET_KEY='minioadmin'; npm test`
+- `cd web; npm run build`
 
 Resultado:
 
-- build do backend aprovado
-- suite completa aprovada: `18/18`
+- backend compilando
+- suite de testes aprovada
+- frontend compilando
 
 ## Pontos de atencao
 
-- para rodar a suite localmente neste host, foi necessario subir um PostgreSQL efemero em `localhost:5432`, porque o Compose principal usa `5433`
-- o Postgres de testes foi levantado com:
-  - `docker run -d --name amcontracts-test-postgres -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres -p 5432:5432 postgres:16`
-- isso nao alterou a configuracao do projeto; foi apenas apoio operacional para a suite local
-
-## Decisoes tomadas
-
-- `SystemErrorLog` ficou explicitamente separado de `AuditLog`
-- a entrega e backend-first; nao foi criada UI nesta etapa
-- `stackTrace` e `detailsJson` ficam reservados ao endpoint de detalhe, deixando a listagem mais leve
-- `referenceType` ficou como string normalizada para permitir evolucao incremental
-- `fingerprint` foi introduzido para preparar deduplicacao futura, sem agregacao automatica nesta fase
-- o helper de log tecnico nunca pode quebrar a aplicacao se o proprio registro falhar
+- em hosts Windows com inspecao TLS local, o envio SMTP em Docker pode falhar com erro de cadeia de certificados
+- se o envio so funcionar com o antivirus desabilitado, o problema mais provavel e a interceptacao TLS no host da API
+- esse cenario deve ser tratado conforme a infraestrutura local, normalmente com CA adicional confiada via `NODE_EXTRA_CA_CERTS` ou com execucao em ambiente sem essa interceptacao
+- isso nao deve ser interpretado como defeito funcional do AMContracts por si so
 
 ## Proximo passo recomendado
 
-- revisar se a funcionalidade merece uma tela administrativa no frontend
-- ampliar gradualmente a cobertura do `captureSystemError` conforme novos pontos criticos forem aparecendo
-- seguir para a proxima frente do backlog apos commit e push desta entrega
+1. retomar a revisao funcional guiada do sistema
+2. revisar vulnerabilidades e dependencias apontadas pelo GitHub
+3. decidir a proxima sprint estrutural com base no backlog consolidado no Notion
