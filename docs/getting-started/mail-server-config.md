@@ -213,6 +213,12 @@ Quando isso acontece, o erro tipico e algo como:
 
 Isso nao significa, necessariamente, que a configuracao SMTP do sistema esteja errada. Muitas vezes e um problema de confianca da CA local dentro do container.
 
+Interpretacao recomendada:
+
+- trate esse cenario como uma caracteristica da infraestrutura local onde a API esta rodando
+- nao trate isso como bug funcional do AMContracts por si so
+- a necessidade de CA adicional depende do host/rede local, nao do usuario final que acessa o frontend
+
 ### Solucao de teste recomendada
 
 O projeto suporta adicionar uma CA local extra ao container da API sem desabilitar a verificacao TLS.
@@ -246,6 +252,8 @@ docker compose up --build -d api
 - nao desabilite TLS globalmente para contornar o problema
 - esse certificado e especifico do ambiente onde a API esta rodando, nao do usuario final que abre o frontend
 - em uma VM Ubuntu limpa ou em hospedagem de nuvem sem inspecao TLS local, esse passo normalmente nao sera necessario
+- se o envio voltar a funcionar ao desabilitar temporariamente o antivirus do host, isso reforca o diagnostico de interceptacao TLS/CA local
+- em ambientes institucionais, o contorno deve ser alinhado com a infra local: confiar a CA correta, ajustar proxy/inspecao ou rodar a API em host sem essa interceptacao
 
 ## Se nao funcionar
 

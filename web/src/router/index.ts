@@ -64,7 +64,7 @@ const router = createRouter({
       path: "/system-error-logs",
       name: "system-error-logs",
       component: SystemErrorLogsView,
-      meta: { requiresAuth: true, adminOnly: true, title: "Falhas técnicas" },
+      meta: { requiresAuth: true, adminOnly: true, title: "Log Técnico" },
     },
     {
       path: "/partners",

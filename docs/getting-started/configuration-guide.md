@@ -229,6 +229,7 @@ Regras adicionais:
 
 - o fallback manual de credenciais iniciais e exibido apenas para o administrador autenticado
 - a recuperacao publica de senha nao deve expor `resetUrl` quando SMTP nao estiver configurado
+- em hosts com interceptacao TLS por antivirus, proxy ou inspecao HTTPS local, o envio SMTP em Docker pode depender de `NODE_EXTRA_CA_CERTS`; isso deve ser tratado conforme a infraestrutura local do host da API
 
 ### CORS e frontend em rede
 
@@ -385,3 +386,16 @@ Verifique:
 - se `MINIO_ENDPOINT` corresponde ao modo de execucao
 - se `MINIO_ACCESS_KEY` e `MINIO_SECRET_KEY` batem com o MinIO ativo
 - se o bucket esperado e o mesmo definido em `MINIO_BUCKET`
+
+### O SMTP so funciona com o antivirus desabilitado
+
+Verifique:
+
+- se ha inspecao TLS/HTTPS local no host onde a API esta rodando
+- se o container da API precisa confiar em uma CA local adicional via `NODE_EXTRA_CA_CERTS`
+- se o certificado exportado corresponde ao emissor real da interceptacao
+- se o problema desaparece em uma VM Ubuntu limpa ou ambiente sem inspecao TLS
+
+Interpretacao:
+
+- esse cenario costuma ser um problema de infraestrutura local, nao de regra de negocio do sistema

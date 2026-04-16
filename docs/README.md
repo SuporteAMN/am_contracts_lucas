@@ -19,7 +19,7 @@ Esta pasta foi reorganizada para separar documentacao viva, revisoes e material 
 - `getting-started/containerized-installation-step-by-step.md`
   Guia detalhado, a prova de erros, para subir a versao containerizada
 - `architecture/technical-observability.md`
-  Arquitetura e regras do subsistema transversal de log de falhas tecnicas
+  Arquitetura e regras do subsistema transversal de Log Tecnico
 - `../README.md`
   Visao geral do projeto e fluxo rapido de subida com Docker
 - `../SETUP-NOVA-MAQUINA.md`

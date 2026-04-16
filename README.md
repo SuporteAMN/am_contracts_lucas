@@ -74,6 +74,7 @@ Regras importantes para SMTP:
 - segredos reais de SMTP devem existir apenas nos arquivos locais `.env.docker` ou `api/.env`
 - arquivos `.example` devem conter somente valores de exemplo
 - em hosts com inspecao TLS local, a API em Docker pode precisar de `NODE_EXTRA_CA_CERTS`; veja `docs/getting-started/mail-server-config.md`
+- em ambientes Windows com antivirus, proxy corporativo ou inspecao HTTPS/TLS, o envio SMTP pode exigir a confianca na CA local desse ambiente; isso e um contorno de infraestrutura local, nao um defeito do produto
 
 Antes de editar qualquer arquivo de ambiente, consulte:
 
@@ -276,6 +277,11 @@ Se o SMTP estiver configurado, mas a entrega falhar no momento do envio:
 - a criacao de usuario e revertida
 - a reemissao de acesso inicial restaura a credencial anterior
 - a recuperacao de senha invalida o token emitido naquela tentativa
+
+Observacao operacional:
+
+- se o envio funcionar apenas com o antivirus desabilitado, o problema mais provavel e a interceptacao TLS no host onde a API esta rodando
+- isso deve ser tratado conforme a infraestrutura local, normalmente com CA adicional confiada no container ou com execucao em ambiente sem inspecao TLS
 
 ## MinIO
 

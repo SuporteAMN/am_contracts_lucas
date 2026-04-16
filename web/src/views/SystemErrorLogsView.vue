@@ -610,7 +610,7 @@ onMounted(loadLogs);
         <article class="summary-card">
           <p>Registros</p>
           <h4>{{ totalItems }}</h4>
-          <span>Total de falhas técnicas encontradas com os filtros atuais.</span>
+          <span>Total de registros técnicos encontrados com os filtros atuais.</span>
         </article>
         <article class="summary-card">
           <p>Abertos</p>
@@ -830,7 +830,7 @@ onMounted(loadLogs);
             </table>
 
             <div v-if="!isLoading && sortedLogs.length === 0" class="users-empty-state">
-              Nenhum log técnico encontrado com os filtros atuais.
+              Nenhum registro encontrado no Log Técnico com os filtros atuais.
             </div>
 
             <div v-else-if="totalItems > 0" class="table-pagination">
@@ -870,7 +870,7 @@ onMounted(loadLogs);
 
         <aside v-if="selectedLogId" class="panel-card users-form-card users-form-card--active">
           <div class="panel-card__header">
-            <p class="users-section-label">Detalhe do log técnico</p>
+            <p class="users-section-label">Log Técnico</p>
             <h4>
               {{
                 isLoadingDetail
@@ -907,7 +907,7 @@ onMounted(loadLogs);
           </div>
 
           <div v-if="isLoadingDetail" class="users-empty-state">
-            Carregando detalhe do log técnico...
+            Carregando detalhe do Log Técnico...
           </div>
 
           <template v-else-if="selectedLog">
@@ -1020,7 +1020,7 @@ onMounted(loadLogs);
 
     <ActionModal
       v-model="isStatusModalOpen"
-      title="Atualizar status do log técnico"
+      title="Atualizar status do Log Técnico"
       description="Use este passo para registrar triagem, resolução ou descarte administrativo da falha."
       confirm-label="Salvar status"
       :confirm-disabled="!canSubmitStatusUpdate || isSubmittingStatus"

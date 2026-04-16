@@ -56,7 +56,7 @@ const moduleGroups: ShellModuleGroup[] = [
       { label: "Usuários", hint: "Acessos e papéis", routeName: "users" },
       { label: "Auditoria", hint: "Logs e rastreabilidade", routeName: "audit-logs" },
       {
-        label: "Falhas técnicas",
+        label: "Log Técnico",
         hint: "Erros e integrações",
         routeName: "system-error-logs",
       },
